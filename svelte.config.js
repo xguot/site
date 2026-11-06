@@ -1,8 +1,8 @@
 import adapter from '@sveltejs/adapter-auto';
-import { gtSvelte } from 'gt-svelte/preprocessor';
+import { gtPreprocess } from 'gt-svelte/preprocess';
 
 export default {
-	preprocess: [gtSvelte()],
+	preprocess: [gtPreprocess()],
 	kit: {
 		adapter: adapter()
 	}

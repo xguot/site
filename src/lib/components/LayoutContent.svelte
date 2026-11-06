@@ -3,7 +3,7 @@
 	import Socials from './Socials.svelte';
 	import ThemeSwitch from './ThemeSwitch.svelte';
 	import LanguageToggle from './LanguageToggle.svelte';
-	import { msg, useGT, useLocale, useMessages } from 'gt-svelte';
+	import { msg, useGT, useLocale, useMessages, useSetLocale } from 'gt-svelte';
 	import { initializeLanguage } from '$lib/gt';
 	import { onMount } from 'svelte';
 	import type { Snippet } from 'svelte';
@@ -14,19 +14,20 @@
 
 	const gt = useGT();
 	const messages = useMessages();
-	const getLocale = useLocale();
-	const isZh = $derived(getLocale() === 'zh');
+	const locale = useLocale();
+	const setLocale = useSetLocale();
+	const isZh = $derived(locale.current === 'zh');
 
 	const navLabels: Record<string, string> = {
-		about: msg('About', { $context: 'nav.about' }),
-		research: msg('Research', { $context: 'nav.research' }),
-		experience: msg('Experience', { $context: 'nav.experience' }),
-		projects: msg('Software', { $context: 'nav.projects' }),
-		talks: msg('Talks', { $context: 'nav.talks' }),
+		about: msg('About', { $format: 'STRING', $context: 'nav.about' }),
+		research: msg('Research', { $format: 'STRING', $context: 'nav.research' }),
+		experience: msg('Experience', { $format: 'STRING', $context: 'nav.experience' }),
+		projects: msg('Software', { $format: 'STRING', $context: 'nav.projects' }),
+		talks: msg('Talks', { $format: 'STRING', $context: 'nav.talks' }),
 	};
 
 	onMount(() => {
-		initializeLanguage();
+		initializeLanguage(setLocale);
 		const observer = new IntersectionObserver(
 			() => {
 				active =
@@ -46,22 +47,22 @@
 </script>
 
 <svelte:head>
-	<title>{gt('Xiyuan (Tommy) Guo · Quantum Error Correction', { $context: 'title' })}</title>
+	<title>{gt('Xiyuan (Tommy) Guo · Quantum Error Correction', { $format: 'STRING', $context: 'title' })}</title>
 	<meta
 		name="description"
 		content={gt(
 			'Computer Science undergraduate at the University of Virginia studying quantum error correction, quantum LDPC decoding, and constrained optimization.',
-			{ $context: 'metaDescription' }
+			{ $format: 'STRING', $context: 'metaDescription' }
 		)}
 	/>
 	<link rel="canonical" href="https://xguo.info/" />
 	<meta property="og:type" content="website" />
-	<meta property="og:title" content={gt('Xiyuan (Tommy) Guo · Quantum Error Correction', { $context: 'title' })} />
+	<meta property="og:title" content={gt('Xiyuan (Tommy) Guo · Quantum Error Correction', { $format: 'STRING', $context: 'title' })} />
 	<meta
 		property="og:description"
 		content={gt(
 			'Computer Science undergraduate at the University of Virginia studying quantum error correction, quantum LDPC decoding, and constrained optimization.',
-			{ $context: 'metaDescription' }
+			{ $format: 'STRING', $context: 'metaDescription' }
 		)}
 	/>
 	<meta property="og:url" content="https://xguo.info/" />
@@ -76,19 +77,19 @@
 	<meta name="twitter:card" content="summary_large_image" />
 	<meta
 		name="twitter:title"
-		content={gt('Xiyuan (Tommy) Guo · Quantum Error Correction', { $context: 'title' })}
+		content={gt('Xiyuan (Tommy) Guo · Quantum Error Correction', { $format: 'STRING', $context: 'title' })}
 	/>
 	<meta
 		name="twitter:description"
 		content={gt(
 			'Computer Science undergraduate at the University of Virginia studying quantum error correction, quantum LDPC decoding, and constrained optimization.',
-			{ $context: 'metaDescription' }
+			{ $format: 'STRING', $context: 'metaDescription' }
 		)}
 	/>
 	<meta name="twitter:image" content="https://xguo.info/social-preview.png" />
 </svelte:head>
 
-<a href="#content" class="skip-link">{gt('Skip to content', { $context: 'skip' })}</a>
+<a href="#content" class="skip-link">{gt('Skip to content', { $format: 'STRING', $context: 'skip' })}</a>
 <div id="top" class="mx-auto max-w-6xl px-6 py-6 sm:px-10 lg:px-14 lg:py-9">
 	<div class="mb-6 flex items-center justify-end gap-4 sm:mb-10 lg:mb-14">
 		<ThemeSwitch />
@@ -117,10 +118,10 @@
 				</h1>
 			</div>
 			<p class="mt-4 text-sm leading-relaxed text-cloud-dim">
-				{gt('Computer Science · University of Virginia', { $context: 'subtitle' })}
+				{gt('Computer Science · University of Virginia', { $format: 'STRING', $context: 'subtitle' })}
 			</p>
 			<p class="mt-3 max-w-xs text-sm leading-relaxed text-cloud">
-				{gt('Quantum error correction & constrained optimization', { $context: 'interests' })}
+				{gt('Quantum error correction & constrained optimization', { $format: 'STRING', $context: 'interests' })}
 			</p>
 			<div class="mt-6 flex items-center gap-5 text-sm">
 				<a
@@ -128,16 +129,16 @@
 					href={asset('/Xiyuan_Guo_CV.pdf')}
 					target="_blank"
 					rel="noreferrer"
-					>{gt('View CV', { $context: 'viewCV' })} <span aria-hidden="true">↗</span></a
+					>{gt('View CV', { $format: 'STRING', $context: 'viewCV' })} <span aria-hidden="true">↗</span></a
 				>
 				<a class="text-link" href="mailto:mhn4xq@virginia.edu"
-					>{gt('Email', { $context: 'email' })} <span aria-hidden="true">↗</span></a
+					>{gt('Email', { $format: 'STRING', $context: 'email' })} <span aria-hidden="true">↗</span></a
 				>
 				<div class="ml-auto lg:hidden"><Socials /></div>
 			</div>
 			<nav
 				class="mt-6 border-y border-cloud/10 py-2 lg:mt-10 lg:border-0 lg:py-0"
-				aria-label={gt('On this page', { $context: 'navigation' })}
+				aria-label={gt('On this page', { $format: 'STRING', $context: 'navigation' })}
 			>
 				<ul class="flex flex-wrap gap-x-5 gap-y-1 lg:flex-col lg:items-start lg:gap-1">
 					{#each sections as item (item)}

@@ -147,8 +147,8 @@
 	onclick={openPicker}
 	aria-haspopup="dialog"
 	aria-keyshortcuts="T"
-	aria-label={`${gt('Change website theme', { $context: 'appearance' })}: ${active.name}`}
-	title={`${gt('Change website theme', { $context: 'appearance' })} (T)`}
+	aria-label={`${gt('Change website theme', { $format: 'STRING', $context: 'appearance' })}: ${active.name}`}
+	title={`${gt('Change website theme', { $format: 'STRING', $context: 'appearance' })} (T)`}
 	class="flex size-8 items-center justify-center text-cloud-dim transition-colors hover:text-cloud"
 >
 	<PaletteIcon />
@@ -157,7 +157,7 @@
 <dialog
 	bind:this={dialog}
 	class="theme-picker"
-	aria-label={gt('Theme picker', { $context: 'themePicker' })}
+	aria-label={gt('Theme picker', { $format: 'STRING', $context: 'themePicker' })}
 	aria-describedby="theme-instructions"
 	onclose={() => (opened = false)}
 	onpointerdown={pointerDown}
@@ -174,7 +174,7 @@
 			class="theme-picker-dimmer"
 			onclick={closePicker}
 		></button>
-		<button type="button" class="theme-picker-close" aria-label={gt('Close', { $context: 'close' })} onclick={closePicker}
+		<button type="button" class="theme-picker-close" aria-label={gt('Close', { $format: 'STRING', $context: 'close' })} onclick={closePicker}
 			>×</button
 		>
 		<div class="theme-picker-content">
@@ -182,7 +182,7 @@
 				class="theme-deck"
 				role="group"
 				aria-roledescription="carousel"
-				aria-label={gt('Theme picker', { $context: 'themePicker' })}
+				aria-label={gt('Theme picker', { $format: 'STRING', $context: 'themePicker' })}
 			>
 				{#each cards as { theme, offset, depth } (theme.id)}
 					{@const shift = offset === 0 ? 0 : Math.sign(offset) * (6 + depth * 12)}
@@ -190,7 +190,7 @@
 						type="button"
 						tabindex="-1"
 						aria-hidden={offset !== 0}
-						aria-label={`${offset === 0 ? gt('Use', { $context: 'useTheme' }) : gt('Show', { $context: 'showTheme' })} ${theme.name}`}
+						aria-label={`${offset === 0 ? gt('Use', { $format: 'STRING', $context: 'useTheme' }) : gt('Show', { $format: 'STRING', $context: 'showTheme' })} ${theme.name}`}
 						onclick={() => (offset === 0 ? choose(theme.id) : step(offset))}
 						class="theme-card"
 						class:front={offset === 0}
@@ -219,7 +219,7 @@
 				bind:this={chooseButton}
 				type="button"
 				class="theme-caption"
-				aria-label={`${gt('Use', { $context: 'useTheme' })} ${selected.name}`}
+				aria-label={`${gt('Use', { $format: 'STRING', $context: 'useTheme' })} ${selected.name}`}
 				onclick={() => choose()}
 			>
 				<span
@@ -230,12 +230,12 @@
 					>{selected.name}</span
 				>
 			</button>
-			<p id="theme-instructions" class="sr-only">{gt('Arrow keys to browse, Enter to apply, Escape to close.', { $context: 'themeInstructions' })}</p>
+			<p id="theme-instructions" class="sr-only">{gt('Arrow keys to browse, Enter to apply, Escape to close.', { $format: 'STRING', $context: 'themeInstructions' })}</p>
 		</div>
 		<button
 			type="button"
 			class="theme-arrow previous"
-			aria-label={gt('Previous theme', { $context: 'previousTheme' })}
+			aria-label={gt('Previous theme', { $format: 'STRING', $context: 'previousTheme' })}
 			onclick={() => step(-1)}
 			><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"
 				><path d="m14 5-7 7 7 7" stroke="currentColor" stroke-width="1.5" /></svg
@@ -244,7 +244,7 @@
 		<button
 			type="button"
 			class="theme-arrow next"
-			aria-label={gt('Next theme', { $context: 'nextTheme' })}
+			aria-label={gt('Next theme', { $format: 'STRING', $context: 'nextTheme' })}
 			onclick={() => step(1)}
 			><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"
 				><path d="m10 5 7 7-7 7" stroke="currentColor" stroke-width="1.5" /></svg

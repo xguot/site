@@ -1,7 +1,7 @@
-import { createGT } from 'gt-svelte';
-import type { GTSvelteRuntime } from 'gt-svelte';
+import { initializeGT } from 'gt-svelte';
 
 export type Lang = 'en' | 'zh';
+type SetLocale = (locale: string) => Promise<void>;
 
 const DEFAULT_LOCALE = 'en';
 
@@ -22,22 +22,22 @@ export function loadTranslations(locale: string) {
 }
 
 /**
- * One runtime for the whole site. The default locale renders source content;
+ * Configure translations for the whole site. The default locale renders source content;
  * `initializeLanguage()` switches to the stored or browser locale after
  * hydration, matching the previous hand-rolled behavior.
  */
-export const gt: GTSvelteRuntime = createGT({
+initializeGT({
     defaultLocale: DEFAULT_LOCALE,
-    locale: DEFAULT_LOCALE,
+    locales: ['en', 'zh'],
     loadTranslations,
 });
 
-export function initializeLanguage() {
-    void setLang(readStoredLocale());
+export function initializeLanguage(setLocale: SetLocale) {
+    void setLang(readStoredLocale(), setLocale);
 }
 
-export async function setLang(next: Lang) {
-    await gt.setLocale(next);
+export async function setLang(next: Lang, setLocale: SetLocale) {
+    await setLocale(next);
     if (typeof document === 'undefined') return;
     document.documentElement.lang = next === 'zh' ? 'zh-CN' : 'en';
     try {
