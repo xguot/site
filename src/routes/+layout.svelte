@@ -2,11 +2,11 @@
 	import '../app.css';
 	import { GTProvider } from 'gt-svelte';
 	import LayoutContent from '$lib/components/LayoutContent.svelte';
-	import { gt } from '$lib/gt';
+	import '$lib/gt';
 
 	let { children } = $props();
 </script>
 
-<GTProvider runtime={gt}>
+<GTProvider>
 	<LayoutContent>{@render children()}</LayoutContent>
 </GTProvider>

@@ -38,5 +38,5 @@
 			<path d="M2 17c2.5 0 2.5 2 5 2s2.5-2 5-2 2.5 2 5 2 2.5-2 5-2"></path>
 		</svg><span class="text-reze">⟩</span>
 	</span>
-	<span> — {gt('the wellspring of hope.', { $context: 'aboutName' })}</span>
+	<span> — {gt('the wellspring of hope.', { $format: 'STRING', $context: 'aboutName' })}</span>
 </p>

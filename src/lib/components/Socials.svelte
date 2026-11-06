@@ -9,7 +9,7 @@
 	];
 </script>
 
-<ul class="flex items-center gap-5" aria-label={gt('Contact and profiles', { $context: 'socials' })}>
+<ul class="flex items-center gap-5" aria-label={gt('Contact and profiles', { $format: 'STRING', $context: 'socials' })}>
 	{#each links as link (link.name)}
 		<li>
 			<a

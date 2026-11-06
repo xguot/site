@@ -43,11 +43,11 @@
 		<p class="mt-2 text-sm leading-relaxed text-cloud-dim">{description}</p>
 		{#if demo || hnLink}<div class="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs">
 				{#if demo}<a class="text-link" href={asset(demo)} target="_blank" rel="noreferrer"
-						>{gt('Demo', { $context: 'demo' })}<span class="sr-only"> · {title}</span>
+						>{gt('Demo', { $format: 'STRING', $context: 'demo' })}<span class="sr-only"> · {title}</span>
 						<span aria-hidden="true">↗</span></a
 					>{/if}
 				{#if hnLink}<a class="text-link" href={hnLink} target="_blank" rel="noreferrer external"
-						>{gt('HN discussion', { $context: 'discussion' })} <span aria-hidden="true">↗</span></a
+						>{gt('HN discussion', { $format: 'STRING', $context: 'discussion' })} <span aria-hidden="true">↗</span></a
 					>{/if}
 			</div>{/if}
 	</div>

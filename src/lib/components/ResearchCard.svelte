@@ -38,19 +38,19 @@
 	<p class="mt-2 text-sm leading-relaxed text-cloud-dim">{description}</p>
 	<details class="mt-4">
 		<summary class="text-link w-fit cursor-pointer text-xs"
-			><span>{gt('Methods & findings', { $context: 'methods' })}<span class="sr-only"> · {title}</span></span></summary
+			><span>{gt('Methods & findings', { $format: 'STRING', $context: 'methods' })}<span class="sr-only"> · {title}</span></span></summary
 		>
 		<dl class="research-notes mt-4 space-y-3 border-l pl-4 text-sm leading-relaxed">
 			<div>
-				<dt class="font-medium text-cloud">{gt('Method', { $context: 'method' })}</dt>
+				<dt class="font-medium text-cloud">{gt('Method', { $format: 'STRING', $context: 'method' })}</dt>
 				<dd class="mt-1 text-cloud-dim">{method}</dd>
 			</div>
 			{#if evaluation}<div>
-					<dt class="font-medium text-cloud">{gt('Evaluation', { $context: 'evaluation' })}</dt>
+					<dt class="font-medium text-cloud">{gt('Evaluation', { $format: 'STRING', $context: 'evaluation' })}</dt>
 					<dd class="mt-1 text-cloud-dim">{evaluation}</dd>
 				</div>{/if}
 			<div>
-				<dt class="font-medium text-cloud">{gt('Finding', { $context: 'finding' })}</dt>
+				<dt class="font-medium text-cloud">{gt('Finding', { $format: 'STRING', $context: 'finding' })}</dt>
 				<dd class="mt-1 text-cloud-dim">{finding}</dd>
 			</div>
 		</dl>
