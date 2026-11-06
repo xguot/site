@@ -1,0 +1,15 @@
+{
+  "$schema": "https://assets.gtx.dev/config-schema.json",
+  "defaultLocale": "en",
+  "locales": [
+    "zh"
+  ],
+  "projectId": "prj_qtdqk3j9m9k5qjk44bkbrayw",
+  "files": {
+    "gt": {
+      "output": "src/_gt/[locale].json"
+    }
+  },
+  "framework": "vite",
+  "_versionId": "a8b68fd80058681f3c2d74b4a95945442d958b76c693471e14efc83342f641b4"
+}

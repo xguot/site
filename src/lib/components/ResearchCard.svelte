@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { t } from '$lib/i18n';
+	import { useGT } from 'gt-svelte';
 	let {
 		name,
 		title,
@@ -21,6 +21,7 @@
 		link: string;
 		featured?: boolean;
 	} = $props();
+	const gt = useGT();
 </script>
 
 <article class:featured class="research-card">
@@ -37,19 +38,19 @@
 	<p class="mt-2 text-sm leading-relaxed text-cloud-dim">{description}</p>
 	<details class="mt-4">
 		<summary class="text-link w-fit cursor-pointer text-xs"
-			><span>{$t('methods')}<span class="sr-only"> · {title}</span></span></summary
+			><span>{gt('Methods & findings', { $context: 'methods' })}<span class="sr-only"> · {title}</span></span></summary
 		>
 		<dl class="research-notes mt-4 space-y-3 border-l pl-4 text-sm leading-relaxed">
 			<div>
-				<dt class="font-medium text-cloud">{$t('method')}</dt>
+				<dt class="font-medium text-cloud">{gt('Method', { $context: 'method' })}</dt>
 				<dd class="mt-1 text-cloud-dim">{method}</dd>
 			</div>
 			{#if evaluation}<div>
-					<dt class="font-medium text-cloud">{$t('evaluation')}</dt>
+					<dt class="font-medium text-cloud">{gt('Evaluation', { $context: 'evaluation' })}</dt>
 					<dd class="mt-1 text-cloud-dim">{evaluation}</dd>
 				</div>{/if}
 			<div>
-				<dt class="font-medium text-cloud">{$t('finding')}</dt>
+				<dt class="font-medium text-cloud">{gt('Finding', { $context: 'finding' })}</dt>
 				<dd class="mt-1 text-cloud-dim">{finding}</dd>
 			</div>
 		</dl>
