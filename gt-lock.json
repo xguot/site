@@ -1,0 +1,18 @@
+{
+  "version": 2,
+  "branchId": "brc_pdlfjq92yvperrz0l80dxhbn",
+  "entries": [
+    {
+      "fileId": "879f3a5f954ee8b75bf1e91f4ea9916b41c933e5beba7eb6362647a637c9c66d",
+      "versionId": "a8b68fd80058681f3c2d74b4a95945442d958b76c693471e14efc83342f641b4",
+      "translations": {
+        "zh": {
+          "updatedAt": "2026-11-06T00:33:47.132Z",
+          "fileName": "src/_gt/zh.json",
+          "postProcessHash": "ad2cf88841005506632a5f62db5aa61da2af4b801163ad5457e516f1920730c9"
+        }
+      },
+      "fileName": "__INTERNAL_GT_TEMPLATE_NAME__"
+    }
+  ]
+}

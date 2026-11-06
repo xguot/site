@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { t } from '$lib/i18n';
+	import { useGT } from 'gt-svelte';
+
+	const gt = useGT();
 
 	const links = [
 		{ name: 'GitHub', url: 'https://github.com/xguot', icon: 'github' },
@@ -7,7 +9,7 @@
 	];
 </script>
 
-<ul class="flex items-center gap-5" aria-label={$t('socials')}>
+<ul class="flex items-center gap-5" aria-label={gt('Contact and profiles', { $context: 'socials' })}>
 	{#each links as link (link.name)}
 		<li>
 			<a

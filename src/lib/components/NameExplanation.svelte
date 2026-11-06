@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { t } from '$lib/i18n';
+	import { useGT } from 'gt-svelte';
+
+	const gt = useGT();
 </script>
 
 <p class="mb-4 max-w-prose leading-relaxed text-pretty text-cloud-dim">
@@ -36,5 +38,5 @@
 			<path d="M2 17c2.5 0 2.5 2 5 2s2.5-2 5-2 2.5 2 5 2 2.5-2 5-2"></path>
 		</svg><span class="text-reze">⟩</span>
 	</span>
-	<span> — {$t('aboutName')}</span>
+	<span> — {gt('the wellspring of hope.', { $context: 'aboutName' })}</span>
 </p>
