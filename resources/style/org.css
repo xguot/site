@@ -1,13 +1,5 @@
 @charset "UTF-8";
-/*
- * Handwritten stylesheet for xguo.info
- * Modeled directly on https://orgmode.org/ (~bzg/orgweb) and refined with
- * scientific web typography & information-design standards:
- *   - ~68ch optimal prose measure (Bringhurst) within a 51rem structured frame
- *   - 1.75 serif leading & Gestalt proximity ratios (top:bottom >= 2.3:1)
- *   - LaTeX booktabs tables, 2-column structured research grids, inset display math
- *   - WCAG AA contrast ratios (>= 5.7:1 links, >= 7.0:1 metadata) & focus rings
- */
+/* Local Droid faces and the sage palette of orgmode.org. */
 
 @font-face {
   font-family: "Droid Serif";
@@ -48,8 +40,7 @@
 :root {
   /* orgmode.org sage palette (contrast-verified against #fafafa / #ffffff) */
   --primary: #77aa99;
-  --secondary: #587e72;
-  --nav-bg: #689486;
+  --secondary: #486e61;
   --link: #476c61;
   --contrast: #aa8b77;
   --background: #fafafa;
@@ -65,10 +56,10 @@
 
   /* Syntax highlighting palette (orgmode.org / Spacemacs-light) */
   --syn-base: #2c3e50;
-  --syn-blue: #3a81c3;
-  --syn-green: #2d9574;
+  --syn-blue: #275f92;
+  --syn-green: #226b53;
   --syn-red: #ba2f59;
-  --syn-orange: #dc752f;
+  --syn-orange: #944719;
   --syn-cyan: #2aa1ae;
   --syn-purple: #715ab1;
   --syn-plum: #6c3163;
@@ -103,17 +94,16 @@
 html {
   font-family: var(--serif);
   font-weight: 400;
-  font-size: clamp(0.95rem, 0.92rem + 0.18vw, 1.03rem);
+  font-size: 100%;
   color: var(--text);
   margin: 0;
-  overflow-x: hidden;
-  scroll-behavior: smooth;
+  overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
 body {
-  margin: calc(3.25rem + 28px) 0 0 0;
+  margin: 0;
   padding: 0 var(--page-gutter);
   background-color: var(--background);
   color: var(--text);
@@ -170,8 +160,8 @@ header {
 }
 
 h1.title {
-  font-family: var(--sans);
-  font-size: 2.08em;
+  font-family: var(--serif);
+  font-size: clamp(1.85rem, 4vw, 2.6rem);
   font-weight: 700;
   line-height: 1.24;
   letter-spacing: -0.015em;
@@ -250,7 +240,7 @@ h4 {
 }
 
 .toc-bar a {
-  white-space: nowrap;
+  max-width: 100%;
 }
 
 /* Research section affiliation subheader */
@@ -278,175 +268,108 @@ blockquote p {
   color: #222926;
 }
 
-h2[id]:target,
-h3[id]:target,
-section[id]:target,
-div[id]:target {
-  scroll-margin-top: calc(4.2rem + 16px);
+[id] {
+  scroll-margin-top: 1rem;
 }
 
-/* Top navigation bar (orgmode.org nav#main) */
+/* Keep the header in flow so expanded navigation never covers the article. */
 nav#main {
-  background-color: var(--nav-bg);
-  background-image: url(../img/navband.svg);
-  background-size: auto calc(2.8rem + 16px);
-  background-repeat: repeat;
-  padding: 9px 24px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 0.2rem 0.35rem;
-  font-size: 1.03rem;
-  font-family: var(--sans);
-  position: fixed;
-  width: 100vw;
-  top: 0;
-  left: 0;
-  z-index: 20;
-  line-height: 2em;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.09);
+  gap: 0.4rem 1.5rem;
+  margin-inline: calc(-1 * var(--page-gutter));
+  padding: 0.65rem var(--page-gutter);
+  background: var(--background);
+  border-bottom: 1px solid var(--border-subtle);
+  color: #101a16;
+  font: 1rem/1.5 var(--sans);
 }
 
 nav#main a {
-  padding: 0.08rem 0.82rem;
-  border-radius: 3px;
+  display: inline-block;
+  padding: 0.32rem 0.55rem;
+  color: inherit;
   text-decoration: none;
-  font-weight: 500;
-  color: #ffffff;
-  transition: background-color 0.15s ease;
 }
 
-nav#main a:hover {
-  background-color: rgba(255, 255, 255, 0.14);
-  text-decoration: none;
-  filter: none;
-}
-
-nav#main a.active,
-nav#main a[aria-current="page"] {
-  background-color: rgba(255, 255, 255, 0.18);
+nav#main a:hover,
+nav#main a.active {
   text-decoration: underline;
-  text-underline-offset: 6px;
-  text-decoration-thickness: 2px;
-  font-weight: 700;
+  text-underline-offset: 0.28em;
 }
 
-nav#main a.logo-link {
-  margin-right: 0.65rem;
-  padding: 0.08rem 0.55rem;
+nav#main :focus-visible {
+  outline-color: currentColor;
 }
 
-nav#main a.logo-link:hover {
-  background-color: transparent;
-  text-decoration: none;
-}
-
-nav#main a p.logo {
-  display: inline-flex;
+.logo, #site-links {
+  display: flex;
   align-items: center;
-  gap: 0.5rem;
-  font-weight: 700;
-  margin: 0;
-  color: #18231f;
-  letter-spacing: -0.01em;
+  flex-wrap: wrap;
+  gap: 0.25rem;
 }
 
-nav#main a p.logo img {
-  height: 1.48em;
-  width: 1.48em;
-  background: rgba(255, 255, 255, 0.94);
-  border-radius: 50%;
-  padding: 2.5px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+.logo {
+  font: bold 1.125rem/1.4 var(--serif);
+  gap: 0.45rem;
 }
 
-nav#main #translate {
-  position: absolute;
-  right: 1.4rem;
-  color: rgba(255, 255, 255, 0.85);
-  font-weight: 500;
-  font-size: 0.87rem;
-  letter-spacing: 0.01em;
+.logo img {
+  width: 1.45rem;
+  height: 1.45rem;
+  color-scheme: light;
+  filter: saturate(0.35) brightness(0.8);
+  transform: translateY(-0.1em);
 }
 
-nav#main #translate a {
-  color: #eef5f2;
-  font-weight: 600;
-  padding: 0.08rem 0.32rem;
-}
-
-@media (max-width: 1160px) and (min-width: 921px) {
-  nav#main #translate {
-    position: static;
-    order: 10;
-    margin-left: 0.55rem;
-  }
-}
-
-nav#main label,
-nav#main input {
+nav#main label, #hamburger {
   display: none;
 }
 
-@media (max-width: 920px) {
+@media (max-width: 36rem) {
   nav#main {
-    flex-direction: column;
-    align-items: stretch;
-    padding: 8px 16px;
+    justify-content: space-between;
   }
 
   nav#main label {
-    display: block;
-    font-weight: 700;
-    color: #fff;
-    line-height: 1.1;
-    font-size: 1.55em;
-    cursor: pointer;
-    align-self: flex-start;
-  }
-
-  nav#main > a.logo-link {
-    display: block;
-    align-self: center;
-    margin: -1.65em 0 0 0;
-  }
-
-  nav#main > a:not(.logo-link),
-  nav#main #translate {
-    display: none;
-    align-self: center;
-    text-align: center;
-    padding: 0.2rem 0.9rem;
-  }
-
-  nav#main #translate {
-    position: static;
-    margin-top: 0.45em;
-    margin-bottom: 0.25em;
-    padding: 0.22em 0.9em;
-    background-color: rgba(255, 255, 255, 0.18);
-    border-radius: 3px;
-  }
-
-  nav#main input:checked ~ a,
-  nav#main input:checked ~ #translate {
-    display: block;
-  }
-
-  nav#main input:checked ~ #translate a {
     display: inline-block;
+    padding: 0.4rem 0.75rem;
+    border: 1px solid currentColor;
+    border-radius: 3px;
+    cursor: pointer;
+  }
+
+  #hamburger {
+    display: block;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+
+  #hamburger:focus-visible + label {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
+
+  #site-links {
+    display: none;
+    flex-basis: 100%;
+  }
+
+  #hamburger:checked ~ #site-links {
+    display: flex;
   }
 }
 
 /* Links & Buttons (orgmode.org dashed internal hover) */
 a {
-  text-decoration: none;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.17em;
   color: var(--link);
-}
-
-a:visited {
-  text-decoration: none;
 }
 
 a:not(.btn):not(.tag):hover {
@@ -463,6 +386,7 @@ a:not(.btn):not(.tag):not([href^="https://"]):not([href^="http://"]):not([href^=
 
 button.btn,
 a.btn {
+  text-decoration: none;
   display: inline-block;
   padding: 0.54rem 1.15rem;
   border-radius: 3.5px;
@@ -553,7 +477,7 @@ pre {
 pre.src {
   position: relative;
   border-left-color: var(--primary);
-  padding-top: 1.35em;
+  padding-top: 2.15em;
 }
 
 pre.src::before {
@@ -788,103 +712,27 @@ div.banner.faded {
   color: var(--text-muted);
 }
 
-/* Structured scientific research cards with 2-column abstract grid */
+/* Research entries share a baseline and a light dividing rule. */
 .entry-card {
-  background-color: #ffffff;
-  border: 1px solid #dfe7e4;
-  border-left: 4px solid var(--primary);
-  border-radius: 4px;
-  padding: 1.6rem 1.85rem;
-  margin: 1.75rem 0;
-  box-shadow: 0 1px 3px rgba(24, 36, 32, 0.035);
-}
-
-.entry-card.featured {
-  border-left-color: var(--secondary);
-  background-color: #fcfefd;
-}
-
-.entry-card > p {
-  margin-top: 0.65rem !important;
-  margin-bottom: 1.1rem !important;
-  max-width: 68ch;
-  color: #1f2422;
-}
-
-.entry-header {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 0.45rem 1.25rem;
-  margin-bottom: 0.4rem;
+  padding-block: 1.45rem;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .entry-header h3 {
-  margin: 0;
-  font-size: 1.18em;
-  line-height: 1.35;
+  margin: 0 0 0.25rem;
+}
+
+.entry-context, .entry-card > a {
+  font: 0.92rem/1.55 var(--sans);
 }
 
 .entry-context {
-  font-family: var(--sans);
-  font-size: 0.83em;
-  font-weight: 500;
   color: var(--text-muted);
-  background-color: var(--surface-soft);
-  border: 1px solid #e3eae7;
-  border-radius: 999px;
-  padding: 0.14rem 0.7rem;
-  font-variant-numeric: tabular-nums;
 }
 
-/* Two-column scientific specification grid (Method / Evaluation / Finding) */
-.entry-card dl {
-  margin: 1.15rem 0 0.1rem 0;
-  padding-top: 1rem;
-  border-top: 1px solid #eaeff0;
-  display: grid;
-  grid-template-columns: 6.75rem minmax(0, 1fr);
-  gap: 0.75rem 1.25rem;
-  align-items: baseline;
-}
-
-.entry-card dt {
-  margin: 0;
-  font-size: 0.78em;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.065em;
-  color: var(--secondary);
-}
-
-.entry-card dd {
-  margin: 0;
-  padding: 0;
-  border-left: none;
-  font-size: 0.96em;
-  line-height: 1.68;
-  color: #2b312f;
-  max-width: 65ch;
-}
-
-@media (max-width: 620px) {
-  .entry-card {
-    padding: 1.25rem 1.3rem;
-  }
-
-  .entry-card dl {
-    grid-template-columns: 1fr;
-    gap: 0.25rem;
-  }
-
-  .entry-card dt {
-    margin-top: 0.7rem;
-  }
-
-  .entry-card dt:first-child {
-    margin-top: 0;
-  }
+#content .entry-card p {
+  margin: 0.6rem 0;
+  max-width: 68ch;
 }
 
 .media-row {
@@ -993,6 +841,8 @@ div.banner.faded {
 }
 
 .post-entry-title {
+  border: 0;
+  padding: 0;
   margin: 0.25rem 0 0.55rem 0;
   font-size: 1.24em;
   line-height: 1.36;
@@ -1055,7 +905,7 @@ a.tag.tag-pill {
 }
 
 .tag-count {
-  opacity: 0.78;
+  font-variant-numeric: tabular-nums;
 }
 
 /* CV two-column heading lines: bind heading closely to its bullets, separate distinct roles */

@@ -31,17 +31,39 @@ make clean   # Remove public/ and generated blog indices
 
 ## Writing a Blog Post
 
-Create `org/blog/<slug>.org`:
+Write each post in its own Org file, for example `org/blog/my-first-post.org`.
+The filename sets the URL (`/blog/my-first-post.html`), so keep it stable.
+The publisher manages the filenames `index.org`, `archive.org`, and `tags.org`.
 
 ```org
-#+title: Your Post Title
+#+title: My first post
 #+date: <2026-12-17 Thu>
-#+filetags: :qec:optimization:
 #+setupfile: ../setup.org
-#+description: One-sentence summary for the index and RSS feed.
+#+description: A one-sentence summary.
+#+filetags: :notes:
+
+Write the opening paragraph here.
+
+* A section heading
+
+Continue the post here.
 ```
 
-Run `make check` — the blog landing page (`blog/index.html`), chronological archive (`blog/archive.html`), tag pages (`blog/tags.html` and `blog/tags/<tag>.html`), home page recent-writing list, `rss.xml`, and `sitemap.xml` update automatically.
+Use the publication date you want to display. Tags are optional. Run
+`make check` from the repository root, then open `public/blog/index.html`
+to preview the result. The build updates the home page, blog index, archive,
+topic pages, and RSS feeds automatically.
+
+When ready, commit the Org source on `main` and push it:
+
+```sh
+git add org/blog/my-first-post.org
+git commit -m "Publish my first post"
+git push origin main
+```
+
+GitHub Actions runs the checks again and deploys the generated site to GitHub Pages.
+The three earlier posts carry `#+unlisted: t` to preserve bookmarks while keeping them out of the listings and feeds.
 
 ## Custom Domain Cutover (`xguo.info`) & Retiring Vercel
 

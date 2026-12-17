@@ -4,13 +4,12 @@
 
 #+begin_export html
 <p>
-  <a class="btn" href="./Xiyuan_Guo_CV.pdf">Download PDF (Xiyuan_Guo_CV.pdf)</a>
-  <a class="btn btn-outline" href="mailto:mhn4xq@virginia.edu">mhn4xq@virginia.edu</a>
+  <a class="btn" href="./Xiyuan_Guo_CV.pdf">Download CV (PDF)</a>
 </p>
 #+end_export
 
 *Xiyuan (Tommy) Guo* \\
-B.A. Candidate in Computer Science, University of Virginia \\
+B.A. candidate in Computer Science, University of Virginia \\
 [[mailto:mhn4xq@virginia.edu][mhn4xq@virginia.edu]] · [[https://xguo.info][xguo.info]] · [[https://github.com/xguot][github.com/xguot]] · [[https://linkedin.com/in/xiyuan-tommy-guo][LinkedIn]] \\
 /Quantum error correction; quantum LDPC decoding; constrained optimization./
 
@@ -68,7 +67,7 @@ B.A. Candidate in Computer Science, University of Virginia \\
 
 - Implemented LP-based and batched PyTorch ADMM decoders, including parity-polytope projection using the two-slice representation.
 - Checked small-code behavior against exhaustive minimum-weight baselines and compared ADMM objective values with an LP solver.
-- Benchmarked LP decoding on the \([[144, 12, 12]]\) bivariate bicycle code under code-capacity noise and ADMM variants on \([[72, 12, 6]]\) under phenomenological noise; compared with BP+OSD and studied sensitivity to LLR objective weights, ADMM penalties, and OSD sweeps.
+- Benchmarked LP decoding on the \([[144, 12, 12]]\) bivariate bicycle code under code-capacity noise and ADMM variants on \([[72, 12, 6]]\) under phenomenological noise. Compared both with BP+OSD and varied the objective weights and decoder tuning parameters.
 
 #+begin_export html
 <div class="cv-item">
@@ -85,7 +84,7 @@ B.A. Candidate in Computer Science, University of Virginia \\
 
 - Developed a single-image spectro-polarimetric forward model with *81 wavelength bands and four Stokes parameters*.
 - Formulated a constrained inverse problem combining spectral sparsity with Lorentz-cone constraints on physically admissible Stokes vectors.
-- Implemented a GPU-enabled PyTorch ADMM solver with Sherman–Morrison linear solves and SLURM execution; investigated calibration cross-talk and spectral unmixing using non-negative least squares.
+- Implemented a GPU-enabled PyTorch ADMM solver with Sherman–Morrison linear solves and Slurm batch jobs. Studied calibration cross-talk and spectral unmixing using non-negative least squares.
 
 #+begin_export html
 <div class="cv-item">
@@ -102,7 +101,7 @@ B.A. Candidate in Computer Science, University of Virginia \\
 
 - Developed *PRISM*, a covariance-regularized framework for multivariate longitudinal missing-data imputation, to study variance attenuation in conditional-expectation estimates.
 - Implemented the solver in C++17/RcppArmadillo with projected gradient descent, Armijo line search, mean-constraint projection, and first-order stationarity diagnostics.
-- Conducted an exploratory three-qubit tomography study using density-matrix projection to enforce positivity and unit trace; compared random-forest imputation with a linear baseline.
+- Conducted an exploratory three-qubit tomography study using density-matrix projection to enforce positive semidefiniteness and unit trace. Compared random-forest imputation with a linear baseline.
 
 #+begin_export html
 <div class="cv-item">
@@ -135,14 +134,14 @@ B.A. Candidate in Computer Science, University of Virginia \\
 #+end_export
 
 - Built a Julia Independent Cascade simulator and trained graph convolutional networks to estimate cascade size from sparse infection observations.
-- Developed an LLM workflow prototype with execution-DAG validation and deduplication; reduced DAG node count by *43.8%* in a three-polynomial demonstration.
+- Developed an LLM workflow prototype with execution-DAG validation and deduplication. Reduced the graph’s node count by *43.8%* in a three-polynomial demonstration.
 
 * Open-Source Contributions
   :PROPERTIES:
   :CUSTOM_ID: open-source
   :END:
 
-- *Stim*: Submitted [[https://github.com/quantumlib/Stim/pull/1099][PR #1099]] to the quantum stabilizer circuit simulator; under maintainer review.
+- *Stim*: Submitted [[https://github.com/quantumlib/Stim/pull/1099][PR #1099]] to the quantum stabilizer circuit simulator.
 - *[[https://github.com/xguot/difi][difi]]*: Developed a Go-based Git diff terminal interface with editor-aware navigation; distributed through Homebrew Core and featured on Hacker News.
 - *[[https://github.com/neovim/neovim/pulls?q=is%3Apr+author%3Axguot][Neovim]]*: Contributed patches to Lua state and environment-variable handling in Neovim core.
 - *[[https://github.com/xguot/sanjaya][sanjaya]]*: Built an academic-literature extraction pipeline using OpenAlex, Scrapy, and Playwright.

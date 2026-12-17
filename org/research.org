@@ -2,16 +2,16 @@
 #+setupfile: setup.org
 #+description: Research in quantum LDPC decoding, constrained spectro-polarimetric reconstruction, covariance-regularized imputation, and computational physics by Xiyuan (Tommy) Guo.
 
-My research studies how *structural and physical constraints* guide inference from noisy or incomplete measurements—spanning polyhedral relaxations for quantum low-density parity-check (qLDPC) decoding, cone-constrained inverse problems in computational optics, and moment-constrained statistical imputation.
+What can we infer when measurements are noisy or incomplete? I study how parity checks constrain quantum faults, how polarization bounds constrain images, and how covariance guides missing-data estimates.
 
 #+begin_export html
 <nav class="toc-bar" aria-label="On this page">
   <span class="toc-label">Sections</span>
-  <a href="#qudec">1. Quantum LDPC (<code>qudec</code>)</a> ·
-  <a href="#lensless">2. Spectro-Polarimetry</a> ·
-  <a href="#prism">3. Covariance Imputation (<code>PRISM</code>)</a> ·
-  <a href="#rareearth">4. RareEarth DB</a> ·
-  <a href="#biocomplexity">5. Cascade &amp; DAGs</a>
+  <a href="#qudec">Quantum decoding</a>
+  <a href="#lensless">Polarimetry</a>
+  <a href="#prism">Imputation</a>
+  <a href="#rareearth">Magnetic anisotropy</a>
+  <a href="#biocomplexity">Cascades and workflows</a>
 </nav>
 #+end_export
 
@@ -22,18 +22,26 @@ My research studies how *structural and physical constraints* guide inference fr
 
 #+html: <p class="section-meta"><strong>Independent research</strong> &ensp;·&ensp; Jul 2026–present &ensp;·&ensp; <a href="https://github.com/xguot/qudec">github.com/xguot/qudec ↗</a></p>
 
-Bivariate bicycle (BB) codes achieve markedly higher encoding rates than planar surface codes, but standard belief propagation with ordered statistics post-processing (BP+OSD) leaves open questions about the behavior of convex and non-convex optimization decoders across realistic noise regimes.
+I use bivariate bicycle codes to compare optimization-based decoders with belief propagation followed by ordered statistics decoding (BP+OSD).
 
 ** Problem & Relaxation
-Given a binary check matrix \(H \in \{0,1\}^{m \times n}\), observed detector syndrome \(s \in \{0,1\}^m\), and channel log-likelihood ratios \(\gamma \in \mathbb{R}^n\), maximum-likelihood independent-error decoding reduces to a minimum-weight parity-constrained binary program, relaxed over Feldman’s parity polytope \(\mathcal{P}(H)\):
+  :PROPERTIES:
+  :CUSTOM_ID: orgf636f51
+  :END:
+Let \(H\) be the detector-by-fault incidence matrix, \(s_j\) the observed parity of check \(j\), and \(\mathcal N(j)\) its incident faults. Under independent faults, minimizing the log-likelihood cost \(\gamma^\top x\) over binary patterns with syndrome \(s\) gives a most likely pattern. The LP relaxation imposes each check on the corresponding subvector:
 \[
   \min_{x \in [0,1]^n} \; \gamma^\top x
   \quad \text{subject to} \quad
-  x \in \bigcap_{j=1}^{m} \operatorname{conv}\!\left\{ u \in \{0,1\}^{|\mathcal{N}(j)|} : \sum_{i \in \mathcal{N}(j)} u_i \equiv s_j \pmod 2 \right\}.
+  x_{\mathcal N(j)} \in \mathcal P_{s_j}, \quad j=1,\ldots,m.
 \]
 
+Here \(\mathcal P_{s_j}\) is the convex hull of local binary patterns with parity \(s_j\).
+
 ** Methods & Implementation
-- *LP and Batched PyTorch ADMM*: Implemented exact linear-programming decoders alongside GPU-batched Alternating Direction Method of Multipliers (ADMM) solvers in PyTorch, projecting variable replicas onto local parity polytopes via the two-slice representation.
+  :PROPERTIES:
+  :CUSTOM_ID: orgd98db87
+  :END:
+- *LP and Batched PyTorch ADMM*: Implemented linear-programming decoders alongside GPU-batched Alternating Direction Method of Multipliers (ADMM) solvers in PyTorch, projecting variable replicas onto local parity polytopes via the two-slice representation.
 - *Verification*: Checked small-code decoding decisions against exhaustive minimum-weight baselines and tracked ADMM primal objectives against exact LP optima.
 - *Benchmarks*:
   - LP decoding on the \([[144, 12, 12]]\) bivariate bicycle code under code-capacity noise.
@@ -41,8 +49,11 @@ Given a binary check matrix \(H \in \{0,1\}^{m \times n}\), observed detector sy
   - Studied sensitivity to LLR objective normalization, ADMM penalty parameters \(\rho\), and OSD post-processing sweeps against BP+OSD baselines.
 
 ** Key Finding
+  :PROPERTIES:
+  :CUSTOM_ID: org6a2d26b
+  :END:
 #+begin_quote
-LLR normalization and ADMM penalty tuning strongly governed convergence and logical error rates. Weighted ADMM improved performance in one primary test cell, but showed no consistent advantage over BP+OSD across the broader parameter sweep.
+LLR normalization and ADMM penalty tuning affected convergence and logical error rates. Weighted ADMM improved performance in one phenomenological noise setting, but showed no consistent advantage over BP+OSD across the broader parameter sweep.
 #+end_quote
 
 * Constrained Spectro-Polarimetric Reconstruction — =lensless-recon=
@@ -52,10 +63,13 @@ LLR normalization and ADMM penalty tuning strongly governed convergence and logi
 
 #+html: <p class="section-meta"><strong>Yale University · Prof. Mengxia Liu’s Group</strong> &ensp;·&ensp; Feb 2026–present &ensp;·&ensp; <a href="https://github.com/xguot/lensless-recon">github.com/xguot/lensless-recon ↗</a></p>
 
-Single-shot lensless diffuser polarimetry encodes high-dimensional spectral and polarization state information into a single 2D intensity measurement, yielding a severely underdetermined inverse problem.
+A lensless diffuser mixes wavelength and polarization information into one speckle image. Many spectral images can produce the same measurement.
 
 ** Forward Model & Physical Cone Constraint
-We recover *81 spectral wavelength bands* across all *four Stokes polarization channels* \(S(\lambda, r) = (S_0, S_1, S_2, S_3)^\top\) from a single optical speckle measurement \(y = \mathcal{A}(S) + \varepsilon\). Physical realizability requires the degree of polarization to remain at most unity at every spatial-spectral voxel, placing each Stokes 4-vector inside the second-order (Lorentz) cone:
+  :PROPERTIES:
+  :CUSTOM_ID: org029d84f
+  :END:
+We recover *81 wavelength bands* across all *four Stokes polarization channels* \(S(\lambda, r) = (S_0, S_1, S_2, S_3)^\top\) from a single optical speckle measurement \(y = \mathcal{A}(S) + \varepsilon\). At each pixel and wavelength, polarized intensity cannot exceed total intensity. This places each Stokes vector in the Lorentz cone:
 \[
   \mathcal{K}_{\mathrm{Stokes}}
   = \left\{ (S_0, \mathbf{s}) \in \mathbb{R} \times \mathbb{R}^3 : S_0 \ge \|\mathbf{s}\|_2 = \sqrt{S_1^2 + S_2^2 + S_3^2} \right\}.
@@ -66,13 +80,16 @@ Equivalently, the \(2 \times 2\) polarization coherency matrix
   \begin{pmatrix}
     S_0 + S_1 & S_2 - i S_3 \\
     S_2 + i S_3 & S_0 - S_1
-  \end{pmatrix} \succeq 0
+  \end{pmatrix}
 \]
-is positive semidefinite—directly linking classical optical polarization bounds to quantum density-matrix positivity.
+is positive semidefinite. For \(S_0>0\), dividing \(J\) by its trace gives a density matrix.
 
 ** Solver & HPC Execution
-- Formulated a consensus ADMM solver in PyTorch combining intensity-weighted spectral-sparsity proximal updates with exact Euclidean orthogonal projection onto \(\mathcal{K}_{\mathrm{Stokes}}\).
-- Exploited the Sherman–Morrison identity in the frequency domain to reduce large Gram-matrix linear solves to fast element-wise spectral divisions, executed on SLURM GPU clusters (Rivanna).
+  :PROPERTIES:
+  :CUSTOM_ID: org8efd422
+  :END:
+- Formulated a consensus ADMM solver in PyTorch combining intensity-weighted spectral-sparsity proximal updates with Euclidean projection onto \(\mathcal{K}_{\mathrm{Stokes}}\).
+- Used the Sherman–Morrison identity to simplify the frequency-domain linear solve. Ran the reconstruction on Rivanna GPUs.
 - Investigated operator cross-talk calibration and non-negative least-squares (NNLS) spectral unmixing.
 
 * Covariance-Constrained Imputation — =PRISM=
@@ -82,13 +99,16 @@ is positive semidefinite—directly linking classical optical polarization bound
 
 #+html: <p class="section-meta"><strong>University of Virginia · BAL Lab (Prof. Xin Cynthia Tong)</strong> &ensp;·&ensp; Apr 2026–present &ensp;·&ensp; <a href="https://github.com/xguot/prism">github.com/xguot/prism ↗</a></p>
 
- Deterministic conditional-expectation imputations systematically attenuate sample variance because \(\operatorname{Cov}(\mathbb{E}[Y \mid X_{\mathrm{obs}}]) \preceq \operatorname{Cov}(Y)\) by the Law of Total Covariance.
+Conditional means can understate variability. For a random vector \(Y\) with finite second moments, the law of total covariance gives \(\operatorname{Cov}(\mathbb E[Y\mid X]) \preceq \operatorname{Cov}(Y)\). The difference is the expected conditional covariance.
 
 ** Method & Diagnostics
-- *PRISM Framework*: Adjusts multivariate longitudinal missing-data imputations toward a Full-Information Maximum Likelihood (FIML) model-implied mean and covariance structure \((\mu(\hat{\theta}), \Sigma(\hat{\theta}))\) via constrained projection.
-- *C++17 / RcppArmadillo Engine*: Implemented projected gradient descent with Armijo backtracking line search, exact mean-constraint projection, and first-order KKT stationarity diagnostics; benchmarked against FIML, =lavPredict=, MICE, and =missForest= across latent-growth and SEM designs on SLURM clusters.
+  :PROPERTIES:
+  :CUSTOM_ID: org2ec22f8
+  :END:
+- *PRISM Framework*: Adjusts multivariate longitudinal missing-data imputations toward a full-information maximum likelihood (FIML) model’s mean and covariance \((\mu(\hat{\theta}), \Sigma(\hat{\theta}))\) via constrained projection.
+- *C++17 / RcppArmadillo Engine*: Implemented projected gradient descent with Armijo backtracking line search, exact mean-constraint projection, and first-order KKT stationarity diagnostics. Benchmarked against FIML, =lavPredict=, MICE, and =missForest= in latent growth and structural equation models.
 - Supported by a *$5,000 Double Hoo Research Grant* at the University of Virginia.
-- *Exploratory Quantum State Tomography Study*: Evaluated missing-observable imputation on three-qubit state tomography followed by trace-one positive-semidefinite density-matrix projection (\(\rho \succeq 0, \operatorname{Tr}\rho = 1\)); random-forest completion offered no improvement over a linear baseline once physical PSD projection was enforced.
+- *Exploratory Quantum State Tomography Study*: Imputed missing observables in three-qubit tomography and projected each estimate onto the set of density matrices (\(\rho \succeq 0, \operatorname{Tr}\rho = 1\)). After projection, random-forest imputation offered no improvement over a linear baseline.
 
 * Magnetic Anisotropy & =RareEarth DB=
   :PROPERTIES:

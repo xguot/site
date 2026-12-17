@@ -13,9 +13,9 @@
 </div>
 #+end_export
 
-I am an undergraduate studying Computer Science at the *University of Virginia* (Expected May 2027), focusing on *quantum error correction*, *quantum LDPC decoding*, and *constrained optimization*.
+I study computer science at the *University of Virginia* and expect to graduate in May 2027. My research focuses on quantum error correction and constrained optimization.
 
-My trajectory into quantum error correction grew out of physically constrained inverse problems. While building consensus ADMM solvers for spectro-polarimetric reconstruction in Prof. Mengxia Liu’s group at Yale—where physical Stokes vectors lie in the Lorentz cone \(S_0 \ge \sqrt{S_1^2 + S_2^2 + S_3^2}\), equivalent to positive semidefiniteness of the \(2 \times 2\) polarization coherency matrix—I became fascinated by how polyhedral and conic constraints govern estimation under noise. Alongside covariance-constrained optimization in C++17 at UVA’s BAL Lab (=PRISM=, supported by a Double Hoo Research Grant), that thread led directly to =qudec=, where I study parity-polytope LP and batched ADMM decoders for bivariate bicycle quantum LDPC codes under code-capacity, phenomenological, and circuit-level noise.
+At Yale, I worked on reconstructing polarization from a single image. Each estimate had to satisfy the physical bound \(S_0 \ge \sqrt{S_1^2 + S_2^2 + S_3^2}\). At UVA’s BAL Lab, I worked on a related question in statistics: how can we fill gaps in data while preserving covariance? Those projects led me to [[file:research.org::#qudec][quantum decoding]], where parity checks constrain which faults can explain a measurement.
 
 * Coursework & Independent Study
   :PROPERTIES:
@@ -23,7 +23,7 @@ My trajectory into quantum error correction grew out of physically constrained i
   :END:
 
 - *Graduate Quantum Computing* — =PHYS 5880= at UVA (Prof. Israel Klich).
-- *Quantum Information* — John Preskill’s Caltech Ph219 lecture notes, stabilizer formalism, and the Solovay–Kitaev theorem and approximation bounds.
+- *Quantum Information* — John Preskill’s Caltech Ph219 lecture notes, stabilizer formalism, and the approximation bounds in the Solovay–Kitaev theorem.
 - *Quantum Mechanics* — Griffiths and Sakurai (/Modern Quantum Mechanics/).
 
 * Talks
@@ -51,8 +51,8 @@ My trajectory into quantum error correction grew out of physically constrained i
   :CUSTOM_ID: personal
   :END:
 
-- *Community Service*: Served as a *Volunteer Firefighter* with the Plainfield Fire Department (2022–2024).
-- *AFK*: Training Muay Thai and spending time outdoors with my Shetland Sheepdog ([[./winter.JPG][meet Winter ∪･ω･∪]]).
+- I served as a volunteer firefighter with the Plainfield Fire Department (2022–2024).
+- I train in Muay Thai and spend time outdoors with [[./winter.JPG][Winter, my Shetland Sheepdog]].
 
 * Contact
   :PROPERTIES:
@@ -69,4 +69,4 @@ My trajectory into quantum error correction grew out of physically constrained i
   :CUSTOM_ID: colophon
   :END:
 
-This website is authored in plain-text [[https://orgmode.org/][Org mode]] and published with native Emacs Lisp (=ox-publish= and =ox-html=), =htmlize= CSS syntax highlighting, MathJax 3, handwritten CSS following the typography and sage palette of =orgmode.org=, GNU Make, and GitHub Pages—with zero JavaScript frameworks. See the [[file:blog/org-mode-publishing-colophon.org][publishing colophon post]] or inspect the [[https://github.com/xguot/site][source repository]].
+I write this site in [[https://orgmode.org/][Org mode]] and publish it with Emacs Lisp and handwritten CSS. The [[https://github.com/xguot/site][source]] is on GitHub.
