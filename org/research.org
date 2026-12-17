@@ -4,12 +4,23 @@
 
 My research studies how *structural and physical constraints* guide inference from noisy or incomplete measurements—spanning polyhedral relaxations for quantum low-density parity-check (qLDPC) decoding, cone-constrained inverse problems in computational optics, and moment-constrained statistical imputation.
 
+#+begin_export html
+<nav class="toc-bar" aria-label="On this page">
+  <span class="toc-label">Sections</span>
+  <a href="#qudec">1. Quantum LDPC (<code>qudec</code>)</a> ·
+  <a href="#lensless">2. Spectro-Polarimetry</a> ·
+  <a href="#prism">3. Covariance Imputation (<code>PRISM</code>)</a> ·
+  <a href="#rareearth">4. RareEarth DB</a> ·
+  <a href="#biocomplexity">5. Cascade &amp; DAGs</a>
+</nav>
+#+end_export
+
 * Quantum LDPC Decoding — =qudec=
   :PROPERTIES:
   :CUSTOM_ID: qudec
   :END:
 
-*Independent research* · Jul 2026–present · [[https://github.com/xguot/qudec][github.com/xguot/qudec ↗]]
+#+html: <p class="section-meta"><strong>Independent research</strong> &ensp;·&ensp; Jul 2026–present &ensp;·&ensp; <a href="https://github.com/xguot/qudec">github.com/xguot/qudec ↗</a></p>
 
 Bivariate bicycle (BB) codes achieve markedly higher encoding rates than planar surface codes, but standard belief propagation with ordered statistics post-processing (BP+OSD) leaves open questions about the behavior of convex and non-convex optimization decoders across realistic noise regimes.
 
@@ -39,7 +50,7 @@ LLR normalization and ADMM penalty tuning strongly governed convergence and logi
   :CUSTOM_ID: lensless
   :END:
 
-*Yale University · Prof. Mengxia Liu’s Group* · Feb 2026–present · [[https://github.com/xguot/lensless-recon][github.com/xguot/lensless-recon ↗]]
+#+html: <p class="section-meta"><strong>Yale University · Prof. Mengxia Liu’s Group</strong> &ensp;·&ensp; Feb 2026–present &ensp;·&ensp; <a href="https://github.com/xguot/lensless-recon">github.com/xguot/lensless-recon ↗</a></p>
 
 Single-shot lensless diffuser polarimetry encodes high-dimensional spectral and polarization state information into a single 2D intensity measurement, yielding a severely underdetermined inverse problem.
 
@@ -69,7 +80,7 @@ is positive semidefinite—directly linking classical optical polarization bound
   :CUSTOM_ID: prism
   :END:
 
-*University of Virginia · BAL Lab (Prof. Xin Cynthia Tong)* · Apr 2026–present · [[https://github.com/xguot/prism][github.com/xguot/prism ↗]]
+#+html: <p class="section-meta"><strong>University of Virginia · BAL Lab (Prof. Xin Cynthia Tong)</strong> &ensp;·&ensp; Apr 2026–present &ensp;·&ensp; <a href="https://github.com/xguot/prism">github.com/xguot/prism ↗</a></p>
 
  Deterministic conditional-expectation imputations systematically attenuate sample variance because \(\operatorname{Cov}(\mathbb{E}[Y \mid X_{\mathrm{obs}}]) \preceq \operatorname{Cov}(Y)\) by the Law of Total Covariance.
 
@@ -84,7 +95,7 @@ is positive semidefinite—directly linking classical optical polarization bound
   :CUSTOM_ID: rareearth
   :END:
 
-*University of Virginia · Prof. Liqin Ke’s Group* · Oct 2025–present · [[https://engineering.virginia.edu/faculty/liqin-ke][Group page ↗]]
+#+html: <p class="section-meta"><strong>University of Virginia · Prof. Liqin Ke’s Group</strong> &ensp;·&ensp; Oct 2025–present &ensp;·&ensp; <a href="https://engineering.virginia.edu/faculty/liqin-ke">Group page ↗</a></p>
 
 - Studied transition-metal and rare-earth magnetic anisotropy and its relationship to local crystallographic motifs using density functional theory (DFT).
 - Designed the schema, backend API, and web interface for *RareEarth DB*, linking a *4,648-record* magnetic-anisotropy dataset to ICSD and Pearson crystallographic structures.
@@ -95,7 +106,7 @@ is positive semidefinite—directly linking classical optical polarization bound
   :CUSTOM_ID: biocomplexity
   :END:
 
-*UVA Biocomplexity Institute · Prof. Abhijin Adiga’s Group* · May 2026–Aug 2026 · [[https://biocomplexity.virginia.edu/][Institute ↗]]
+#+html: <p class="section-meta"><strong>UVA Biocomplexity Institute · Prof. Abhijin Adiga’s Group</strong> &ensp;·&ensp; May 2026–Aug 2026 &ensp;·&ensp; <a href="https://biocomplexity.virginia.edu/">Institute ↗</a></p>
 
 - Built a stochastic Independent Cascade simulator in Julia and trained graph convolutional networks (PyTorch Geometric) to estimate total cascade size from sparse infection observations on contact networks.
 - Developed an LLM workflow planning prototype with execution-DAG dependency validation and common-subexpression deduplication, reducing DAG node count by *43.8%* in a three-polynomial benchmark.
