@@ -1,12 +1,16 @@
 #+title: Lorentz-Cone Projection and the Polarization Coherency Matrix
+#+unlisted: t
 #+date: <2026-11-18 Wed>
 #+filetags: :optimization:imaging:physics:admm:
 #+setupfile: ../setup.org
-#+description: Why physically admissible optical Stokes vectors form a second-order Lorentz cone, how it connects to PSD coherency matrices, and fast closed-form projections in ADMM.
+#+description: A physical bound on polarization gives a pointwise projection for reconstructing a spectral image.
 
-When reconstructing spectro-polarimetric cubes from a single lensless diffuser measurement in [[https://github.com/xguot/lensless-recon][=lensless-recon=]], unconstrained regularized least squares frequently produces unphysical estimates where polarized intensity exceeds total intensity. Enforcing physical realizability turns out to have clean conic geometry that connects directly to quantum state tomography.
+One speckle image is all we measure in [[https://github.com/xguot/lensless-recon][=lensless-recon=]]. A least-squares estimate can assign more intensity to polarized light than to the entire field. A simple constraint rules out these estimates at every pixel and wavelength.
 
 * From the Coherency Matrix to the Stokes Cone
+  :PROPERTIES:
+  :CUSTOM_ID: org508511a
+  :END:
 
 Consider a quasi-monochromatic transverse electric field \(\mathbf{E} = (E_x, E_y)^\top \in \mathbb{C}^2\). Its second-order statistical correlations form the \(2 \times 2\) Hermitian *polarization coherency matrix*
 \[
@@ -16,11 +20,11 @@ Consider a quasi-monochromatic transverse electric field \(\mathbf{E} = (E_x, E_
       \begin{pmatrix}
         S_0 + S_1 & S_2 - i S_3 \\
         S_2 + i S_3 & S_0 - S_1
-      \end{pmatrix},
+      \end{pmatrix}.
 \]
-where \(\sigma_0 = I\) and \((\sigma_1, \sigma_2, \sigma_3)\) are the Pauli matrices, and \(S = (S_0, S_1, S_2, S_3)^\top \in \mathbb{R}^4\) is the Stokes vector at a given spatial-spectral voxel.
+Here \((\sigma_0,\sigma_1,\sigma_2,\sigma_3)=(I,Z,X,Y)\) in the usual Pauli notation. This ordering fixes the convention for the Stokes parameters in the displayed matrix.
 
-Because \(J = \langle \mathbf{E}\mathbf{E}^\dagger \rangle\) is a covariance of complex field amplitudes, \(J\) is physically realizable if and only if \(J \succeq 0\), which for a \(2 \times 2\) Hermitian matrix holds iff \(\operatorname{Tr}(J) \ge 0\) and \(\det(J) \ge 0\):
+The coherency matrix is a second moment. A Hermitian \(2 \times 2\) matrix is physically admissible precisely when both eigenvalues are nonnegative. In terms of its trace and determinant, this requires
 \[
   \operatorname{Tr}(J) = S_0 \ge 0,
   \qquad
@@ -31,11 +35,14 @@ Thus physical Stokes vectors live in the four-dimensional *second-order (Lorentz
   \mathcal{K}_{\mathrm{Stokes}}
   = \left\{ (t, \mathbf{u}) \in \mathbb{R} \times \mathbb{R}^3 : t \ge \|\mathbf{u}\|_2 \right\},
 \]
-whose normalized cross-section \(S_0 = 1\) is none other than the *Bloch ball* of single-qubit mixed states \(\rho = J / S_0\).
+whose section at \(S_0=1\) is the Bloch ball. When \(S_0>0\), the normalized matrix \(\rho=J/S_0\) represents a qubit state. Fully polarized light lies on the boundary.
 
 * Closed-Form Euclidean Projection onto the Lorentz Cone
+  :PROPERTIES:
+  :CUSTOM_ID: orgef17591
+  :END:
 
-In consensus ADMM, enforcing \(S(\lambda, r) \in \mathcal{K}_{\mathrm{Stokes}}\) across 81 spectral bands and every spatial pixel reduces to pointwise Euclidean projection \(\Pi_{\mathcal{K}}(t, \mathbf{u})\), which admits an exact branch-free closed form without eigendecomposition:
+In consensus ADMM, each of the 81 wavelength bands at each pixel has the same constraint. Writing \(t=S_0\) and \(\mathbf u=(S_1,S_2,S_3)\), the Euclidean projection is
 \[
   \Pi_{\mathcal{K}}(t, \mathbf{u}) =
   \begin{cases}
@@ -45,7 +52,7 @@ In consensus ADMM, enforcing \(S(\lambda, r) \in \mathcal{K}_{\mathrm{Stokes}}\)
   \end{cases}
 \]
 
-In C++ or PyTorch, this evaluates in a single fused pass over the Stokes channel axis:
+The C++ implementation checks the two boundary cases before dividing by the norm.
 
 #+begin_src cpp
 #include <cmath>
@@ -53,17 +60,17 @@ In C++ or PyTorch, this evaluates in a single fused pass over the Stokes channel
 
 std::array<double, 4> project_lorentz_cone(std::array<double, 4> s) {
     const double t = s[0];
-    const double norm_u = std::sqrt(s[1]*s[1] + s[2]*s[2] + s[3]*s[3]);
+    const double norm_u = std::hypot(s[1], s[2], s[3]);
     if (t >= norm_u) {
         return s;
     }
-    if (t <= -norm_u || norm_u == 0.0) {
+    if (t <= -norm_u) {
         return {0.0, 0.0, 0.0, 0.0};
     }
-    const double scale = 0.5 * (t + norm_u);
+    const double scale = 0.5 * t + 0.5 * norm_u;
     const double inv = scale / norm_u;
     return {scale, s[1] * inv, s[2] * inv, s[3] * inv};
 }
 #+end_src
 
-Pairing this exact projection with frequency-domain Sherman–Morrison linear solves and group soft-thresholding across wavelength bands stabilized reconstructions where unconstrained Tikhonov estimates leaked energy across polarization channels—and sparked my broader interest in constrained inference across [[file:../research.org][optics, statistics, and quantum decoding]].
+The reconstruction alternates this projection with a frequency-domain linear solve and group soft-thresholding across wavelengths. The [[file:../research.org::#lensless][project notes]] describe the forward model.

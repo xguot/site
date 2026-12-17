@@ -1,25 +1,29 @@
 #+title: Rebuilding xguo.info with Native Org Publishing and Emacs Lisp
+#+unlisted: t
 #+date: <2026-12-16 Wed>
 #+filetags: :emacs:org-mode:colophon:
 #+setupfile: ../setup.org
 #+description: How xguo.info is built from plain-text Org files using ox-publish, htmlize, handwritten orgmode.org-inspired CSS, GNU Make, and GitHub Pages.
 
-This site used to run on a Node.js / SvelteKit / Tailwind stack deployed on Vercel. Today I rebuilt it from the ground up in plain-text *[[https://orgmode.org/][Org mode]]* and *Emacs Lisp*, closely following the actual publishing pipeline, serif typography, and sage-green palette of =orgmode.org= ([[https://git.sr.ht/~bzg/orgweb][=~bzg/orgweb=]]).
+I moved this site from SvelteKit on Vercel to [[https://orgmode.org/][Org mode]] and Emacs Lisp. Its serif type and sage palette come from the [[https://git.sr.ht/~bzg/orgweb][Org website]].
 
 * Why Native =ox-publish=?
+  :PROPERTIES:
+  :CUSTOM_ID: org61ab1b6
+  :END:
 
-Technical writing involving equations, source blocks, tables, and structured notes already starts its life in Org buffers. Exporting directly through Emacs’s built-in =ox-publish= and =ox-html= eliminates client-side JavaScript bundles and dozens of transitive npm packages while keeping every page readable as plain text for decades.
+I already write equations, code, and notes in Org. Publishing the same files as HTML lets me keep editing with Emacs and serve the result as static files.
 
-The entire build pipeline consists of four pieces:
+A post lives in =org/blog/=. Its title, date, description, and file tags supply the blog index, archive, topic pages, and RSS feed. I keep the filename stable for incoming links and give headings a =CUSTOM_ID= when I want to link to a section.
 
-1. *=publish.el=*: Configures =org-publish-project-alist=, extracts Org keyword metadata (=TITLE=, =DATE=, =DESCRIPTION=, =FILETAGS=) via =org-element=, and generates the blog index, chronological archive, per-tag pages, RSS 2.0 feed, and XML sitemap.
-2. *Handwritten CSS (=resources/style/org.css= & =index.css=)*: Uses Droid Serif for body prose, Droid Sans for navigation and metadata, Droid Sans Mono for code, and the sage palette of =orgmode.org= (=#77aa99= / =#587e72= / =#689486=) on =#fafafa=.
-3. *CSS-class syntax highlighting & on-demand MathJax*: Setting =(setq org-html-htmlize-output-type 'css)= emits clean semantic classes (=.org-keyword=, =.org-function-name=, =.org-string=) styled in CSS, while =ox-html= automatically injects MathJax 3 /only/ on pages that contain LaTeX fragments.
-4. *GNU Make + GitHub Actions*: A declarative =Makefile= drives batch Emacs builds locally and in CI for zero-dependency deployment to GitHub Pages.
+The site serves its fonts and stylesheets locally. Emacs exports syntax highlighting as CSS classes and adds MathJax to pages with equations. GitHub Actions builds the same files I preview locally.
 
 * Minimal Emacs Lisp Publishing Entry Point
+  :PROPERTIES:
+  :CUSTOM_ID: org1b9f1c5
+  :END:
 
-In =publish.el=, a thin wrapper around =org-html-publish-to-html= computes relative root paths so the exact same build artifact works offline, on a local =make serve= server, at a GitHub Pages project subpath, and at the apex domain =https://xguo.info/=:
+The exporter computes a relative path back to the site root. A post and a nested tag page can then link to the same navigation and stylesheet files, even when the site is hosted under a subdirectory.
 
 #+begin_src emacs-lisp
 (defun xguo/relative-root (rel-org-path)
@@ -31,7 +35,7 @@ In =publish.el=, a thin wrapper around =org-html-publish-to-html= computes relat
       (mapconcat (lambda (_) "..") parts "/"))))
 #+end_src
 
-And building or verifying the site from any shell takes a single =make= target:
+The build runs in batch Emacs. I use =make check= to rebuild and verify the output before publishing.
 
 #+begin_src makefile
 EMACS ?= emacs

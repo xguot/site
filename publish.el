@@ -84,9 +84,6 @@
   "Computer Science undergraduate at the University of Virginia studying quantum error correction, quantum LDPC decoding, and constrained optimization."
   "Default meta description.")
 
-(defvar xguo/blog-posts-cache nil
-  "Cached list of parsed blog post plists for the current build.")
-
 ;;; Path and HTML helpers
 
 (defun xguo/xml-escape (str)
@@ -143,27 +140,26 @@
     (setq default-directory (file-name-directory (expand-file-name file)))
     (insert-file-contents file)
     (org-mode)
-    (let* ((ast (org-element-parse-buffer 'greater-element))
+    (let* ((ast (org-element-parse-buffer))
            (kw-alist nil))
       (org-element-map ast 'keyword
         (lambda (kw)
           (let ((key (upcase (org-element-property :key kw)))
                 (val (string-trim (or (org-element-property :value kw) ""))))
             (push (cons key val) kw-alist))))
-      ;; Parse keywords cleanly via full parse for inline keywords & tags
-      (let* ((full-ast (org-element-parse-buffer))
-             (title (or (cdr (assoc "TITLE" (reverse kw-alist)))
+      (setq kw-alist (nreverse kw-alist))
+      (let* ((title (or (cdr (assoc "TITLE" kw-alist))
                         (file-name-base file)))
-             (date-raw (cdr (assoc "DATE" (reverse kw-alist))))
-             (desc (cdr (assoc "DESCRIPTION" (reverse kw-alist))))
-             (draft (cdr (assoc "DRAFT" (reverse kw-alist))))
-             (tags-raw (cl-loop for (k . v) in (reverse kw-alist)
+             (date-raw (cdr (assoc "DATE" kw-alist)))
+             (desc (cdr (assoc "DESCRIPTION" kw-alist)))
+             (draft (cdr (assoc "DRAFT" kw-alist)))
+             (tags-raw (cl-loop for (k . v) in kw-alist
                                 when (member k '("FILETAGS" "TAGS"))
                                 append (split-string v ":" t "[ \t]+")))
              (tags (delete-dups (mapcar #'xguo/tag-slug tags-raw)))
              (excerpt
               (or desc
-                  (org-element-map full-ast 'paragraph
+                  (org-element-map ast 'paragraph
                     (lambda (p)
                       (let ((txt (string-trim
                                   (replace-regexp-in-string
@@ -192,6 +188,8 @@
               :year (format-time-string "%Y" time-val)
               :description excerpt
               :tags tags
+              :unlisted (member (downcase (or (cdr (assoc "UNLISTED" kw-alist)) ""))
+                                '("t" "true" "yes"))
               :draft (and draft (member (downcase draft) '("t" "true" "yes"))))))))
 
 ;;; Blog post collection & automatic index/archive/tag generation
@@ -235,7 +233,25 @@
       ""
     (format "@@html:%s@@" (xguo/format-tag-links-html tags prefix))))
 
-(defun xguo/generate-blog-files (posts)
+(defun xguo/insert-post-entry (post post-prefix tag-prefix)
+  "Insert a blog listing for POST with relative POST-PREFIX and TAG-PREFIX."
+  (let ((date (plist-get post :date-iso)))
+    (insert "#+begin_export html\n<article class=\"post-entry\">\n"
+            (format "<h3 class=\"post-entry-title\"><a href=\"%s%s.html\">%s</a></h3>\n"
+                    post-prefix (xguo/xml-escape (plist-get post :slug))
+                    (xguo/xml-escape (plist-get post :title)))
+            (format "<div class=\"post-entry-meta\"><time datetime=\"%s\">%s</time> %s</div>\n"
+                    date date (xguo/format-tag-links-html (plist-get post :tags) tag-prefix))
+            (format "<p class=\"post-entry-summary\">%s</p>\n"
+                    (xguo/xml-escape (plist-get post :description)))
+            "</article>\n#+end_export\n\n")))
+
+(defun xguo/insert-outline-anchors (id)
+  "Keep bookmarks to an omitted Org outline section with custom ID."
+  (insert (format "#+html: <span id=\"outline-container-%s\"><span id=\"%s\"></span><span id=\"text-%s\"></span></span>\n\n"
+                  id id id)))
+
+(defun xguo/generate-blog-files (posts unlisted)
   "Generate `blog/index.org', `blog/archive.org', `blog/tags.org', `blog/tags/*.org', and `recent-posts.inc.org' from POSTS."
   (let* ((blog-dir (expand-file-name "blog/" xguo/org-dir))
          (tags-dir (expand-file-name "tags/" blog-dir))
@@ -250,6 +266,12 @@
         (dolist (old-html (directory-files pub-tags-dir t "^[^.#].*\\.html$"))
           (delete-file old-html))))
 
+    ;; Keep the old topic URLs and archive anchors available to bookmarks.
+    (dolist (post unlisted)
+      (cl-pushnew (list (plist-get post :year)) years-alist :test #'equal)
+      (dolist (tag (plist-get post :tags))
+        (puthash tag nil tag-table)))
+
     ;; Group posts by tag and by year
     (dolist (post posts)
       (let ((yr (plist-get post :year)))
@@ -262,44 +284,30 @@
     (with-temp-file (expand-file-name "index.org" blog-dir)
       (insert "#+title: Blog\n"
               "#+setupfile: ../setup.org\n"
-              "#+description: Notes and essays on quantum error correction, quantum LDPC decoding, constrained optimization, and scientific software.\n\n"
-              "Notes on quantum error correction, constrained optimization, numerical linear algebra, and tools in plain text.\n\n"
-              "#+html: <p class=\"blog-nav-links\"><a href=\"archive.html\">Chronological Archive</a> · <a href=\"tags.html\">Browse by Tag</a> · <a href=\"../rss.xml\">RSS Feed</a></p>\n\n"
-              "* All Posts\n"
-              "  :PROPERTIES:\n"
-              "  :CUSTOM_ID: posts\n"
-              "  :END:\n\n")
+              "#+description: Notes and essays on quantum error correction, quantum LDPC decoding, constrained optimization, and scientific software.\n\n")
       (if (null posts)
-          (insert "No posts published yet.\n")
+          (progn
+            (xguo/insert-outline-anchors "posts")
+            (insert "No posts yet.\n"))
+        (insert "#+html: <p class=\"blog-nav-links\"><a href=\"archive.html\">Archive</a> · <a href=\"tags.html\">Topics</a> · <a href=\"../rss.xml\">RSS</a></p>\n\n"
+                "* All posts\n:PROPERTIES:\n:CUSTOM_ID: posts\n:END:\n\n")
         (dolist (post posts)
-          (let ((slug (plist-get post :slug))
-                (title (plist-get post :title))
-                (date-iso (plist-get post :date-iso))
-                (desc (plist-get post :description))
-                (tags (plist-get post :tags)))
-            (insert "#+begin_export html\n"
-                    "<article class=\"post-entry\">\n"
-                    (format "  <div class=\"post-entry-meta\"><time datetime=\"%s\">%s</time> %s</div>\n"
-                            date-iso date-iso
-                            (xguo/format-tag-links-html tags "tags"))
-                    (format "  <h3 class=\"post-entry-title\"><a href=\"%s.html\">%s</a></h3>\n"
-                            (xguo/xml-escape slug) (xguo/xml-escape title))
-                    (format "  <p class=\"post-entry-summary\">%s</p>\n"
-                            (xguo/xml-escape desc))
-                    "</article>\n"
-                    "#+end_export\n\n")))))
+          (xguo/insert-post-entry post "" "tags"))))
 
     ;; 2. org/blog/archive.org
     (with-temp-file (expand-file-name "archive.org" blog-dir)
       (insert "#+title: Blog Archive\n"
               "#+setupfile: ../setup.org\n"
               "#+description: Chronological archive of blog posts by Xiyuan (Tommy) Guo.\n\n"
-              "#+html: <p class=\"blog-nav-links\"><a href=\"index.html\">← Back to Blog</a> · <a href=\"tags.html\">Browse by Tag</a> · <a href=\"../rss.xml\">RSS Feed</a></p>\n\n")
-      (dolist (yr-group years-alist)
+              "#+html: <p class=\"blog-nav-links\"><a href=\"index.html\">← Blog</a> · <a href=\"tags.html\">Topics</a> · <a href=\"../rss.xml\">RSS</a></p>\n\n")
+      (unless posts (insert "No posts yet.\n\n"))
+      (dolist (yr-group (sort years-alist (lambda (a b) (string> (car a) (car b)))))
         (let ((yr (car yr-group))
               (yr-posts (cdr yr-group)))
-          (insert (format "* %s (%d)\n" yr (length yr-posts))
-                  (format "  :PROPERTIES:\n  :CUSTOM_ID: year-%s\n  :END:\n\n" yr))
+          (if (null yr-posts)
+              (xguo/insert-outline-anchors (concat "year-" yr))
+            (insert (format "* %s (%d)\n" yr (length yr-posts))
+                  (format "  :PROPERTIES:\n  :CUSTOM_ID: year-%s\n  :END:\n\n" yr)))
           (dolist (post yr-posts)
             (insert (format "- @@html:<time class=\"archive-date\" datetime=\"%s\">%s</time>@@ [[file:%s.org][%s]] %s\n"
                             (plist-get post :date-iso)
@@ -318,10 +326,11 @@
         (insert "#+title: Blog Tags\n"
                 "#+setupfile: ../setup.org\n"
                 "#+description: Topic tags across blog posts on quantum error correction, optimization, and software.\n\n"
-                "#+html: <p class=\"blog-nav-links\"><a href=\"index.html\">← Back to Blog</a> · <a href=\"archive.html\">Chronological Archive</a> · <a href=\"../rss.xml\">RSS Feed</a></p>\n\n")
-        (when all-tags
+                "#+html: <p class=\"blog-nav-links\"><a href=\"index.html\">← Blog</a> · <a href=\"archive.html\">Archive</a> · <a href=\"../rss.xml\">RSS</a></p>\n\n")
+        (unless posts (insert "No posts yet.\n\n"))
+        (when (seq-some #'cdr all-tags)
           (insert "#+begin_export html\n<div class=\"tag-cloud\">\n")
-          (dolist (pair all-tags)
+          (dolist (pair (seq-filter #'cdr all-tags))
             (let ((tag (car pair))
                   (tposts (cdr pair)))
               (insert (format "  <a class=\"tag tag-pill\" href=\"tags/%s.html\">:%s: <span class=\"tag-count\">(%d)</span></a>\n"
@@ -332,8 +341,10 @@
         (dolist (pair all-tags)
           (let ((tag (car pair))
                 (tposts (cdr pair)))
-            (insert (format "* :%s: (%d)\n" tag (length tposts))
-                    (format "  :PROPERTIES:\n  :CUSTOM_ID: tag-%s\n  :END:\n\n" tag))
+            (if (null tposts)
+                (xguo/insert-outline-anchors (concat "tag-" tag))
+              (insert (format "* :%s: (%d)\n" tag (length tposts))
+                    (format "  :PROPERTIES:\n  :CUSTOM_ID: tag-%s\n  :END:\n\n" tag)))
             (dolist (post tposts)
               (insert (format "- @@html:<time class=\"archive-date\" datetime=\"%s\">%s</time>@@ [[file:%s.org][%s]]\n"
                               (plist-get post :date-iso)
@@ -350,55 +361,43 @@
             (insert (format "#+title: Posts tagged :%s:\n" tag)
                     "#+setupfile: ../../setup.org\n"
                     (format "#+description: Blog posts by Xiyuan (Tommy) Guo tagged with %s.\n\n" tag)
-                    "#+html: <p class=\"blog-nav-links\"><a href=\"../tags.html\">← All Tags</a> · <a href=\"../index.html\">All Posts</a> · <a href=\"../archive.html\">Archive</a> · <a href=\"../../rss.xml\">RSS Feed</a></p>\n\n"
-                    (format "* Posts tagged =:%s:= (%d)\n" tag (length tposts))
+                    "#+html: <p class=\"blog-nav-links\"><a href=\"../tags.html\">← All Tags</a> · <a href=\"../index.html\">All posts</a> · <a href=\"../archive.html\">Archive</a> · <a href=\"../../rss.xml\">RSS</a></p>\n\n"
+                    (format "* Posts (%d)\n" (length tposts))
                     "  :PROPERTIES:\n"
                     (format "  :CUSTOM_ID: tag-%s\n" tag)
                     "  :END:\n\n")
             (dolist (post tposts)
-              (insert "#+begin_export html\n"
-                      "<article class=\"post-entry\">\n"
-                      (format "  <div class=\"post-entry-meta\"><time datetime=\"%s\">%s</time> %s</div>\n"
-                              (plist-get post :date-iso)
-                              (plist-get post :date-iso)
-                              (xguo/format-tag-links-html (plist-get post :tags) "."))
-                      (format "  <h3 class=\"post-entry-title\"><a href=\"../%s.html\">%s</a></h3>\n"
-                              (xguo/xml-escape (plist-get post :slug))
-                              (xguo/xml-escape (plist-get post :title)))
-                      (format "  <p class=\"post-entry-summary\">%s</p>\n"
-                              (xguo/xml-escape (plist-get post :description)))
-                      "</article>\n"
-                      "#+end_export\n\n"))))))
+              (xguo/insert-post-entry post "../" "."))))))
 
     ;; 4. org/recent-posts.inc.org for Home page inclusion
     (with-temp-file (expand-file-name "recent-posts.inc.org" xguo/org-dir)
+      (if (null posts)
+          (xguo/insert-outline-anchors "blog")
+        (insert "* Recent Writing\n:PROPERTIES:\n:CUSTOM_ID: blog\n:END:\n\n"))
       (dolist (post (seq-take posts 3))
-        (insert (format "- @@html:<time class=\"archive-date\" datetime=\"%s\">%s</time>@@ [[file:blog/%s.org][%s]] %s\n"
+        (insert (format "- @@html:<time class=\"archive-date\" datetime=\"%s\">%s</time>@@ [[file:blog/%s.org][%s]]\n"
                         (plist-get post :date-iso)
                         (plist-get post :date-iso)
                         (plist-get post :slug)
-                        (plist-get post :title)
-                        (xguo/format-tag-links-org (plist-get post :tags) "blog/tags")))))))
+                        (plist-get post :title))))
+      (when posts (insert "\n[[file:blog/index.org][All posts →]]\n")))))
 
 ;;; Navigation preamble, head tags, post header, and postamble
 
 (defun xguo/build-nav-html (root active-section)
   "Build `<nav id=\"main\">' HTML matching orgmode.org with ROOT prefix and ACTIVE-SECTION."
-  (let ((items `(("home"     "Home"     ,(concat root "/index.html")      "Overview and recent updates")
-                 ("research" "Research" ,(concat root "/research.html")   "Quantum LDPC decoding and constrained optimization")
+  (let ((items `(("research" "Research" ,(concat root "/research.html")   "Quantum LDPC decoding and constrained optimization")
                  ("software" "Software" ,(concat root "/software.html")   "Open-source software and research tools")
                  ("blog"     "Blog"     ,(concat root "/blog/index.html") "Notes, derivations, and technical essays")
-                 ("about"    "About"    ,(concat root "/about.html")      "Background, talks, and contact")
-                 ("cv"       "CV"       ,(concat root "/cv.html")         "Academic curriculum vitae and PDF"))))
+                 ("about"    "About"    ,(concat root "/about.html")      "Background, talks, and contact"))))
     (concat
      "<a class=\"skip-link\" href=\"#content\">Skip to content</a>\n"
      "<nav id=\"main\" aria-label=\"Primary\">\n"
-     "  <label for=\"hamburger\" aria-label=\"Toggle navigation\">&#9776;</label>\n"
-     "  <input type=\"checkbox\" id=\"hamburger\" />\n"
-     (format "  <span id=\"translate\">[ <a title=\"Download CV (PDF)\" href=\"%s/Xiyuan_Guo_CV.pdf\">pdf</a> - <a title=\"RSS Feed\" href=\"%s/rss.xml\">rss</a> - <a title=\"GitHub\" href=\"https://github.com/xguot\">git</a> ]</span>\n"
-             root root)
-     (format "  <a class=\"logo-link\" href=\"%s/index.html\"><p class=\"logo\"><img src=\"%s/favicon.svg\" alt=\"\" /> Xiyuan Guo</p></a>\n"
-             root root)
+     (format "  <a class=\"logo-link\" href=\"%s/index.html\" aria-label=\"Xiyuan Guo, home\"%s><span class=\"logo\" id=\"translate\"><img src=\"%s/favicon.svg\" alt=\"\" />Xiyuan Guo</span></a>\n"
+             root (if (string= active-section "home") " aria-current=\"page\"" "") root)
+     "  <input type=\"checkbox\" id=\"hamburger\" aria-controls=\"site-links\" />\n"
+     "  <label for=\"hamburger\">Menu</label>\n"
+     "  <div id=\"site-links\">\n"
      (mapconcat
       (lambda (item)
         (cl-destructuring-bind (key label href title) item
@@ -409,7 +408,7 @@
                   label)))
       items
       "\n")
-     "\n</nav>\n")))
+     "\n  </div>\n</nav>\n")))
 
 (defun xguo/build-postamble-html (root)
   "Build `<div id=\"postamble\">' footer HTML matching orgmode.org with ROOT prefix."
@@ -446,6 +445,7 @@
      #'identity
      (delq nil
            (list
+            (when (plist-get meta :unlisted) "<meta name=\"robots\" content=\"noindex\" />")
             "<meta name=\"theme-color\" content=\"#77aa99\" />"
             (format "<link rel=\"canonical\" href=\"%s\" />" (xguo/xml-escape canonical))
             (format "<meta property=\"og:title\" content=\"%s\" />" (xguo/xml-escape full-title))
@@ -480,22 +480,18 @@
   (let* ((date-iso (plist-get meta :date-iso))
          (date-human (plist-get meta :date-human))
          (tags (plist-get meta :tags))
-         (tags-html
-          (if tags
-              (concat
-               " · <span class=\"tag-list\">"
-               (mapconcat
-                (lambda (tag)
-                  (format "<a class=\"tag\" href=\"tags/%s.html\">:%s:</a>"
-                          (xguo/xml-escape tag) (xguo/xml-escape tag)))
-                tags " ")
-               "</span>")
-            "")))
+         (tags-html (if tags
+                        (concat " · " (xguo/format-tag-links-html tags "tags"))
+                      "")))
     (format
      "<div class=\"post-meta-bar\"><a class=\"back-link\" href=\"index.html\">← Blog</a> · <time datetime=\"%s\">%s</time>%s</div>"
      date-iso (xguo/xml-escape date-human) tags-html)))
 
 ;;; Custom Org HTML publishing function
+
+(defun xguo/focusable-code-block (html _backend _info)
+  "Allow keyboard scrolling of wide code blocks in exported HTML."
+  (replace-regexp-in-string "<pre\\b" "<pre tabindex=\"0\"" html t t))
 
 (defun xguo/org-html-publish-to-html (plist filename pub-dir)
   "Publish Org FILENAME to PUB-DIR using PLIST with orgmode.org chrome and metadata."
@@ -507,8 +503,13 @@
           (org-combine-plists
            plist
            (list :html-head (xguo/build-html-head meta rel-path)
+                 :with-title (not (string= rel-path "index.org"))
                  :html-preamble (xguo/build-nav-html root active)
                  :html-postamble (xguo/build-postamble-html root))))
+         (org-export-filter-src-block-functions
+          (cons #'xguo/focusable-code-block org-export-filter-src-block-functions))
+         (org-export-filter-example-block-functions
+          (cons #'xguo/focusable-code-block org-export-filter-example-block-functions))
          (outfile (org-html-publish-to-html custom-plist filename pub-dir)))
     ;; Enhance exported HTML for individual blog posts & home page body hooks
     (when (and outfile (file-exists-p outfile))
@@ -592,16 +593,19 @@
     (with-temp-file (expand-file-name "blog/rss.xml" xguo/public-dir)
       (insert rss-xml))))
 
-(defun xguo/generate-sitemap ()
+(defun xguo/generate-sitemap (unlisted)
   "Generate `public/sitemap.xml' for all published HTML pages."
   (let* ((html-files
           (sort (directory-files-recursively xguo/public-dir "\\.html$") #'string<))
+         (omitted (cons "404.html" (mapcar (lambda (post)
+                                             (concat "blog/" (plist-get post :slug) ".html"))
+                                           unlisted)))
          (urls nil))
     (dolist (file html-files)
       (let ((rel (replace-regexp-in-string
                   "\\\\" "/"
                   (file-relative-name file xguo/public-dir))))
-        (unless (string= rel "404.html")
+        (unless (member rel omitted)
           (let ((loc (cond
                       ((string= rel "index.html") (concat xguo/site-url "/"))
                       ((string-suffix-p "/index.html" rel)
@@ -625,6 +629,9 @@
 
 (setq org-html-doctype "html5"
       org-html-html5-fancy t
+      org-html-divs '((preamble "div" "preamble")
+                      (content "main" "content")
+                      (postamble "footer" "postamble"))
       org-html-style-default ""
       org-html-scripts ""
       org-html-head-include-default-style nil
@@ -682,16 +689,17 @@
 (defun xguo/publish-all ()
   "Generate blog indices, publish all Org & static components, and emit RSS + Sitemap."
   (message "==> Collecting blog posts...")
-  (let ((posts (xguo/collect-blog-posts)))
-    (setq xguo/blog-posts-cache posts)
+  (let* ((entries (xguo/collect-blog-posts))
+         (unlisted (seq-filter (lambda (post) (plist-get post :unlisted)) entries))
+         (posts (seq-difference entries unlisted)))
     (message "==> Generating blog index, archive, and tag pages (%d posts)..."
              (length posts))
-    (xguo/generate-blog-files posts)
+    (xguo/generate-blog-files posts unlisted)
     (message "==> Publishing Org project to %s..." xguo/public-dir)
     (org-publish "site" t)
     (message "==> Generating RSS 2.0 feed and XML sitemap...")
     (xguo/generate-rss posts)
-    (xguo/generate-sitemap)
+    (xguo/generate-sitemap unlisted)
     (message "==> Site build complete (%d blog posts)." (length posts))))
 
 (provide 'publish)
