@@ -14,6 +14,19 @@ B.A. Candidate in Computer Science, University of Virginia \\
 [[mailto:mhn4xq@virginia.edu][mhn4xq@virginia.edu]] · [[https://xguo.info][xguo.info]] · [[https://github.com/xguot][github.com/xguot]] · [[https://linkedin.com/in/xiyuan-tommy-guo][LinkedIn]] \\
 /Quantum error correction; quantum LDPC decoding; constrained optimization./
 
+#+begin_export html
+<nav class="toc-bar" aria-label="CV sections">
+  <span class="toc-label">Sections</span>
+  <a href="#education">Education</a> ·
+  <a href="#research-experience">Research Experience</a> ·
+  <a href="#open-source">Open Source</a> ·
+  <a href="#talks">Talks</a> ·
+  <a href="#honors">Honors</a> ·
+  <a href="#skills">Skills</a> ·
+  <a href="#service">Service</a>
+</nav>
+#+end_export
+
 * Education
   :PROPERTIES:
   :CUSTOM_ID: education
