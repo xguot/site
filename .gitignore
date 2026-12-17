@@ -1,27 +1,35 @@
-node_modules
+# Build output and generated Org indices
+/public/
+/org/blog/index.org
+/org/blog/archive.org
+/org/blog/tags.org
+/org/blog/tags/
+/org/recent-posts.inc.org
+/.org-timestamps/
 
-# Output
-.output
-.vercel
-.netlify
-.wrangler
-/.svelte-kit
-/build
-# LaTeX
-cv/build/*
-!cv/build/*.pdf
-src/build/
+# Emacs backups and bytecode
+*.elc
+*~
+#*#
+.#*
 
-# OS
+# macOS
 .DS_Store
-Thumbs.db
 
-# Env
-.env
-.env.*
-!.env.example
-!.env.test
+# LaTeX build artifacts in docs/
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+docs/.auctex-auto/
+docs/build/
 
-# Vite
-vite.config.js.timestamp-*
-vite.config.ts.timestamp-*
+# Legacy/local scratch files
+/node_modules/
+/.svelte-kit/
+/static/fonts/
+/Gemini_Generated_Image_*.jpg
+/harvard.tex
+/kurrent_preview_tmp.png

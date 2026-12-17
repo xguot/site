@@ -1,0 +1,66 @@
+#+title: Software
+#+setupfile: setup.org
+#+description: Open-source contributions and scientific software by Xiyuan (Tommy) Guo, including Stim, difi, Neovim, qudec, lensless-recon, PRISM, and sanjaya.
+
+Open-source contributions to quantum simulation and developer tools, alongside standalone solvers for optimization and scientific data pipelines. Full repository index on [[https://github.com/xguot?tab=repositories][GitHub (@xguot) ↗]].
+
+* Open-Source Contributions & Developer Tools
+  :PROPERTIES:
+  :CUSTOM_ID: open-source
+  :END:
+
+** Stim — Quantum Stabilizer Circuit Simulator
+   :PROPERTIES:
+   :CUSTOM_ID: stim
+   :END:
+
+[[https://github.com/quantumlib/Stim/pull/1099][quantumlib/Stim · PR #1099 ↗]] · /C++, Quantum Error Correction/
+
+Submitted [[https://github.com/quantumlib/Stim/pull/1099][PR #1099]] to Craig Gidney’s high-speed stabilizer circuit simulator =Stim= (used throughout our circuit-level detector error model experiments in =qudec=). Currently under maintainer review.
+
+** =difi= — Keyboard-Driven Git Diff Review TUI
+   :PROPERTIES:
+   :CUSTOM_ID: difi
+   :END:
+
+[[https://github.com/xguot/difi][github.com/xguot/difi ↗]] · [[./difi-demo.gif][Animated Demo]] · [[https://news.ycombinator.com/item?id=46870917][Hacker News Discussion ↗]] · /Go/
+
+#+begin_export html
+<div class="media-row">
+  <a href="./difi-demo.gif" title="Watch difi terminal demo">
+    <img class="thumb" src="./difi-preview.webp" alt="difi terminal diff interface preview" width="160" height="100" loading="lazy" />
+  </a>
+  <div>
+    <p>
+      A fast, keyboard-driven terminal interface for reviewing Git diffs in Go, featuring tree-structured file browsing, hunk navigation, and editor-aware jump-to-line integration (Neovim / Vim / Emacs).
+      Packaged in <strong>Homebrew Core</strong> and featured on the Hacker News front page.
+    </p>
+  </div>
+</div>
+#+end_export
+
+#+begin_src shell
+# Install from Homebrew Core and review branch changes against main
+brew install difi
+EDITOR="nvim" difi main..HEAD
+#+end_src
+
+** Neovim Core
+   :PROPERTIES:
+   :CUSTOM_ID: neovim
+   :END:
+
+[[https://github.com/neovim/neovim/pulls?q=is%3Apr+author%3Axguot][neovim/neovim PRs ↗]] · /C, Lua/
+
+Contributions to Lua runtime state management and environment-variable configuration in Neovim’s core.
+
+* Research Solvers & Scientific Packages
+  :PROPERTIES:
+  :CUSTOM_ID: research-software
+  :END:
+
+- *[[https://github.com/xguot/qudec][qudec ↗]]* (/Python, PyTorch, LP/ADMM, Stim/) :: LP and GPU-batched parity-polytope ADMM decoders for bivariate bicycle quantum LDPC codes, with exhaustive small-code baselines and BP+OSD evaluation harnesses. See [[file:research.org::#qudec][Research → qudec]].
+- *[[https://github.com/xguot/lensless-recon][lensless-recon ↗]]* (/Python, PyTorch, CUDA, SLURM/) :: Consensus ADMM solver for single-shot 81-band Stokes spectro-polarimetric reconstruction with Lorentz-cone projections and Sherman–Morrison spectral solves. See [[file:research.org::#lensless][Research → lensless-recon]].
+- *[[https://github.com/xguot/prism][prism ↗]]* (/C++17, R, RcppArmadillo/) :: Projected-gradient solver for covariance-regularized multivariate longitudinal missing-data imputation with Armijo line search and stationarity diagnostics. See [[file:research.org::#prism][Research → PRISM]].
+- *[[https://github.com/xguot/sanjaya][sanjaya ↗]]* (/Python, OpenAlex, Scrapy, Playwright/) :: Automated academic-literature graph traversal and extraction pipeline built on the OpenAlex API, Scrapy, and Playwright ([[./sanjaya.png][Preview]]).
+- *=zsweep=* (/Go, TUI/) :: Minimal terminal Minesweeper played entirely with Vim-style keyboard motions ([[./zsweep-demo.gif][Demo]]).

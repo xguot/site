@@ -1,0 +1,72 @@
+#+title: About
+#+setupfile: setup.org
+#+description: About Xiyuan (Tommy) Guo — Computer Science undergraduate at the University of Virginia working on quantum error correction and constrained optimization.
+
+#+begin_export html
+<div class="ket-line">
+  <span class="ket-delim">|</span>Xīyuán<span class="ket-delim">⟩</span>
+  <span class="ket-delim">=</span>
+  <span class="ket-delim">|</span>希<span class="ket-delim">⟩</span>
+  <span class="ket-delim">⊗</span>
+  <span class="ket-delim">|</span>源<span class="ket-delim">⟩</span>
+  &mdash; <em>the wellspring of hope.</em>
+</div>
+#+end_export
+
+I am an undergraduate studying Computer Science at the *University of Virginia* (Expected May 2027), focusing on *quantum error correction*, *quantum LDPC decoding*, and *constrained optimization*.
+
+My trajectory into quantum error correction grew out of physically constrained inverse problems. While building consensus ADMM solvers for spectro-polarimetric reconstruction in Prof. Mengxia Liu’s group at Yale—where physical Stokes vectors lie in the Lorentz cone \(S_0 \ge \sqrt{S_1^2 + S_2^2 + S_3^2}\), equivalent to positive semidefiniteness of the \(2 \times 2\) polarization coherency matrix—I became fascinated by how polyhedral and conic constraints govern estimation under noise. Alongside covariance-constrained optimization in C++17 at UVA’s BAL Lab (=PRISM=, supported by a Double Hoo Research Grant), that thread led directly to =qudec=, where I study parity-polytope LP and batched ADMM decoders for bivariate bicycle quantum LDPC codes under code-capacity, phenomenological, and circuit-level noise.
+
+* Coursework & Independent Study
+  :PROPERTIES:
+  :CUSTOM_ID: study
+  :END:
+
+- *Graduate Quantum Computing* — =PHYS 5880= at UVA (Prof. Israel Klich).
+- *Quantum Information* — John Preskill’s Caltech Ph219 lecture notes, stabilizer formalism, and the Solovay–Kitaev theorem and approximation bounds.
+- *Quantum Mechanics* — Griffiths and Sakurai (/Modern Quantum Mechanics/).
+
+* Talks
+  :PROPERTIES:
+  :CUSTOM_ID: talks
+  :END:
+
+#+begin_export html
+<div class="media-row">
+  <img class="thumb" src="./cyberchat.jpg" alt="Cyber Chat quantum computing talk" width="136" height="77" loading="lazy" />
+  <div>
+    <h3>Cyber Chat · Quantum computing &amp; cryptography</h3>
+    <p>An accessible introduction to quantum superposition, reversible circuit models, and period finding in Shor’s factoring algorithm.</p>
+    <p>
+      <a href="https://youtu.be/6Ay2lwDMxpI" rel="noreferrer external">5-minute talk (YouTube) ↗</a>
+      &ensp;·&ensp;
+      <a href="https://youtu.be/lS-xTCjV5kc" rel="noreferrer external">15-minute extended version (YouTube) ↗</a>
+    </p>
+  </div>
+</div>
+#+end_export
+
+* Beyond the Terminal
+  :PROPERTIES:
+  :CUSTOM_ID: personal
+  :END:
+
+- *Community Service*: Served as a *Volunteer Firefighter* with the Plainfield Fire Department (2022–2024).
+- *AFK*: Training Muay Thai and spending time outdoors with my Shetland Sheepdog ([[./winter.JPG][meet Winter ∪･ω･∪]]).
+
+* Contact
+  :PROPERTIES:
+  :CUSTOM_ID: contact
+  :END:
+
+- *Email*: [[mailto:mhn4xq@virginia.edu][mhn4xq@virginia.edu]]
+- *GitHub*: [[https://github.com/xguot][github.com/xguot]]
+- *LinkedIn*: [[https://linkedin.com/in/xiyuan-tommy-guo][linkedin.com/in/xiyuan-tommy-guo]]
+- *CV*: [[file:cv.org][HTML version]] · [[./Xiyuan_Guo_CV.pdf][PDF download]]
+
+* Site Colophon
+  :PROPERTIES:
+  :CUSTOM_ID: colophon
+  :END:
+
+This website is authored in plain-text [[https://orgmode.org/][Org mode]] and published with native Emacs Lisp (=ox-publish= and =ox-html=), =htmlize= CSS syntax highlighting, MathJax 3, handwritten CSS following the typography and sage palette of =orgmode.org=, GNU Make, and GitHub Pages—with zero JavaScript frameworks. See the [[file:blog/org-mode-publishing-colophon.org][publishing colophon post]] or inspect the [[https://github.com/xguot/site][source repository]].

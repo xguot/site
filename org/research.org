@@ -1,0 +1,101 @@
+#+title: Research
+#+setupfile: setup.org
+#+description: Research in quantum LDPC decoding, constrained spectro-polarimetric reconstruction, covariance-regularized imputation, and computational physics by Xiyuan (Tommy) Guo.
+
+My research studies how *structural and physical constraints* guide inference from noisy or incomplete measurements—spanning polyhedral relaxations for quantum low-density parity-check (qLDPC) decoding, cone-constrained inverse problems in computational optics, and moment-constrained statistical imputation.
+
+* Quantum LDPC Decoding — =qudec=
+  :PROPERTIES:
+  :CUSTOM_ID: qudec
+  :END:
+
+*Independent research* · Jul 2026–present · [[https://github.com/xguot/qudec][github.com/xguot/qudec ↗]]
+
+Bivariate bicycle (BB) codes achieve markedly higher encoding rates than planar surface codes, but standard belief propagation with ordered statistics post-processing (BP+OSD) leaves open questions about the behavior of convex and non-convex optimization decoders across realistic noise regimes.
+
+** Problem & Relaxation
+Given a binary check matrix \(H \in \{0,1\}^{m \times n}\), observed detector syndrome \(s \in \{0,1\}^m\), and channel log-likelihood ratios \(\gamma \in \mathbb{R}^n\), maximum-likelihood independent-error decoding reduces to a minimum-weight parity-constrained binary program, relaxed over Feldman’s parity polytope \(\mathcal{P}(H)\):
+\[
+  \min_{x \in [0,1]^n} \; \gamma^\top x
+  \quad \text{subject to} \quad
+  x \in \bigcap_{j=1}^{m} \operatorname{conv}\!\left\{ u \in \{0,1\}^{|\mathcal{N}(j)|} : \sum_{i \in \mathcal{N}(j)} u_i \equiv s_j \pmod 2 \right\}.
+\]
+
+** Methods & Implementation
+- *LP and Batched PyTorch ADMM*: Implemented exact linear-programming decoders alongside GPU-batched Alternating Direction Method of Multipliers (ADMM) solvers in PyTorch, projecting variable replicas onto local parity polytopes via the two-slice representation.
+- *Verification*: Checked small-code decoding decisions against exhaustive minimum-weight baselines and tracked ADMM primal objectives against exact LP optima.
+- *Benchmarks*:
+  - LP decoding on the \([[144, 12, 12]]\) bivariate bicycle code under code-capacity noise.
+  - Batched ADMM variants on \([[72, 12, 6]]\) with time-expanded detector graphs under phenomenological noise, followed by circuit-level sweeps.
+  - Studied sensitivity to LLR objective normalization, ADMM penalty parameters \(\rho\), and OSD post-processing sweeps against BP+OSD baselines.
+
+** Key Finding
+#+begin_quote
+LLR normalization and ADMM penalty tuning strongly governed convergence and logical error rates. Weighted ADMM improved performance in one primary test cell, but showed no consistent advantage over BP+OSD across the broader parameter sweep.
+#+end_quote
+
+* Constrained Spectro-Polarimetric Reconstruction — =lensless-recon=
+  :PROPERTIES:
+  :CUSTOM_ID: lensless
+  :END:
+
+*Yale University · Prof. Mengxia Liu’s Group* · Feb 2026–present · [[https://github.com/xguot/lensless-recon][github.com/xguot/lensless-recon ↗]]
+
+Single-shot lensless diffuser polarimetry encodes high-dimensional spectral and polarization state information into a single 2D intensity measurement, yielding a severely underdetermined inverse problem.
+
+** Forward Model & Physical Cone Constraint
+We recover *81 spectral wavelength bands* across all *four Stokes polarization channels* \(S(\lambda, r) = (S_0, S_1, S_2, S_3)^\top\) from a single optical speckle measurement \(y = \mathcal{A}(S) + \varepsilon\). Physical realizability requires the degree of polarization to remain at most unity at every spatial-spectral voxel, placing each Stokes 4-vector inside the second-order (Lorentz) cone:
+\[
+  \mathcal{K}_{\mathrm{Stokes}}
+  = \left\{ (S_0, \mathbf{s}) \in \mathbb{R} \times \mathbb{R}^3 : S_0 \ge \|\mathbf{s}\|_2 = \sqrt{S_1^2 + S_2^2 + S_3^2} \right\}.
+\]
+Equivalently, the \(2 \times 2\) polarization coherency matrix
+\[
+  J = \frac{1}{2}
+  \begin{pmatrix}
+    S_0 + S_1 & S_2 - i S_3 \\
+    S_2 + i S_3 & S_0 - S_1
+  \end{pmatrix} \succeq 0
+\]
+is positive semidefinite—directly linking classical optical polarization bounds to quantum density-matrix positivity.
+
+** Solver & HPC Execution
+- Formulated a consensus ADMM solver in PyTorch combining intensity-weighted spectral-sparsity proximal updates with exact Euclidean orthogonal projection onto \(\mathcal{K}_{\mathrm{Stokes}}\).
+- Exploited the Sherman–Morrison identity in the frequency domain to reduce large Gram-matrix linear solves to fast element-wise spectral divisions, executed on SLURM GPU clusters (Rivanna).
+- Investigated operator cross-talk calibration and non-negative least-squares (NNLS) spectral unmixing.
+
+* Covariance-Constrained Imputation — =PRISM=
+  :PROPERTIES:
+  :CUSTOM_ID: prism
+  :END:
+
+*University of Virginia · BAL Lab (Prof. Xin Cynthia Tong)* · Apr 2026–present · [[https://github.com/xguot/prism][github.com/xguot/prism ↗]]
+
+ Deterministic conditional-expectation imputations systematically attenuate sample variance because \(\operatorname{Cov}(\mathbb{E}[Y \mid X_{\mathrm{obs}}]) \preceq \operatorname{Cov}(Y)\) by the Law of Total Covariance.
+
+** Method & Diagnostics
+- *PRISM Framework*: Adjusts multivariate longitudinal missing-data imputations toward a Full-Information Maximum Likelihood (FIML) model-implied mean and covariance structure \((\mu(\hat{\theta}), \Sigma(\hat{\theta}))\) via constrained projection.
+- *C++17 / RcppArmadillo Engine*: Implemented projected gradient descent with Armijo backtracking line search, exact mean-constraint projection, and first-order KKT stationarity diagnostics; benchmarked against FIML, =lavPredict=, MICE, and =missForest= across latent-growth and SEM designs on SLURM clusters.
+- Supported by a *$5,000 Double Hoo Research Grant* at the University of Virginia.
+- *Exploratory Quantum State Tomography Study*: Evaluated missing-observable imputation on three-qubit state tomography followed by trace-one positive-semidefinite density-matrix projection (\(\rho \succeq 0, \operatorname{Tr}\rho = 1\)); random-forest completion offered no improvement over a linear baseline once physical PSD projection was enforced.
+
+* Magnetic Anisotropy & =RareEarth DB=
+  :PROPERTIES:
+  :CUSTOM_ID: rareearth
+  :END:
+
+*University of Virginia · Prof. Liqin Ke’s Group* · Oct 2025–present · [[https://engineering.virginia.edu/faculty/liqin-ke][Group page ↗]]
+
+- Studied transition-metal and rare-earth magnetic anisotropy and its relationship to local crystallographic motifs using density functional theory (DFT).
+- Designed the schema, backend API, and web interface for *RareEarth DB*, linking a *4,648-record* magnetic-anisotropy dataset to ICSD and Pearson crystallographic structures.
+- Built interactive 3D atomic-structure inspection tools in the browser using Three.js and JSmol.
+
+* Cascade Estimation & Workflow DAG Verification
+  :PROPERTIES:
+  :CUSTOM_ID: biocomplexity
+  :END:
+
+*UVA Biocomplexity Institute · Prof. Abhijin Adiga’s Group* · May 2026–Aug 2026 · [[https://biocomplexity.virginia.edu/][Institute ↗]]
+
+- Built a stochastic Independent Cascade simulator in Julia and trained graph convolutional networks (PyTorch Geometric) to estimate total cascade size from sparse infection observations on contact networks.
+- Developed an LLM workflow planning prototype with execution-DAG dependency validation and common-subexpression deduplication, reducing DAG node count by *43.8%* in a three-polynomial benchmark.
