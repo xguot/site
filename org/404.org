@@ -1,0 +1,11 @@
+#+title: 404 — Page Not Found
+#+setupfile: setup.org
+#+description: The requested page could not be found on xguo.info.
+
+The page you requested could not be found. If you followed an older bookmark, try one of the sections below:
+
+- [[file:index.org][Home]] — overview, selected research, software, and talks
+- [[file:research.org][Research]] — =qudec=, =lensless-recon=, =PRISM=, and =RareEarth DB=
+- [[file:software.org][Software]] — =Stim=, =difi=, =Neovim=, and scientific packages
+- [[file:blog/index.org][Blog]] — notes, [[file:blog/archive.org][chronological archive]], [[file:blog/tags.org][tags]], and [[./rss.xml][RSS feed]]
+- [[file:cv.org][Curriculum Vitae]] — HTML CV and [[./Xiyuan_Guo_CV.pdf][PDF download]]

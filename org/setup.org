@@ -1,0 +1,4 @@
+#+language: en
+#+startup: hidestars content
+#+options: H:4 num:nil toc:nil \n:nil @:t ::t |:t ^:{} *:t tex:t author:nil <:t d:nil prop:nil
+#+property: header-args :eval no-export

@@ -1,0 +1,105 @@
+/*
+ * Home-page stylesheet (modeled directly on https://orgmode.org/resources/style/index.css)
+ */
+
+body {
+  margin-top: 0;
+}
+
+h1.title {
+  display: none;
+}
+
+nav#main {
+  background-color: transparent;
+  background-image: none;
+  position: absolute;
+  box-shadow: none;
+}
+
+nav#main a {
+  color: #3a3a3a;
+}
+
+nav#main a.active,
+nav#main a[aria-current="page"] {
+  color: #1f2b27;
+  text-decoration-color: var(--primary);
+}
+
+nav#main label {
+  color: #181818;
+}
+
+nav#main #translate,
+nav#main #translate a {
+  color: var(--secondary);
+}
+
+@media (max-width: 920px) {
+  nav#main {
+    background-color: rgba(250, 250, 250, 0.96) !important;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  }
+}
+
+div.banner.hero {
+  background-color: #ffffff;
+  background-image: url(../img/bgtile.svg);
+  background-repeat: repeat;
+  text-align: left;
+  justify-content: center;
+  align-items: center;
+  gap: 2.5rem;
+  padding: 5.8rem 1.5rem 2.8rem 1.5rem;
+}
+
+div.banner.hero .hero-portrait {
+  width: 9.5rem;
+  height: 9.5rem;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid var(--primary);
+  box-shadow: 0 3px 12px rgba(88, 126, 114, 0.16);
+}
+
+@media (max-width: 720px) {
+  div.banner.hero {
+    padding-top: 4.8rem;
+    gap: 1.25rem;
+  }
+
+  div.banner.hero .hero-portrait {
+    width: 7rem;
+    height: 7rem;
+  }
+}
+
+div.banner.hero h2 {
+  font-family: var(--sans);
+  font-size: 2.5em;
+  line-height: 1.25;
+  margin: 0;
+  padding: 0;
+}
+
+div.banner.hero h2 .subtitle {
+  display: block;
+  font-size: 0.44em;
+  font-weight: 500;
+  color: var(--secondary);
+  margin-top: 0.2rem;
+}
+
+div.banner.hero .hero-body {
+  max-width: 39rem;
+}
+
+div.banner.hero p {
+  line-height: 1.58;
+  margin: 0.65rem 0;
+}
+
+div.banner.hero .hero-actions {
+  margin-top: 0.9rem;
+}

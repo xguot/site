@@ -1,0 +1,169 @@
+#+title: Curriculum Vitae
+#+setupfile: setup.org
+#+description: Academic Curriculum Vitae of Xiyuan (Tommy) Guo — Computer Science undergraduate at the University of Virginia.
+
+#+begin_export html
+<p>
+  <a class="btn" href="./Xiyuan_Guo_CV.pdf">Download PDF (Xiyuan_Guo_CV.pdf)</a>
+  <a class="btn btn-outline" href="mailto:mhn4xq@virginia.edu">mhn4xq@virginia.edu</a>
+</p>
+#+end_export
+
+*Xiyuan (Tommy) Guo* \\
+B.A. Candidate in Computer Science, University of Virginia \\
+[[mailto:mhn4xq@virginia.edu][mhn4xq@virginia.edu]] · [[https://xguo.info][xguo.info]] · [[https://github.com/xguot][github.com/xguot]] · [[https://linkedin.com/in/xiyuan-tommy-guo][LinkedIn]] \\
+/Quantum error correction; quantum LDPC decoding; constrained optimization./
+
+* Education
+  :PROPERTIES:
+  :CUSTOM_ID: education
+  :END:
+
+#+begin_export html
+<div class="cv-item">
+  <div class="cv-heading">
+    <strong>University of Virginia</strong>
+    <span class="cv-date">Expected May 2027</span>
+  </div>
+  <div class="cv-sub">
+    <span>B.A. in Computer Science · GPA: 3.73 / 4.00</span>
+    <span class="cv-loc">Charlottesville, VA</span>
+  </div>
+</div>
+#+end_export
+
+- *Coursework*: Graduate Quantum Computing (=PHYS 5880=, Prof. Israel Klich).
+- *Independent study*: Quantum information (Preskill lectures; Solovay–Kitaev theorem and approximation bounds) and quantum mechanics (Griffiths, Sakurai).
+
+* Research Experience
+  :PROPERTIES:
+  :CUSTOM_ID: research-experience
+  :END:
+
+#+begin_export html
+<div class="cv-item">
+  <div class="cv-heading">
+    <strong>Quantum LDPC Decoding — <code>qudec</code></strong>
+    <span class="cv-date">Jul 2026–Present</span>
+  </div>
+  <div class="cv-sub">
+    <span>Independent research</span>
+    <span class="cv-loc"><a href="https://github.com/xguot/qudec">github.com/xguot/qudec</a></span>
+  </div>
+</div>
+#+end_export
+
+- Implemented LP-based and batched PyTorch ADMM decoders, including parity-polytope projection using the two-slice representation.
+- Checked small-code behavior against exhaustive minimum-weight baselines and compared ADMM objective values with an LP solver.
+- Benchmarked LP decoding on the \([[144, 12, 12]]\) bivariate bicycle code under code-capacity noise and ADMM variants on \([[72, 12, 6]]\) under phenomenological noise; compared with BP+OSD and studied sensitivity to LLR objective weights, ADMM penalties, and OSD sweeps.
+
+#+begin_export html
+<div class="cv-item">
+  <div class="cv-heading">
+    <strong>Research Assistant — Yale University</strong>
+    <span class="cv-date">Feb 2026–Present</span>
+  </div>
+  <div class="cv-sub">
+    <span>Prof. Mengxia Liu’s Group</span>
+    <span class="cv-loc">New Haven, CT</span>
+  </div>
+</div>
+#+end_export
+
+- Developed a single-image spectro-polarimetric forward model with *81 wavelength bands and four Stokes parameters*.
+- Formulated a constrained inverse problem combining spectral sparsity with Lorentz-cone constraints on physically admissible Stokes vectors.
+- Implemented a GPU-enabled PyTorch ADMM solver with Sherman–Morrison linear solves and SLURM execution; investigated calibration cross-talk and spectral unmixing using non-negative least squares.
+
+#+begin_export html
+<div class="cv-item">
+  <div class="cv-heading">
+    <strong>Research Assistant — UVA BAL Lab</strong>
+    <span class="cv-date">Apr 2026–Present</span>
+  </div>
+  <div class="cv-sub">
+    <span>Prof. Xin Cynthia Tong’s Group</span>
+    <span class="cv-loc">Charlottesville, VA</span>
+  </div>
+</div>
+#+end_export
+
+- Developed *PRISM*, a covariance-regularized framework for multivariate longitudinal missing-data imputation, to study variance attenuation in conditional-expectation estimates.
+- Implemented the solver in C++17/RcppArmadillo with projected gradient descent, Armijo line search, mean-constraint projection, and first-order stationarity diagnostics.
+- Conducted an exploratory three-qubit tomography study using density-matrix projection to enforce positivity and unit trace; compared random-forest imputation with a linear baseline.
+
+#+begin_export html
+<div class="cv-item">
+  <div class="cv-heading">
+    <strong>Research Assistant — University of Virginia</strong>
+    <span class="cv-date">Oct 2025–Present</span>
+  </div>
+  <div class="cv-sub">
+    <span>Prof. Liqin Ke’s Group</span>
+    <span class="cv-loc">Charlottesville, VA</span>
+  </div>
+</div>
+#+end_export
+
+- Studied transition-metal magnetic anisotropy and its relationship to structural motifs using density functional theory.
+- Built the schema, API, and interface for *RareEarth DB*, linking a *4,648-record* magnetic-anisotropy dataset to ICSD/Pearson crystallographic structures.
+- Developed interactive three-dimensional atomic-structure visualizations with Three.js and JSmol for structural inspection.
+
+#+begin_export html
+<div class="cv-item">
+  <div class="cv-heading">
+    <strong>Research Intern — UVA Biocomplexity Institute</strong>
+    <span class="cv-date">May 2026–Aug 2026</span>
+  </div>
+  <div class="cv-sub">
+    <span>Prof. Abhijin Adiga’s Group</span>
+    <span class="cv-loc">Charlottesville, VA</span>
+  </div>
+</div>
+#+end_export
+
+- Built a Julia Independent Cascade simulator and trained graph convolutional networks to estimate cascade size from sparse infection observations.
+- Developed an LLM workflow prototype with execution-DAG validation and deduplication; reduced DAG node count by *43.8%* in a three-polynomial demonstration.
+
+* Open-Source Contributions
+  :PROPERTIES:
+  :CUSTOM_ID: open-source
+  :END:
+
+- *Stim*: Submitted [[https://github.com/quantumlib/Stim/pull/1099][PR #1099]] to the quantum stabilizer circuit simulator; under maintainer review.
+- *[[https://github.com/xguot/difi][difi]]*: Developed a Go-based Git diff terminal interface with editor-aware navigation; distributed through Homebrew Core and featured on Hacker News.
+- *[[https://github.com/neovim/neovim/pulls?q=is%3Apr+author%3Axguot][Neovim]]*: Contributed patches to Lua state and environment-variable handling in Neovim core.
+- *[[https://github.com/xguot/sanjaya][sanjaya]]*: Built an academic-literature extraction pipeline using OpenAlex, Scrapy, and Playwright.
+
+* Talks
+  :PROPERTIES:
+  :CUSTOM_ID: talks
+  :END:
+
+- *Cyber Chat · Quantum computing & cryptography* — Introduction to quantum computation, reversible computing, and Shor’s algorithm ([[https://youtu.be/6Ay2lwDMxpI][5-min talk]] · [[https://youtu.be/lS-xTCjV5kc][15-min version]]).
+
+* Honors and Awards
+  :PROPERTIES:
+  :CUSTOM_ID: honors
+  :END:
+
+- *Double Hoo Research Grant*, University of Virginia ($5,000) — 2026
+- *Dean’s List of Distinguished Students*, University of Virginia
+- *USACO Silver Division*, USA Computing Olympiad
+
+* Technical Skills & Certifications
+  :PROPERTIES:
+  :CUSTOM_ID: skills
+  :END:
+
+- *Programming*: Python, C/C++, Julia, Rust, Go, TypeScript, R, SQL, Emacs Lisp, Lua.
+- *Scientific computing*: PyTorch/CUDA, JAX, Stim, PyTorch Geometric, scikit-learn, pandas, RcppArmadillo.
+- *Systems and HPC*: Linux (RHEL/Fedora), SLURM, Git, Docker, Kubernetes, AWS, Bash, GNU Make.
+- *Methods*: Constrained optimization (LP, ADMM, projected gradient), quantum error correction (stabilizer & qLDPC codes), computational imaging, linear algebra, matrix calculus.
+- *Certifications*: AWS Certified AI Practitioner, AWS Certified Cloud Practitioner.
+
+* Community Service
+  :PROPERTIES:
+  :CUSTOM_ID: service
+  :END:
+
+- *Volunteer Firefighter*, Plainfield Fire Department (2022–2024).

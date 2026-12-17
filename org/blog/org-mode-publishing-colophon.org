@@ -1,0 +1,43 @@
+#+title: Rebuilding xguo.info with Native Org Publishing and Emacs Lisp
+#+date: <2026-12-16 Wed>
+#+filetags: :emacs:org-mode:colophon:
+#+setupfile: ../setup.org
+#+description: How xguo.info is built from plain-text Org files using ox-publish, htmlize, handwritten orgmode.org-inspired CSS, GNU Make, and GitHub Pages.
+
+This site used to run on a Node.js / SvelteKit / Tailwind stack deployed on Vercel. Today I rebuilt it from the ground up in plain-text *[[https://orgmode.org/][Org mode]]* and *Emacs Lisp*, closely following the actual publishing pipeline, serif typography, and sage-green palette of =orgmode.org= ([[https://git.sr.ht/~bzg/orgweb][=~bzg/orgweb=]]).
+
+* Why Native =ox-publish=?
+
+Technical writing involving equations, source blocks, tables, and structured notes already starts its life in Org buffers. Exporting directly through Emacs’s built-in =ox-publish= and =ox-html= eliminates client-side JavaScript bundles and dozens of transitive npm packages while keeping every page readable as plain text for decades.
+
+The entire build pipeline consists of four pieces:
+
+1. *=publish.el=*: Configures =org-publish-project-alist=, extracts Org keyword metadata (=TITLE=, =DATE=, =DESCRIPTION=, =FILETAGS=) via =org-element=, and generates the blog index, chronological archive, per-tag pages, RSS 2.0 feed, and XML sitemap.
+2. *Handwritten CSS (=resources/style/org.css= & =index.css=)*: Uses Droid Serif for body prose, Droid Sans for navigation and metadata, Droid Sans Mono for code, and the sage palette of =orgmode.org= (=#77aa99= / =#587e72= / =#689486=) on =#fafafa=.
+3. *CSS-class syntax highlighting & on-demand MathJax*: Setting =(setq org-html-htmlize-output-type 'css)= emits clean semantic classes (=.org-keyword=, =.org-function-name=, =.org-string=) styled in CSS, while =ox-html= automatically injects MathJax 3 /only/ on pages that contain LaTeX fragments.
+4. *GNU Make + GitHub Actions*: A declarative =Makefile= drives batch Emacs builds locally and in CI for zero-dependency deployment to GitHub Pages.
+
+* Minimal Emacs Lisp Publishing Entry Point
+
+In =publish.el=, a thin wrapper around =org-html-publish-to-html= computes relative root paths so the exact same build artifact works offline, on a local =make serve= server, at a GitHub Pages project subpath, and at the apex domain =https://xguo.info/=:
+
+#+begin_src emacs-lisp
+(defun xguo/relative-root (rel-org-path)
+  "Return relative path prefix (\".\" or \"..\") from REL-ORG-PATH to site root."
+  (let* ((dir (file-name-directory rel-org-path))
+         (parts (and dir (cl-remove-if #'string-empty-p (split-string dir "/")))))
+    (if (null parts)
+        "."
+      (mapconcat (lambda (_) "..") parts "/"))))
+#+end_src
+
+And building or verifying the site from any shell takes a single =make= target:
+
+#+begin_src makefile
+EMACS ?= emacs
+
+build:
+	$(EMACS) --batch -Q -l publish.el --funcall xguo/publish-all
+#+end_src
+
+The complete source lives at [[https://github.com/xguot/site][github.com/xguot/site]].

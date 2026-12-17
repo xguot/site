@@ -1,0 +1,174 @@
+#+title: Xiyuan (Tommy) Guo · Quantum Error Correction
+#+setupfile: setup.org
+#+description: Computer Science undergraduate at the University of Virginia studying quantum error correction, quantum LDPC decoding, and constrained optimization.
+
+#+begin_export html
+<div class="banner hero" id="about">
+  <a href="./picture.jpg" title="View full portrait">
+    <img class="hero-portrait" src="./profile.jpg" alt="Xiyuan (Tommy) Guo" width="152" height="152" />
+  </a>
+  <div class="hero-body">
+    <h2 id="about-heading">
+      <span>Xiyuan (Tommy) Guo</span>
+      <span class="subtitle">Quantum error correction &amp; constrained optimization · University of Virginia</span>
+    </h2>
+    <div class="ket-line" aria-label="Xiyuan means the wellspring of hope">
+      <span class="ket-delim">|</span>Xīyuán<span class="ket-delim">⟩</span>
+      <span class="ket-delim">=</span>
+      <span class="ket-delim">|</span>希<span class="ket-delim">⟩</span>
+      <span class="ket-delim">⊗</span>
+      <span class="ket-delim">|</span>源<span class="ket-delim">⟩</span>
+      &mdash; <em>the wellspring of hope.</em>
+    </div>
+    <p>
+      I’m a Computer Science undergraduate at UVA working on
+      <strong>quantum error correction</strong> and <strong>constrained optimization</strong>.
+      My work grew from constrained image reconstruction at Yale into quantum LDPC decoding;
+      I’m interested in the guarantees and limits of optimization-based decoders under realistic noise.
+    </p>
+    <p>
+      AFK I do Muay Thai with my sheltie
+      <a href="./winter.JPG" title="Meet my sheltie">∪･ω･∪</a>.
+    </p>
+    <p class="hero-actions">
+      <a class="btn" href="./Xiyuan_Guo_CV.pdf">View CV (PDF)</a>
+      <a class="btn btn-outline" href="research.html">Research</a>
+      <a class="btn btn-outline" href="mailto:mhn4xq@virginia.edu">Email</a>
+    </p>
+  </div>
+</div>
+<div class="banner slim grey faded">
+  <span>
+    B.A. in Computer Science, University of Virginia (Expected May 2027) ·
+    Double Hoo Research Grant ($5,000) ·
+    <a href="https://github.com/xguot">github.com/xguot</a> ·
+    <a href="https://linkedin.com/in/xiyuan-tommy-guo">LinkedIn</a>
+  </span>
+</div>
+#+end_export
+
+* Selected Research
+  :PROPERTIES:
+  :CUSTOM_ID: research
+  :END:
+
+@@html:<span id="research-heading"></span>@@
+
+#+begin_export html
+<div class="entry-card featured">
+  <div class="entry-header">
+    <h3><a href="https://github.com/xguot/qudec">qudec · Quantum LDPC decoding ↗</a></h3>
+    <span class="entry-context">Independent research · Jul 2026–present</span>
+  </div>
+  <p>LP and batched ADMM decoders for bivariate bicycle codes, evaluated against BP+OSD under increasingly realistic noise.</p>
+  <dl>
+    <dt>Method</dt>
+    <dd>Parity-polytope relaxations, with two-slice projection for batched PyTorch ADMM. Small-code checks use exhaustive minimum-weight baselines and LP objective comparisons.</dd>
+    <dt>Evaluation</dt>
+    <dd>LP: \([[144, 12, 12]]\) under code-capacity noise. ADMM: \([[72, 12, 6]]\) with time-expanded detectors under phenomenological noise, followed by circuit-level sweeps.</dd>
+    <dt>Finding</dt>
+    <dd>LLR normalization and penalty tuning strongly affected performance. Weighted ADMM improved one primary test cell, but showed no consistent advantage over BP+OSD across the broader sweep.</dd>
+  </dl>
+</div>
+
+<div class="entry-card">
+  <div class="entry-header">
+    <h3><a href="https://github.com/xguot/lensless-recon">Constrained image reconstruction (<code>lensless-recon</code>) ↗</a></h3>
+    <span class="entry-context">Yale · Prof. Mengxia Liu’s group · Feb 2026–present</span>
+  </div>
+  <p>Recovering 81 spectral bands and four Stokes channels from a single lensless speckle image using physical constraints and sparsity priors.</p>
+  <dl>
+    <dt>Method</dt>
+    <dd>A consensus ADMM solver in PyTorch, combining spectral-sparsity proximal updates with projection onto the physically admissible Stokes cone; executed on Rivanna GPUs.</dd>
+    <dt>Finding</dt>
+    <dd>The coherency matrix connects polarization constraints to positive semidefiniteness. This work shaped my interest in how physical structure constrains inference from incomplete measurements.</dd>
+  </dl>
+</div>
+
+<div class="entry-card">
+  <div class="entry-header">
+    <h3><a href="https://github.com/xguot/prism">Covariance-constrained imputation (<code>PRISM</code>) ↗</a></h3>
+    <span class="entry-context">UVA BAL Lab · Prof. Xin Cynthia Tong · Apr 2026–present</span>
+  </div>
+  <p>PRISM adjusts missing-data imputations toward a model-implied covariance structure through constrained projection.</p>
+  <dl>
+    <dt>Method</dt>
+    <dd>A C++17/RcppArmadillo solver with projected gradient updates and first-order stationarity diagnostics. Supported by a $5,000 Double Hoo Research Grant.</dd>
+    <dt>Finding</dt>
+    <dd>In a separate exploratory three-qubit tomography study, random-forest imputation offered no benefit over a linear baseline; density-matrix projection enforced positivity and unit trace.</dd>
+  </dl>
+</div>
+#+end_export
+
+See [[file:research.org][full research formulations and notes →]].
+
+* Experience
+  :PROPERTIES:
+  :CUSTOM_ID: experience
+  :END:
+
+@@html:<span id="experience-heading"></span>@@
+
+| Period           | Role & Affiliation                                                                                     | Highlights                                                                                           |
+|------------------+--------------------------------------------------------------------------------------------------------+------------------------------------------------------------------------------------------------------|
+| Feb 2026–present | *Research Assistant* · [[https://engineering.yale.edu/research-and-faculty/faculty-directory/mengxia-liu][Yale · Mengxia Liu’s group]] | Single-shot spectro-polarimetric forward model and Lorentz-cone ADMM reconstruction on GPU clusters. |
+| Apr 2026–present | *Research Assistant* · [[https://github.com/xguot/prism][UVA BAL Lab · Xin Cynthia Tong]]              | Covariance-regularized longitudinal imputation (=PRISM=) in C++17/RcppArmadillo.                     |
+| Oct 2025–present | *Research Assistant* · [[https://engineering.virginia.edu/faculty/liqin-ke][UVA · Liqin Ke’s group]]   | Built *RareEarth DB*, connecting 4,648 magnetic-anisotropy measurements with crystal structures for DFT research. |
+| May–Aug 2026     | *Research Intern* · [[https://biocomplexity.virginia.edu/][UVA Biocomplexity Institute · Abhijin Adiga]] | Worked on LLM workflow planning, dependency-graph verification, and removal of redundant computation. |
+
+* Selected Software
+  :PROPERTIES:
+  :CUSTOM_ID: projects
+  :END:
+
+@@html:<span id="software-heading"></span>@@
+
+- *[[https://github.com/quantumlib/Stim/pull/1099][Stim (PR #1099) ↗]]* :: Submitted PR #1099 to the quantum stabilizer circuit simulator. Under maintainer review.
+- *[[https://github.com/xguot/difi][difi ↗]]* :: A keyboard-driven Git diff review tool in Go, with editor-aware navigation. Distributed in Homebrew Core ([[./difi-demo.gif][Demo]] · [[https://news.ycombinator.com/item?id=46870917][HN discussion ↗]]).
+- *[[https://github.com/neovim/neovim/pulls?q=is%3Apr+author%3Axguot][Neovim ↗]]* :: Contributions to Lua state and environment-variable configuration in the editor’s core.
+
+Browse [[file:software.org][all open-source and research software →]] or [[https://github.com/xguot?tab=repositories][more on GitHub ↗]].
+
+* Recent Writing
+  :PROPERTIES:
+  :CUSTOM_ID: blog
+  :END:
+
+#+include: "recent-posts.inc.org"
+
+Read all posts in the [[file:blog/index.org][Blog →]] ([[file:blog/archive.org][Archive]] · [[file:blog/tags.org][Tags]] · [[./rss.xml][RSS]]).
+
+* Talks
+  :PROPERTIES:
+  :CUSTOM_ID: talks
+  :END:
+
+@@html:<span id="talks-heading"></span>@@
+
+#+begin_export html
+<div class="media-row">
+  <img class="thumb" src="./cyberchat.jpg" alt="Cyber Chat talk thumbnail" width="136" height="77" loading="lazy" />
+  <div>
+    <h3>Cyber Chat · Quantum computing &amp; cryptography</h3>
+    <p>An introduction to quantum computation, reversible computing, and Shor’s algorithm.</p>
+    <p>
+      <a href="https://youtu.be/6Ay2lwDMxpI" rel="noreferrer external">5-minute talk ↗</a>
+      &ensp;·&ensp;
+      <a href="https://youtu.be/lS-xTCjV5kc" rel="noreferrer external">15-minute version ↗</a>
+    </p>
+  </div>
+</div>
+#+end_export
+
+* Education & Honors
+  :PROPERTIES:
+  :CUSTOM_ID: education
+  :END:
+
+@@html:<span id="background-heading"></span>@@
+
+- *B.A. in Computer Science, University of Virginia* — Expected May 2027
+  - Coursework: /Graduate Quantum Computing/ (PHYS 5880, Prof. Israel Klich).
+  - Independent study: Quantum information (Preskill lectures; Solovay–Kitaev theorem and approximation bounds) and quantum mechanics (Griffiths, Sakurai).
+- *Double Hoo Research Grant · $5,000* (2026) — University of Virginia.
+- *Dean’s List of Distinguished Students* (UVA) & *USACO Silver Division*.
