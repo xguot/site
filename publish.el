@@ -297,13 +297,16 @@
 
 (defun xguo/build-postamble-html (root)
   (concat
-   "<p class=\"author\">Xiyuan (Tommy) Guo · "
-   "<a href=\"mailto:mhn4xq@virginia.edu\">mhn4xq@virginia.edu</a> · "
+   "<div class=\"footer-row\">\n"
+   "<p class=\"author\">© 2026 Xiyuan (Tommy) Guo</p>\n"
+   "<p class=\"footer-links\">"
+   "<a href=\"mailto:mhn4xq@virginia.edu\">Email</a> · "
    "<a href=\"https://github.com/xguot\" rel=\"noreferrer external\">GitHub</a> · "
    "<a href=\"https://linkedin.com/in/xiyuan-tommy-guo\" rel=\"noreferrer external\">LinkedIn</a> · "
    (format "<a href=\"%s/rss.xml\">RSS</a></p>\n" root)
-   "<p class=\"license-text\">Published with <a href=\"https://orgmode.org/\">Org mode</a> &amp; GNU Emacs"
-   " &mdash; <a href=\"https://github.com/xguot/site\">source</a></p>"))
+   "<p class=\"license-text\"><a href=\"https://orgmode.org/\">Org mode</a> · "
+   "<a href=\"https://github.com/xguot/site\">Source</a></p>\n"
+   "</div>"))
 
 (defun xguo/is-blog-post-p (rel-org-path)
   (and (string-prefix-p "blog/" rel-org-path)

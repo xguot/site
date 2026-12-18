@@ -968,17 +968,33 @@ a.tag.tag-pill {
   font-family: var(--sans);
   font-size: 0.92rem;
   line-height: 1.7;
-  padding: 1.2rem 1.5rem;
+  padding: 1.3rem var(--page-gutter);
+}
+
+#postamble .footer-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.35rem 1.5rem;
+  max-width: 51rem;
+  margin: 0 auto;
 }
 
 #postamble p {
-  display: inline-block;
-  margin: 0.2rem 0.8rem;
+  margin: 0;
 }
 
 #postamble .license-text {
   color: #636866;
-  font-size: 0.9em;
+}
+
+@media (max-width: 620px) {
+  #postamble .footer-row {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
 }
 
 /* Print-friendly rules for CV and articles */
