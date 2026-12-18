@@ -16,7 +16,7 @@
 # macOS
 .DS_Store
 
-# LaTeX build artifacts in docs/
+# LaTeX build artifacts
 *.aux
 *.fdb_latexmk
 *.fls
@@ -26,9 +26,7 @@
 docs/.auctex-auto/
 docs/build/
 
-# Legacy/local scratch files
-/node_modules/
-/.svelte-kit/
+# Local untracked scratch files
 /static/fonts/
 /Gemini_Generated_Image_*.jpg
 /harvard.tex
