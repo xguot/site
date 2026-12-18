@@ -3,6 +3,14 @@
 #+description: About Xiyuan (Tommy) Guo — Computer Science undergraduate at the University of Virginia working on quantum error correction and constrained optimization.
 
 #+begin_export html
+<div class="about-intro">
+<figure class="personal-photo">
+  <img src="./first-graduation.jpg" alt="Xiyuan as a child in a graduation cap and gown, holding a diploma" width="720" height="960" loading="lazy" />
+  <figcaption>First graduation, circa 2011.</figcaption>
+</figure>
+#+end_export
+
+#+begin_export html
 <div class="ket-line">
   <span class="ket-delim">|</span>Xīyuán<span class="ket-delim">⟩</span>
   <span class="ket-delim">=</span>
@@ -16,6 +24,8 @@
 I study computer science at the *University of Virginia* and expect to graduate in May 2027. My research focuses on quantum error correction and constrained optimization.
 
 At Yale, I worked on reconstructing polarization from a single image. Each estimate had to satisfy the physical bound \(S_0 \ge \sqrt{S_1^2 + S_2^2 + S_3^2}\). At UVA’s BAL Lab, I worked on a related question in statistics: how can we fill gaps in data while preserving covariance? Those projects led me to [[file:research.org::#qudec][quantum decoding]], where parity checks constrain which faults can explain a measurement.
+
+#+html: </div>
 
 * Coursework & Independent Study
   :PROPERTIES:
