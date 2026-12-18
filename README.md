@@ -1,83 +1,47 @@
-# xguo.info (`xguot/site`)
+# [xguo.info](https://xguo.info)
 
-Personal academic website and technical blog of **Xiyuan (Tommy) Guo**, built with plain-text [Org mode](https://orgmode.org/) and native Emacs Lisp (`ox-publish` + `ox-html`), handwritten CSS modeled on `orgmode.org`, GNU Make, GitHub Actions, and GitHub Pages.
+Personal website and technical blog of **Xiyuan (Tommy) Guo**, built with plain-text [Org mode](https://orgmode.org/), Emacs Lisp (`ox-publish`), handwritten CSS modeled on `orgmode.org`, and GNU Make.
 
-## Structure
+## Layout
 
-- `publish.el` — Native Emacs Lisp static publishing pipeline (`ox-publish`, automatic blog index, chronological archive, per-tag pages, RSS 2.0 feed, and XML sitemap).
-- `org/` — Org-mode content sources:
-  - `org/setup.org` — Shared Org export options.
-  - `org/index.org` — Home page.
-  - `org/research.org` — Research formulations, methods, and findings.
-  - `org/software.org` — Open-source contributions and scientific packages.
-  - `org/about.org` — Biography, coursework, talks, and site colophon.
-  - `org/cv.org` — HTML Curriculum Vitae (paired with `/Xiyuan_Guo_CV.pdf`).
-  - `org/blog/*.org` — Blog posts (`#+title:`, `#+date:`, `#+filetags:`, `#+description:`).
-- `resources/` — Handwritten stylesheets (`org.css`, `index.css`), Droid `.woff2` web fonts, and geometric SVG tiles.
-- `static/` — Root-level public static files (`/Xiyuan_Guo_CV.pdf`, images, favicons, `robots.txt`).
-- `docs/` — LaTeX CV and resume sources (`cv.tex`, `resume.tex`).
-- `scripts/check-site.el` — Emacs Lisp static verification suite (broken links, `#anchors`, XML well-formedness, MathJax, and `htmlize` syntax highlighting).
+| Path | Purpose |
+| :--- | :--- |
+| `publish.el` | Emacs Lisp publishing pipeline, blog archive/tag generator, RSS 2.0, and sitemap |
+| `org/` | Site pages (`index.org`, `research.org`, `software.org`, `about.org`, `cv.org`) and `setup.org` |
+| `org/blog/` | Blog posts (`*.org`); `index.org`, `archive.org`, and `tags/` are generated at build time |
+| `resources/` | Handwritten stylesheets (`org.css`, `index.css`), Droid `.woff2` fonts, and SVG tiles |
+| `static/` | Root public assets (`/Xiyuan_Guo_CV.pdf`, images, favicon, `robots.txt`) |
+| `docs/` | LaTeX sources for `cv.tex` and `resume.tex` |
+| `scripts/check-site.el` | Static verification suite (links, `#anchors`, XML feeds, MathJax, `htmlize` spans) |
 
-## Building & Previewing
+## Usage
 
-Requires GNU Emacs (≥ 28) with `htmlize` (`elpa-htmlize` on Debian/Ubuntu) and GNU Make:
+Requires GNU Emacs (≥ 28) with `htmlize` (`elpa-htmlize` on Debian/Ubuntu) and GNU Make.
 
 ```sh
-make build   # Publish site into public/
-make check   # Build and run full link, anchor, XML, math, and syntax-highlighting checks
-make serve   # Build and serve locally at http://localhost:8000/
+make build   # Build static site into public/
+make check   # Build and verify links, anchors, XML, math, and syntax highlighting
+make serve   # Preview locally at http://localhost:8000/
+make cv      # Compile docs/cv.tex and update static/Xiyuan_Guo_CV.pdf
 make clean   # Remove public/ and generated blog indices
 ```
 
-## Writing a Blog Post
+## Writing Posts
 
-Write each post in its own Org file, for example `org/blog/my-first-post.org`.
-The filename sets the URL (`/blog/my-first-post.html`), so keep it stable.
-The publisher manages the filenames `index.org`, `archive.org`, and `tags.org`.
+Create `org/blog/<slug>.org` (published to `/blog/<slug>.html`):
 
 ```org
-#+title: My first post
+#+title: Post title
 #+date: <2026-12-17 Thu>
 #+setupfile: ../setup.org
-#+description: A one-sentence summary.
-#+filetags: :notes:
-
-Write the opening paragraph here.
-
-* A section heading
-
-Continue the post here.
+#+description: One-sentence summary for listings and RSS.
+#+filetags: :qec:optimization:
 ```
 
-Use the publication date you want to display. Tags are optional. Run
-`make check` from the repository root, then open `public/blog/index.html`
-to preview the result. The build updates the home page, blog index, archive,
-topic pages, and RSS feeds automatically.
+Optional file keywords:
+- `#+draft: t` — exclude from publishing altogether.
+- `#+unlisted: t` — publish the HTML page (`noindex`) while omitting it from listings, feeds, and `sitemap.xml`.
 
-When ready, commit the Org source on `main` and push it:
+## Deployment
 
-```sh
-git add org/blog/my-first-post.org
-git commit -m "Publish my first post"
-git push origin main
-```
-
-GitHub Actions runs the checks again and deploys the generated site to GitHub Pages.
-The three earlier posts carry `#+unlisted: t` to preserve bookmarks while keeping them out of the listings and feeds.
-
-## Custom Domain Cutover (`xguo.info`) & Retiring Vercel
-
-During migration staging, `vercel.json` sets `"git.deploymentEnabled": false` so pushes to `main` keep the existing Vercel production deployment untouched at `https://xguo.info/` while GitHub Actions deploys and tests the Org-mode replacement live at `https://xguot.github.io/site/`.
-
-Once verified on `https://xguot.github.io/site/`:
-
-1. Update DNS records at the domain registrar for `xguo.info` to GitHub Pages:
-   - Apex `A` records (`@`): `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`
-   - Optional `AAAA` records (`@`): `2606:50c0:8000::153`, `2606:50c0:8001::153`, `2606:50c0:8002::153`, `2606:50c0:8003::153`
-   - `www` `CNAME` record: `xguot.github.io.`
-2. Bind the custom domain and enforce HTTPS on GitHub Pages:
-   ```sh
-   gh api repos/xguot/site/pages -X PUT -f cname="xguo.info" -f build_type="workflow"
-   gh api repos/xguot/site/pages -X PUT -f cname="xguo.info" -f build_type="workflow" -F https_enforced=true
-   ```
-3. Verify `curl -sIL https://xguo.info/` shows `server: GitHub.com` and `make check` URLs return `200 OK`, then delete the Vercel project and remove `vercel.json`.
+Pushes to `main` run `make check` in [`.github/workflows/pages.yml`](.github/workflows/pages.yml) and deploy `public/` to GitHub Pages at **https://xguo.info/**.
