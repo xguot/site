@@ -1,87 +1,266 @@
 #+title: Most Valuable Asset
+#+date: <2026-12-24 Thu>
+#+filetags: :essays:startups:developer-tools:
+#+setupfile: ../setup.org
+#+description: A startup search, the niche tools I depend on, and the time it takes to see what is worth building.
 
-The story as old as time, an ambitious CS undergrad who stumbbled up on the idea
-of creating a startup in the era where trend favorites IVY leage dropout stories.
+I spent two days asking coding agents for startup ideas. The beginning looked
+something like this:
 
-Started at the my last year of high-school, 10,000 hours rules got me into
-"Outliers" by Maclom Gladwell.  I still vaguely remebered how Bill was the only
-kid who was able to accesed an computer and achieved his muliple thousand hours
-at extremely early age  while no body knows what computer was.  Betodous had
-thousand hours pracitng live collboratio and improvisation in bars, till they
-became famouse to hold those shows How communication and seniroty caused korean
-airlans to hit on the Seoul hill, and lastly how my heritge to the rice paddy
-culture explains when I have the incentive to work delegently without hoping
-caring its fruits [1] (A little connection to Bhgavad gita).  It got me on to
-practice piano, an trade where almost all young asian kid aquired if not violin
-and forgotten gruadaully as they grow up I achieved less 200 hours ish if not
-last from regining that skill and played playing intestellar theme song, I am
-surely not prooud the of the performance my pianist friend had tinkcinering my
-finger forms and my lack of the fundemantals. Which lead to later kept practing
-paredidals when I tried to pick up drumming again. The key from reading that
-outliers was inorder to be achieve "success" according to the current society
-values, you need lucks and or even some hidden variable theory, while 10,000
-hours of practice of your own trade is the ticket for that lottery.
-
-It carried me though out my first couple years of my college, till this year,
-last year of undergrad [2] (potentially gruadint early), the startup idea caught
-my eye on ZERO to ONE by Peter Thiel. Differentiate yourself and avoid competion
-is a great fit for the first bullet, the second would be Wallstreet law firm is
-somewhere outside everybody tries to get in, while everyone inside trying to get
-out. The thrid bullet then would be YOU ARE NOT A LOTTERY TICKET proved by a
-direct contradition??? definite optimism first definite pessivnism. Those I am
-not sure, but even in the book the direct call out to Gladwell also stroke me
-awake. """Argument from Thiel in ZERO to ONE you are not a lottery ticket directly fighting against it"""
-Those motivated me to start think about startup ideas an contrain statement that
-people normally overlook.
-
-"Those of few who have learned, courage enough to spread the turh to the crowd below mankind always crucified and burned"
-So when you speak to a bunch of people near you, if they viewed as a toy. Like how the microcomputers bloom went in the 90s
-according to PG, and how it became raspairy pi and arduio today, even walmart uses digital display for prices controlled by phone
-to flash rather than paper ones in the old day.
-
-another thing that strikes me is how a decade ago Pether Theiel already had a small chapter discussing how AGI would be in the future
-and if we consider modern AI as software the phrase "Software is going to eat the world in next couple deacdes" sounds only more true
-comming from the mouth of a person decades ago. And the AI differes largely from what PG viewed as perfection on fly or ant in my original
-thougth to a full-on shit producint undergrad in my high-school was unexpected. Back in high school some of my peers used to generat essaies
-and get caught, I did not know how they got caught to me that idea never even imagined as generated essay how can they be good in the first place
-in my mind, should barely get them a C I thought. I viewed as a toy mostly, also to machine learning that people been saying for years when
-I grow up. How can couple highly constraint, heavy compute consumption fancy algorithm define the future while we needed human labors
-to label "Machine"s data? some how those similar toy projects or side projects been showing huge aspects to people live in the future or
-rather living persons that do not take world for granted. Yes, to me living sounds like a more appropriate phrase than in future. Breathing
-respiration refreshes tens of thousands of our cells--I am no bio nor pre med, though sometimes I pretend I am--to me when the body itself
-is embracing the future while the mind or the soul is not only causes an dieing person--in some sense we are all dieing, or vice versa.
-In any sense I am lucky enough to be at my early twenties and to realize this. As PG mentioned in the lecture, now is the best time for
-us to investigate our most precious assests to certain things that can only happen now: devouted to years long projects [4] formally research in future case.
-though PG also mentioned in his essay that PhD disertation rarely grows to succesful startup ideas, but he also menions mainly on the early CS field.
-For Bio he explictely said or theory heavy frontier fields (QC) it make take that long to be in the edge and see what is missing in your present (others future).
-backpacking to thailand [5] I truly thought about this when I was fasinated in Muay Thai, then I watched couple huge upsets from this year, started with Gathje Pimblet January, Rodtang Takeru II April, White House Peierra Gane, Gatheje again Toporia, Arman Ruffy, Van Pantoja Ian Garry Amsov, and lastly Perria with his
-huge come back with pavlevich. How in similar body hardware, at slight disadvantage, Van's smooth boxing just destoryed pantoja's Thai instinct; and how with
-exceptinally gifted physical equipement, Perates (who literally tatooed muay thai on his body) outclassed dalanmdeaia with certain low kicks. A brutal yet not
-so forgiving sport.
-Pushing that startup bottom now is just not a smart move (and I actually don't have that bottom any way which requires a side-project that  we both know would work)
-So back to the topic, JUST LEARN. Learn to live, live in your present (other's future), and follow your heart. Your good taste heart would know what is missing.
-As I believe most people have good taste[7] To me its my early inclination towards computer, and my recent interests in theoris(not literature and theory) so just follow that and enjoy.
-
-"""bash
+#+begin_src bash
 git init
 codex --search --yolo
 agy --dangerously-skip-permissions
 codew --permission-mode full-access
-"""
-After wasting two days of my most valueable assets tokens, no my time. We came up 100 "good startup ideas",
-rejected 99 of them and kept one sounding plausible idea, "make up" start up idea according to YC. The idea
-is about quantum transpilers. Reading thorugh two epirical pakistan literature on modern open source quantum softwares
-working on this sounds like a paulsible idea that I haven't investigated. Most cold emails did not workout. Even if I build
-it through I don't think large compaies would pay reasonless undergad to work on their transpilers while their talented enginnering
-team could figure it out though rather a painful process now. What remains faithful is that even at the age of 2026, large comapnies
-still pay for compilers for C and Rust as those are not deterministic rather herustic compilers. Quantum transpilers (same abstract level to abstract level rather than higher level to lower level like compilers) mainly chesk whehter the final unitariy is equivelant up to a global phase. However just like classical
-compilers optimization levels, resynthesized subset circuits or combined X, RZ gates, inevitable errors always exists [3] (Perhaps it is a good startup idea who knows, just now it is not the time for me to solve it).
+#+end_src
 
-After watching couple YC startup lectures and standord, the idea that build a
-product that a few of users love (a well) instead of a lot users like a little
-rooted in my mind. Yet on the third lecture Paul Graham and his essays forced me
-to realized the pluasible idea that came up from this agentic search. The only thing
-that I should remember from that guest lecture is "JUST LEARN". In order to "live in the future
-and build what interest you" the bare minum is to be in the edge of the "technology" [4] Peter Theil also has
-an interesting description about technology in ZERO and ONE, how computer do not compete, build something new
-yet globlization only invites competition
+We came up with a hundred "good startup ideas," rejected ninety-nine, and kept
+one that sounded plausible: quantum transpilers. In the process, I spent two
+days of my most valuable asset. Tokens? No, my time.
+
+How did I end up trying to manufacture something to spend my time on?
+
+* The lottery ticket
+  :PROPERTIES:
+  :CUSTOM_ID: the-lottery-ticket
+  :END:
+
+It is a familiar story: an ambitious CS undergraduate starts thinking about a
+startup, surrounded by stories of Ivy League dropouts. But my own version
+began earlier, in my last year of high school, with Malcolm Gladwell's
+/Outliers/ and the ten-thousand-hour rule.[fn:outliers]
+
+What stayed with me was the combination of practice and opportunity. Bill
+Gates had unusually early access to computers. The Beatles had their long
+nights playing in Hamburg. I read those stories and came away thinking that
+practice was necessary, but that the opportunity to practice was itself a kind
+of luck. As a Chinese reader, I didn't need much convincing from the chapter
+on rice cultivation. The patience and diligence it described were familiar to
+me.[fn:gita]
+
+Every Chinese kid I knew had taken piano lessons. I had a piano at home and a
+teacher too, but whenever the teacher came, I locked myself in my room. Having
+the opportunity to practice did not mean I wanted to take it.
+
+Years later, /Outliers/ got me back to the piano. After fewer than two hundred
+hours, I could play the /Interstellar/ theme, though I was hardly proud of the
+performance. A pianist friend kept correcting my finger positions and pointing
+out the fundamentals I had missed. Later, when I tried drumming again, I spent
+more time practicing paradiddles.
+
+My takeaway from /Outliers/ was that success, at least as society usually
+measures it, involved luck, or perhaps variables we had not accounted for. I
+couldn't help thinking of Einstein, Podolsky, and Rosen: was the apparent
+randomness fundamental, or was our description missing something? My own
+little hidden-variable theory of success.[fn:epr] Either way, ten thousand
+hours of practice in your trade was the ticket that let you enter the lottery.
+That idea stayed with me through my first few years of college.
+
+Then, in my last year of undergrad,[fn:graduation] I picked up Peter Thiel's
+/Zero to One/. Its argument for finding something different rather than
+entering an existing competition appealed to me. But the part that challenged
+my earlier thinking was the section titled "You Are Not a Lottery Ticket."
+Thiel pushed against treating the future as something governed by chance and
+argued for having a definite plan.[fn:zero-to-one]
+
+I am still thinking through how much I agree with either book. But the tension
+between them made me want to act. If I could do more than buy a lottery ticket,
+what should I try to build?
+
+Apparently, my first answer was to ask agents for a hundred ideas.
+
+* An idea that sounded plausible
+  :PROPERTIES:
+  :CUSTOM_ID: an-idea-that-sounded-plausible
+  :END:
+
+The surviving idea was a business around quantum transpilers. Part of its
+appeal came from two empirical papers by a research group based in Pakistan.
+One mined and classified merged transpiler bug fixes; the other built checks
+and tested them against reproduced historical faults.[fn:transpiler-studies]
+They gave me something concrete to investigate, but I was skeptical about how
+much to infer from them. A collection of already-fixed bugs and tests that
+detect known faults is a starting point. How far would it carry over to faults
+we hadn't already seen, or to a team's actual release process?
+
+Most of my cold emails did not work out. Even if I built something, why would
+a large company trust an undergraduate with its transpilation work when it
+already had talented engineers? A process being painful did not tell me that
+someone would pay me to improve it. I had found a plausible technical subject,
+but I had not established who needed my product or why I was the person to
+build it.
+
+In his Stanford startup lecture, Paul Graham describes "playing house" as
+going through the outward motions of a startup.[fn:before-startup] That wasn't where I recognized
+myself. The rich-kid version of entrepreneurship I associate with some wealthy
+second-generation circles in China is something I have been trying to get away
+from. I am much more of a nerd: I want to study theory, write code, and build.
+
+Where I did recognize myself was in the schlep filter. I want to do the
+technical work, and I would happily avoid the tedious work that comes with
+running a company.[fn:schlep] The unsexy filter felt familiar too: it is easy
+for me to overlook a useful problem because its subject doesn't interest
+me.[fn:startup-ideas] I could see myself enjoying the code without wanting the
+rest of the job. That mattered when deciding what I wanted to spend years on.
+
+Perhaps the transpiler idea is worth pursuing. I still don't know. Two days of
+agent-assisted brainstorming had not answered that question.
+
+* A few people who love it
+  :PROPERTIES:
+  :CUSTOM_ID: a-few-people-who-love-it
+  :END:
+
+Of all the advice I heard in the YC lectures, the part that stayed with me was
+to build something a few people love. Graham pictures that kind of demand as a
+deep, narrow well.[fn:startup-ideas] I could imagine people finding the
+transpiler idea interesting. With the tools I use every day, I know what it
+feels like to be one of the few people who would hate to give them up.
+
+I reach for Emacs or Vim over VS Code. On Linux, I used to think of a tiling
+window manager as a preference. Over time it became a necessity. I wanted a
+tiling setup of my own in place of a full desktop environment like GNOME or
+KDE Plasma. The habit followed me to macOS. AeroSpace is one reason I am happy
+to keep my M2 Mac for a while, and I still want to try OmniWM.
+
+Each of those choices could look like a small preference from the outside.
+When I open an editor or switch windows dozens of times a day, it shapes how I
+work. That's the kind of attachment I was looking for when I asked who would
+want the transpiler tool.
+
+* Whose future?
+  :PROPERTIES:
+  :CUSTOM_ID: whose-future
+  :END:
+
+One part of Graham's advice bothered me in a useeul way: work on things that
+interest you, including things other people might dismiss as toys. In his
+account, early microcomputers belonged to that category. Their importance was
+not obvious to everyone watching them.[fn:startup-ideas]
+
+I had made a similar mistake with AI. In high school, some of my peers used it
+to generate essays and got caught. I couldn't understand why they had bothered;
+I assumed the writing would barely earn a C. More generally, I struggled to
+see how expensive algorithms that depended on people labeling data could
+become so important. I mostly thought of them as toys.
+
+What I missed was that being a toy could itself be an encouraging sign to YC.
+In Graham's sense, the users already enjoy it; its importance is what outsiders
+don't yet see.[fn:startup-ideas] I had treated the word as a reason to dismiss
+something, when people wanting to use it was already a reason to pay attention.
+
+That memory makes me less confident in my ability to recognize what matters
+from a distance. I want to spend enough time with a field to see its problems
+for myself. In a field like quantum computing, I expect that to take time.
+
+And once I can see those problems, "living in the future" starts to sound like
+the view from outside. To the person working there, it is already the present.
+The point, as I now understand it, is to live in my present, which may be
+someone else's future, and build what I see. What catches my eye should
+already feel interesting to me. I want to develop that instinct by studying
+and doing the work.
+
+Larry Page is the example I keep coming back to. In Graham's telling, Page's
+curiosity about search came before the company. Page later described Google's
+aim as helping people find what they wanted quickly, in contrast with portals
+trying to keep users on their own sites.[fn:page] What interests me is the
+attention to the problem itself: making search better.
+
+There is also the question of who I would build something with. Page and Sergey
+Brin met at Stanford and developed their partnership there.[fn:google] At
+twenty-one, almost twenty-two, I haven't yet met someone I feel that kind of
+alignment with in values and work. I would rather get to know a possible
+cofounder through working together than force a partnership around an idea
+neither of us cares deeply about.
+
+* The time it takes
+  :PROPERTIES:
+  :CUSTOM_ID: the-time-it-takes
+  :END:
+
+I have already submitted my graduate applications, and I intend to follow that
+path. Thinking through all this has made me more convinced that I need quiet
+time to read and focus on the things I become obsessed with. I don't want to
+spend that time manufacturing startup ideas or helping other people dress up
+made-up ones. I also don't want to take on a company simply because I like the
+technical part while hoping the rest of the work will somehow disappear.
+
+There are things I can give time to now: a project that takes years, reading
+without needing an immediate result, or even backpacking to Thailand to train
+Muay Thai, something I have thought about myself.[fn:fights] I am lucky to have
+room to consider those possibilities.
+
+My iPhone broke last week. The interruption made me think it was time to sit
+down with some reading and focus on research. It also gave me a reason to
+finally consider switching to Android. I want to try Termux or a Debian
+terminal, run Emacs and tmux, and SSH into the machines where I already work.
+Being able to carry a version of that setup in my pocket feels like a good
+enough reason to leave the iPhone.
+
+My interest in computers has been with me for years, and lately I have been
+drawn more toward theoretical questions. I want to give those interests the
+time they need: read, work through things, and follow the questions that keep
+bringing me back.
+
+Once I see something I want to build, I shouldn't have to manufacture my
+interest in it. It should already feel sexy to me, even if plenty of the work
+around it is unglamorous. My version is: live in my present, other people's
+future, and build what I see. That is how I want to spend my most valuable asset.
+
+A fortune cookie put it this way:
+
+#+begin_quote
+Follow your creative impulse; it leads to self-expression.
+#+end_quote
+
+[fn:outliers] Malcolm Gladwell, /Outliers: The Story of Success/ (2008). His
+[[https://www.gladwell.com/books][description of the book]] emphasizes opportunity, upbringing, and culture as
+well as practice.
+
+[fn:gita] The association with working without attachment to the fruits of
+one's work, from the /Bhagavad Gita/, is my own. It is what the rice-paddy
+chapter brought to mind.
+
+[fn:epr] A loose analogy with the question of completeness in the
+[[https://plato.stanford.edu/entries/qt-epr/][Einstein–Podolsky–Rosen argument]]. EPR challenged the completeness of the quantum
+description under a locality assumption. The hidden-variable comparison here
+is my own analogy about luck and missing information.
+
+[fn:graduation] I am in my final undergraduate year and may graduate early.
+
+[fn:zero-to-one] Peter Thiel with Blake Masters, /Zero to One/ (2014), especially
+the discussion of definite optimism and the section "You Are Not a Lottery
+Ticket."
+
+[fn:transpiler-studies] Furqan Nasir, Muhammad Arif Shah, and Iftikhar Alam,
+[[https://arxiv.org/abs/2609.13839v4][What Output-Equivalence Oracles Miss: An Empirical Study of Equivalence-Invisible Bug Fixes in Quantum Transpilers]]
+and [[https://arxiv.org/abs/2609.24230v2][Matched oracles detect quantum transpiler faults invisible to output-equivalence testing]]
+(2026). Both list affiliations in Peshawar and Islamabad, Pakistan. These are
+related papers from the same group. The first studies merged bug-fix PRs; its
+headline percentage describes that selected corpus. The second detects nine
+reproduced historical faults, four using adapters; an unchanged component
+catches one of three subsequently selected faults. Both disclose generative AI
+assistance. The mining paper also reports auxiliary LLM classification passes,
+alongside human coding and source checks. I haven't independently reproduced
+their results.
+
+[fn:startup-ideas] Paul Graham, [[https://paulgraham.com/startupideas.html][How to Get Startup Ideas]] (2012), especially the
+sections on a narrow but deep need, projects that look like toys, and the
+schlep and unsexy filters.
+
+[fn:before-startup] Paul Graham, [[https://paulgraham.com/before.html][Before the Startup]] (2014), adapted from his
+guest lecture in Stanford's startup class. This is the source of the advice to
+just learn and the discussion of playing house.
+
+[fn:schlep] Paul Graham, [[https://paulgraham.com/schlep.html][Schlep Blindness]] (2012), on overlooking problems
+because of the unpleasant work involved in solving them.
+
+[fn:page] Page discusses search and the portal model in the 2004 interview
+included in [[https://www.sec.gov/Archives/edgar/data/1288776/000119312504139655/ds1a.htm][Google's SEC filing]], Appendix B.
+
+[fn:google] Google's [[https://about.google/company-info/our-story/][account of its beginnings]] describes Page meeting Brin
+while considering Stanford for graduate school and their subsequent work
+together on search.
+
+[fn:fights] My interest in Muay Thai and this year's fights deserves a separate
+post. I'll link it here once I've written it.

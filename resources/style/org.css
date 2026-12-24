@@ -514,6 +514,7 @@ pre.src-rust::before       { content: "Rust"; }
 pre.src-shell::before      { content: "Shell"; }
 pre.src-sh::before         { content: "Shell"; }
 pre.src-bash::before       { content: "Bash"; }
+pre.src-zsh::before        { content: "Zsh"; }
 pre.src-makefile::before   { content: "GNU Make"; }
 pre.src-latex::before      { content: "LaTeX"; }
 
@@ -939,6 +940,41 @@ a.tag.tag-pill {
   font-variant-numeric: tabular-nums;
 }
 
+/* A centered reading column for essays and technical posts. */
+.blog-post #content {
+  max-width: 44rem;
+  font-family: Georgia, "Droid Serif", serif;
+  font-size: clamp(1.08rem, 0.98rem + 0.35vw, 1.25rem);
+  line-height: 1.8;
+}
+
+.blog-post h1.title {
+  font-family: var(--serif);
+  font-size: clamp(2rem, 4.5vw, 3rem);
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+  margin-top: 3rem;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.blog-post header {
+  margin-bottom: 1.25rem;
+}
+
+.blog-post .post-meta-bar {
+  text-align: center;
+  font-size: 0.72em;
+  line-height: 2;
+  margin: 0 0 3rem;
+}
+
+.blog-post h2 {
+  font-size: 1.35em;
+  line-height: 1.4;
+}
+
 /* CV two-column heading lines: bind heading closely to its bullets, separate distinct roles */
 .cv-item {
   margin-top: 2.05rem;
@@ -1052,7 +1088,8 @@ a.tag.tag-pill {
     background: #fff;
   }
 
-  #content {
+  #content,
+  .blog-post #content {
     max-width: 100%;
     font-size: 10.5pt;
     line-height: 1.45;
