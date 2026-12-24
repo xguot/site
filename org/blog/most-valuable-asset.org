@@ -1,0 +1,87 @@
+#+title: Most Valuable Asset
+
+The story as old as time, an ambitious CS undergrad who stumbbled up on the idea
+of creating a startup in the era where trend favorites IVY leage dropout stories.
+
+Started at the my last year of high-school, 10,000 hours rules got me into
+"Outliers" by Maclom Gladwell.  I still vaguely remebered how Bill was the only
+kid who was able to accesed an computer and achieved his muliple thousand hours
+at extremely early age  while no body knows what computer was.  Betodous had
+thousand hours pracitng live collboratio and improvisation in bars, till they
+became famouse to hold those shows How communication and seniroty caused korean
+airlans to hit on the Seoul hill, and lastly how my heritge to the rice paddy
+culture explains when I have the incentive to work delegently without hoping
+caring its fruits [1] (A little connection to Bhgavad gita).  It got me on to
+practice piano, an trade where almost all young asian kid aquired if not violin
+and forgotten gruadaully as they grow up I achieved less 200 hours ish if not
+last from regining that skill and played playing intestellar theme song, I am
+surely not prooud the of the performance my pianist friend had tinkcinering my
+finger forms and my lack of the fundemantals. Which lead to later kept practing
+paredidals when I tried to pick up drumming again. The key from reading that
+outliers was inorder to be achieve "success" according to the current society
+values, you need lucks and or even some hidden variable theory, while 10,000
+hours of practice of your own trade is the ticket for that lottery.
+
+It carried me though out my first couple years of my college, till this year,
+last year of undergrad [2] (potentially gruadint early), the startup idea caught
+my eye on ZERO to ONE by Peter Thiel. Differentiate yourself and avoid competion
+is a great fit for the first bullet, the second would be Wallstreet law firm is
+somewhere outside everybody tries to get in, while everyone inside trying to get
+out. The thrid bullet then would be YOU ARE NOT A LOTTERY TICKET proved by a
+direct contradition??? definite optimism first definite pessivnism. Those I am
+not sure, but even in the book the direct call out to Gladwell also stroke me
+awake. """Argument from Thiel in ZERO to ONE you are not a lottery ticket directly fighting against it"""
+Those motivated me to start think about startup ideas an contrain statement that
+people normally overlook.
+
+"Those of few who have learned, courage enough to spread the turh to the crowd below mankind always crucified and burned"
+So when you speak to a bunch of people near you, if they viewed as a toy. Like how the microcomputers bloom went in the 90s
+according to PG, and how it became raspairy pi and arduio today, even walmart uses digital display for prices controlled by phone
+to flash rather than paper ones in the old day.
+
+another thing that strikes me is how a decade ago Pether Theiel already had a small chapter discussing how AGI would be in the future
+and if we consider modern AI as software the phrase "Software is going to eat the world in next couple deacdes" sounds only more true
+comming from the mouth of a person decades ago. And the AI differes largely from what PG viewed as perfection on fly or ant in my original
+thougth to a full-on shit producint undergrad in my high-school was unexpected. Back in high school some of my peers used to generat essaies
+and get caught, I did not know how they got caught to me that idea never even imagined as generated essay how can they be good in the first place
+in my mind, should barely get them a C I thought. I viewed as a toy mostly, also to machine learning that people been saying for years when
+I grow up. How can couple highly constraint, heavy compute consumption fancy algorithm define the future while we needed human labors
+to label "Machine"s data? some how those similar toy projects or side projects been showing huge aspects to people live in the future or
+rather living persons that do not take world for granted. Yes, to me living sounds like a more appropriate phrase than in future. Breathing
+respiration refreshes tens of thousands of our cells--I am no bio nor pre med, though sometimes I pretend I am--to me when the body itself
+is embracing the future while the mind or the soul is not only causes an dieing person--in some sense we are all dieing, or vice versa.
+In any sense I am lucky enough to be at my early twenties and to realize this. As PG mentioned in the lecture, now is the best time for
+us to investigate our most precious assests to certain things that can only happen now: devouted to years long projects [4] formally research in future case.
+though PG also mentioned in his essay that PhD disertation rarely grows to succesful startup ideas, but he also menions mainly on the early CS field.
+For Bio he explictely said or theory heavy frontier fields (QC) it make take that long to be in the edge and see what is missing in your present (others future).
+backpacking to thailand [5] I truly thought about this when I was fasinated in Muay Thai, then I watched couple huge upsets from this year, started with Gathje Pimblet January, Rodtang Takeru II April, White House Peierra Gane, Gatheje again Toporia, Arman Ruffy, Van Pantoja Ian Garry Amsov, and lastly Perria with his
+huge come back with pavlevich. How in similar body hardware, at slight disadvantage, Van's smooth boxing just destoryed pantoja's Thai instinct; and how with
+exceptinally gifted physical equipement, Perates (who literally tatooed muay thai on his body) outclassed dalanmdeaia with certain low kicks. A brutal yet not
+so forgiving sport.
+Pushing that startup bottom now is just not a smart move (and I actually don't have that bottom any way which requires a side-project that  we both know would work)
+So back to the topic, JUST LEARN. Learn to live, live in your present (other's future), and follow your heart. Your good taste heart would know what is missing.
+As I believe most people have good taste[7] To me its my early inclination towards computer, and my recent interests in theoris(not literature and theory) so just follow that and enjoy.
+
+"""bash
+git init
+codex --search --yolo
+agy --dangerously-skip-permissions
+codew --permission-mode full-access
+"""
+After wasting two days of my most valueable assets tokens, no my time. We came up 100 "good startup ideas",
+rejected 99 of them and kept one sounding plausible idea, "make up" start up idea according to YC. The idea
+is about quantum transpilers. Reading thorugh two epirical pakistan literature on modern open source quantum softwares
+working on this sounds like a paulsible idea that I haven't investigated. Most cold emails did not workout. Even if I build
+it through I don't think large compaies would pay reasonless undergad to work on their transpilers while their talented enginnering
+team could figure it out though rather a painful process now. What remains faithful is that even at the age of 2026, large comapnies
+still pay for compilers for C and Rust as those are not deterministic rather herustic compilers. Quantum transpilers (same abstract level to abstract level rather than higher level to lower level like compilers) mainly chesk whehter the final unitariy is equivelant up to a global phase. However just like classical
+compilers optimization levels, resynthesized subset circuits or combined X, RZ gates, inevitable errors always exists [3] (Perhaps it is a good startup idea who knows, just now it is not the time for me to solve it).
+
+After watching couple YC startup lectures and standord, the idea that build a
+product that a few of users love (a well) instead of a lot users like a little
+rooted in my mind. Yet on the third lecture Paul Graham and his essays forced me
+to realized the pluasible idea that came up from this agentic search. The only thing
+that I should remember from that guest lecture is "JUST LEARN". In order to "live in the future
+and build what interest you" the bare minum is to be in the edge of the "technology" [4] Peter Theil also has
+an interesting description about technology in ZERO and ONE, how computer do not compete, build something new
+yet globlization only invites competition
