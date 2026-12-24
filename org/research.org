@@ -1,132 +1,60 @@
 #+title: Research
 #+setupfile: setup.org
-#+description: Research in quantum LDPC decoding, constrained spectro-polarimetric reconstruction, covariance-regularized imputation, and computational physics by Xiyuan (Tommy) Guo.
+#+description: Research by Xiyuan (Tommy) Guo in quantum error correction, computational imaging, and statistical imputation.
 
-What can we infer when measurements are noisy or incomplete? I study how parity checks constrain quantum faults, how polarization bounds constrain images, and how covariance guides missing-data estimates.
+I study how to recover information from noisy or incomplete measurements, using ideas from quantum computing, optimization, and statistics.
 
-#+begin_export html
-<nav class="toc-bar" aria-label="On this page">
-  <span class="toc-label">Sections</span>
-  <a href="#qudec">Quantum decoding</a>
-  <a href="#lensless">Polarimetry</a>
-  <a href="#prism">Imputation</a>
-  <a href="#rareearth">Magnetic anisotropy</a>
-  <a href="#biocomplexity">Cascades and workflows</a>
-</nav>
-#+end_export
-
-* Quantum LDPC Decoding — =qudec=
+* Quantum Error Correction
   :PROPERTIES:
   :CUSTOM_ID: qudec
   :END:
 
-#+html: <p class="section-meta"><strong>Independent research</strong> &ensp;·&ensp; Jul 2026–present &ensp;·&ensp; <a href="https://github.com/xguot/qudec">github.com/xguot/qudec ↗</a></p>
+#+html: <p class="section-meta">Independent research · Jul 2026–present</p>
 
-I use bivariate bicycle codes to compare optimization-based decoders with belief propagation followed by ordered statistics decoding (BP+OSD).
+I develop optimization-based decoders for quantum LDPC codes and compare them with belief propagation and ordered statistics decoding. Penalty tuning improved results in one noise setting, with no consistent advantage across the broader benchmark.
 
-** Problem & Relaxation
-  :PROPERTIES:
-  :CUSTOM_ID: orgf636f51
-  :END:
-Let \(H\) be the detector-by-fault incidence matrix, \(s_j\) the observed parity of check \(j\), and \(\mathcal N(j)\) its incident faults. Under independent faults, minimizing the log-likelihood cost \(\gamma^\top x\) over binary patterns with syndrome \(s\) gives a most likely pattern. The LP relaxation imposes each check on the corresponding subvector:
-\[
-  \min_{x \in [0,1]^n} \; \gamma^\top x
-  \quad \text{subject to} \quad
-  x_{\mathcal N(j)} \in \mathcal P_{s_j}, \quad j=1,\ldots,m.
-\]
+[[https://github.com/xguot/qudec][qudec · Code and experiments]]
 
-Here \(\mathcal P_{s_j}\) is the convex hull of local binary patterns with parity \(s_j\).
-
-** Methods & Implementation
-  :PROPERTIES:
-  :CUSTOM_ID: orgd98db87
-  :END:
-- *LP and Batched PyTorch ADMM*: Implemented linear-programming decoders alongside GPU-batched Alternating Direction Method of Multipliers (ADMM) solvers in PyTorch, projecting variable replicas onto local parity polytopes via the two-slice representation.
-- *Verification*: Checked small-code decoding decisions against exhaustive minimum-weight baselines and tracked ADMM primal objectives against exact LP optima.
-- *Benchmarks*:
-  - LP decoding on the \([[144, 12, 12]]\) bivariate bicycle code under code-capacity noise.
-  - Batched ADMM variants on \([[72, 12, 6]]\) with time-expanded detector graphs under phenomenological noise, followed by circuit-level sweeps.
-  - Studied sensitivity to LLR objective normalization, ADMM penalty parameters \(\rho\), and OSD post-processing sweeps against BP+OSD baselines.
-
-** Key Finding
-  :PROPERTIES:
-  :CUSTOM_ID: org6a2d26b
-  :END:
-#+begin_quote
-LLR normalization and ADMM penalty tuning affected convergence and logical error rates. Weighted ADMM improved performance in one phenomenological noise setting, but showed no consistent advantage over BP+OSD across the broader parameter sweep.
-#+end_quote
-
-* Constrained Spectro-Polarimetric Reconstruction — =lensless-recon=
+* Computational Imaging
   :PROPERTIES:
   :CUSTOM_ID: lensless
   :END:
 
-#+html: <p class="section-meta"><strong>Yale University · Prof. Mengxia Liu’s Group</strong> &ensp;·&ensp; Feb 2026–present &ensp;·&ensp; <a href="https://github.com/xguot/lensless-recon">github.com/xguot/lensless-recon ↗</a></p>
+#+html: <p class="section-meta">Yale · Prof. Mengxia Liu’s group · Feb 2026–present</p>
 
-A lensless diffuser mixes wavelength and polarization information into one speckle image. Many spectral images can produce the same measurement.
+I work on recovering 81 wavelength bands and four polarization components from a single lensless image. The reconstruction uses physical constraints to keep the estimated polarization valid.
 
-** Forward Model & Physical Cone Constraint
-  :PROPERTIES:
-  :CUSTOM_ID: org029d84f
-  :END:
-We recover *81 wavelength bands* across all *four Stokes polarization channels* \(S(\lambda, r) = (S_0, S_1, S_2, S_3)^\top\) from a single optical speckle measurement \(y = \mathcal{A}(S) + \varepsilon\). At each pixel and wavelength, polarized intensity cannot exceed total intensity. This places each Stokes vector in the Lorentz cone:
-\[
-  \mathcal{K}_{\mathrm{Stokes}}
-  = \left\{ (S_0, \mathbf{s}) \in \mathbb{R} \times \mathbb{R}^3 : S_0 \ge \|\mathbf{s}\|_2 = \sqrt{S_1^2 + S_2^2 + S_3^2} \right\}.
-\]
-Equivalently, the \(2 \times 2\) polarization coherency matrix
-\[
-  J = \frac{1}{2}
-  \begin{pmatrix}
-    S_0 + S_1 & S_2 - i S_3 \\
-    S_2 + i S_3 & S_0 - S_1
-  \end{pmatrix}
-\]
-is positive semidefinite. For \(S_0>0\), dividing \(J\) by its trace gives a density matrix.
+[[https://github.com/xguot/lensless-recon][lensless-recon · Code and model]]
 
-** Solver & HPC Execution
-  :PROPERTIES:
-  :CUSTOM_ID: org8efd422
-  :END:
-- Formulated a consensus ADMM solver in PyTorch combining intensity-weighted spectral-sparsity proximal updates with Euclidean projection onto \(\mathcal{K}_{\mathrm{Stokes}}\).
-- Used the Sherman–Morrison identity to simplify the frequency-domain linear solve. Ran the reconstruction on Rivanna GPUs.
-- Investigated operator cross-talk calibration and non-negative least-squares (NNLS) spectral unmixing.
-
-* Covariance-Constrained Imputation — =PRISM=
+* Missing-Data Imputation
   :PROPERTIES:
   :CUSTOM_ID: prism
   :END:
 
-#+html: <p class="section-meta"><strong>University of Virginia · BAL Lab (Prof. Xin Cynthia Tong)</strong> &ensp;·&ensp; Apr 2026–present &ensp;·&ensp; <a href="https://github.com/xguot/prism">github.com/xguot/prism ↗</a></p>
+#+html: <p class="section-meta">UVA BAL Lab · Prof. Xin Cynthia Tong · Apr 2026–present</p>
 
-Conditional means can understate variability. For a random vector \(Y\) with finite second moments, the law of total covariance gives \(\operatorname{Cov}(\mathbb E[Y\mid X]) \preceq \operatorname{Cov}(Y)\). The difference is the expected conditional covariance.
+PRISM fills gaps in longitudinal data while preserving the covariance implied by a statistical model. I develop the solver and evaluate it against established imputation methods. This work is supported by a $5,000 Double Hoo Research Grant.
 
-** Method & Diagnostics
-  :PROPERTIES:
-  :CUSTOM_ID: org2ec22f8
-  :END:
-- *PRISM Framework*: Adjusts multivariate longitudinal missing-data imputations toward a full-information maximum likelihood (FIML) model’s mean and covariance \((\mu(\hat{\theta}), \Sigma(\hat{\theta}))\) via constrained projection.
-- *C++17 / RcppArmadillo Engine*: Implemented projected gradient descent with Armijo backtracking line search, exact mean-constraint projection, and first-order KKT stationarity diagnostics. Benchmarked against FIML, =lavPredict=, MICE, and =missForest= in latent growth and structural equation models.
-- Supported by a *$5,000 Double Hoo Research Grant* at the University of Virginia.
-- *Exploratory Quantum State Tomography Study*: Imputed missing observables in three-qubit tomography and projected each estimate onto the set of density matrices (\(\rho \succeq 0, \operatorname{Tr}\rho = 1\)). After projection, random-forest imputation offered no improvement over a linear baseline.
+[[https://github.com/xguot/prism][PRISM · Code and methods]]
 
-* Magnetic Anisotropy & =RareEarth DB=
+* Magnetic Materials
   :PROPERTIES:
   :CUSTOM_ID: rareearth
   :END:
 
-#+html: <p class="section-meta"><strong>University of Virginia · Prof. Liqin Ke’s Group</strong> &ensp;·&ensp; Oct 2025–present &ensp;·&ensp; <a href="https://engineering.virginia.edu/faculty/liqin-ke">Group page ↗</a></p>
+#+html: <p class="section-meta">UVA · Prof. Liqin Ke’s group · Oct 2025–present</p>
 
-- Studied transition-metal and rare-earth magnetic anisotropy and its relationship to local crystallographic motifs using density functional theory (DFT).
-- Designed the schema, backend API, and web interface for *RareEarth DB*, linking a *4,648-record* magnetic-anisotropy dataset to ICSD and Pearson crystallographic structures.
-- Built interactive 3D atomic-structure inspection tools in the browser using Three.js and JSmol.
+I study magnetic anisotropy with density functional theory and built RareEarth DB, a searchable collection of 4,648 records with interactive crystal-structure views.
 
-* Cascade Estimation & Workflow DAG Verification
+[[https://engineering.virginia.edu/faculty/liqin-ke][Research group]]
+
+* Network Science
   :PROPERTIES:
   :CUSTOM_ID: biocomplexity
   :END:
 
-#+html: <p class="section-meta"><strong>UVA Biocomplexity Institute · Prof. Abhijin Adiga’s Group</strong> &ensp;·&ensp; May 2026–Aug 2026 &ensp;·&ensp; <a href="https://biocomplexity.virginia.edu/">Institute ↗</a></p>
+#+html: <p class="section-meta">UVA Biocomplexity Institute · Prof. Abhijin Adiga’s group · May–Aug 2026</p>
 
-- Built a stochastic Independent Cascade simulator in Julia and trained graph convolutional networks (PyTorch Geometric) to estimate total cascade size from sparse infection observations on contact networks.
-- Developed an LLM workflow planning prototype with execution-DAG dependency validation and common-subexpression deduplication, reducing DAG node count by *43.8%* in a three-polynomial benchmark.
+I built simulations and graph-learning models to estimate how cascades spread through networks. I also explored dependency checking for AI-generated computational workflows.
+
+[[https://biocomplexity.virginia.edu/][Institute]]

@@ -1,82 +1,53 @@
 #+title: About
 #+setupfile: setup.org
-#+description: About Xiyuan (Tommy) Guo — Computer Science undergraduate at the University of Virginia working on quantum error correction and constrained optimization.
+#+description: Xiyuan (Tommy) Guo — computer science student, researcher, and programmer at the University of Virginia.
 
 #+begin_export html
 <div class="about-intro">
 <figure class="personal-photo">
   <img src="./first-graduation.jpg" alt="Xiyuan as a child in a graduation cap and gown, holding a diploma" width="720" height="960" loading="lazy" />
-  <figcaption>First graduation, circa 2011.</figcaption>
+  <figcaption>Graduation, c. 2011</figcaption>
 </figure>
+<div class="about-verse">
 #+end_export
 
-#+begin_export html
-<div class="ket-line">
-  <span class="ket-delim">|</span>Xīyuán<span class="ket-delim">⟩</span>
-  <span class="ket-delim">=</span>
-  <span class="ket-delim">|</span>希<span class="ket-delim">⟩</span>
-  <span class="ket-delim">⊗</span>
-  <span class="ket-delim">|</span>源<span class="ket-delim">⟩</span>
-  &mdash; <em>the wellspring of hope.</em>
-</div>
-#+end_export
+#+begin_verse
+希源 (Xīyuán)
+a wellspring of hope.
 
-I study computer science at the *University of Virginia* and expect to graduate in May 2027. My research focuses on quantum error correction and constrained optimization.
+[[file:research.org][Research]] is my trade,
+[[file:software.org][software]] is my craft,
+and life finds its way to my [[file:blog/index.org][blog]].
+#+end_verse
 
-At Yale, I worked on reconstructing polarization from a single image. Each estimate had to satisfy the physical bound \(S_0 \ge \sqrt{S_1^2 + S_2^2 + S_3^2}\). At UVA’s BAL Lab, I worked on a related question in statistics: how can we fill gaps in data while preserving covariance? Those projects led me to [[file:research.org::#qudec][quantum decoding]], where parity checks constrain which faults can explain a measurement.
-
-#+html: </div>
-
-* Coursework & Independent Study
-  :PROPERTIES:
-  :CUSTOM_ID: study
-  :END:
-
-- *Graduate Quantum Computing* — =PHYS 5880= at UVA (Prof. Israel Klich).
-- *Quantum Information* — John Preskill’s Caltech Ph219 lecture notes, stabilizer formalism, and the approximation bounds in the Solovay–Kitaev theorem.
-- *Quantum Mechanics* — Griffiths and Sakurai (/Modern Quantum Mechanics/).
-
-* Talks
-  :PROPERTIES:
-  :CUSTOM_ID: talks
-  :END:
-
-#+begin_export html
-<div class="media-row">
-  <img class="thumb" src="./cyberchat.jpg" alt="Cyber Chat quantum computing talk" width="136" height="77" loading="lazy" />
-  <div>
-    <h3>Cyber Chat · Quantum computing &amp; cryptography</h3>
-    <p>An accessible introduction to quantum superposition, reversible circuit models, and period finding in Shor’s factoring algorithm.</p>
-    <p>
-      <a href="https://youtu.be/6Ay2lwDMxpI" rel="noreferrer external">5-minute talk (YouTube) ↗</a>
-      &ensp;·&ensp;
-      <a href="https://youtu.be/lS-xTCjV5kc" rel="noreferrer external">15-minute extended version (YouTube) ↗</a>
-    </p>
-  </div>
-</div>
-#+end_export
+#+html: </div></div>
 
 * Beyond the Terminal
   :PROPERTIES:
   :CUSTOM_ID: personal
   :END:
 
-- I served as a volunteer firefighter with the Plainfield Fire Department (2022–2024).
-- I train in Muay Thai and spend time outdoors with [[./winter.JPG][Winter, my Shetland Sheepdog]].
+I served as a volunteer firefighter in Plainfield from 2022 to 2024. I also enjoy Muay Thai and spending time outdoors with [[./winter.JPG][Winter, my Shetland Sheepdog]].
 
-* Contact
+* Talks
+  :PROPERTIES:
+  :CUSTOM_ID: talks
+  :END:
+
+/Cyber Chat/ — an introduction to quantum computing. [[https://youtu.be/6Ay2lwDMxpI][Five-minute talk]] · [[https://youtu.be/lS-xTCjV5kc][Extended version]]
+
+* Background & Contact
   :PROPERTIES:
   :CUSTOM_ID: contact
   :END:
 
-- *Email*: [[mailto:mhn4xq@virginia.edu][mhn4xq@virginia.edu]]
-- *GitHub*: [[https://github.com/xguot][github.com/xguot]]
-- *LinkedIn*: [[https://linkedin.com/in/xiyuan-tommy-guo][linkedin.com/in/xiyuan-tommy-guo]]
-- *CV*: [[file:cv.org][HTML version]] · [[./Xiyuan_Guo_CV.pdf][PDF download]]
+For education, experience, and independent study, see my [[file:cv.org][curriculum vitae]] ([[./Xiyuan_Guo_CV.pdf][PDF]]).
 
-* Site Colophon
+[[mailto:mhn4xq@virginia.edu][Email]] · [[https://github.com/xguot][GitHub]] · [[https://linkedin.com/in/xiyuan-tommy-guo][LinkedIn]]
+
+* This Site
   :PROPERTIES:
   :CUSTOM_ID: colophon
   :END:
 
-I write this site in [[https://orgmode.org/][Org mode]] and publish it with Emacs Lisp and handwritten CSS. The [[https://github.com/xguot/site][source]] is on GitHub.
+Written in Org mode and published with Emacs. [[https://github.com/xguot/site][Source]].

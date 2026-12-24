@@ -73,4 +73,4 @@ std::array<double, 4> project_lorentz_cone(std::array<double, 4> s) {
 }
 #+end_src
 
-The reconstruction alternates this projection with a frequency-domain linear solve and group soft-thresholding across wavelengths. The [[file:../research.org::#lensless][project notes]] describe the forward model.
+The reconstruction alternates this projection with a frequency-domain linear solve and group soft-thresholding across wavelengths. See the [[file:../research.org::#lensless][research overview]] for the project background.

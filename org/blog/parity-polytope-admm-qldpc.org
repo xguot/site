@@ -61,4 +61,4 @@ Evaluating LP on \([[144, 12, 12]]\) under code-capacity noise and batched ADMM 
 - *Ambiguity.* Faults that differ by a stabilizer have the same logical action. Fractional LP solutions pose a separate problem: they do not specify a binary correction.
 - *Scaling.* Multiplying all log-likelihood ratios by a positive constant preserves the LP minimizers but changes the scale of the ADMM objective relative to its penalty \(\rho\). Weighted penalties reduced the logical error rate in one phenomenological setting. Across the full sweep, weighted ADMM showed no consistent advantage over belief propagation with ordered statistics decoding (BP+OSD).
 
-I’m studying whether post-processing can recover a useful correction from fractional solutions. See the [[file:../research.org::#qudec][project notes]] for the benchmark settings.
+I’m studying whether post-processing can recover a useful correction from fractional solutions. See the [[file:../research.org::#qudec][research overview]] for the project background.

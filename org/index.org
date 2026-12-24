@@ -1,30 +1,17 @@
 #+title: Xiyuan (Tommy) Guo · Quantum Error Correction
 #+setupfile: setup.org
-#+description: Computer Science undergraduate at the University of Virginia studying quantum error correction, quantum LDPC decoding, and constrained optimization.
+#+description: Xiyuan (Tommy) Guo — computer science at the University of Virginia, quantum error correction, and scientific software.
 
 #+begin_export html
-<div class="banner hero" id="about">
+<section class="home-intro" id="about">
   <a href="./picture.jpg" title="View full portrait">
-    <img class="hero-portrait" src="./profile.jpg" alt="Xiyuan (Tommy) Guo" width="152" height="152" />
+    <img class="hero-portrait" src="./profile.jpg" alt="Xiyuan (Tommy) Guo" width="160" height="160" />
   </a>
-  <div class="hero-body">
-    <h1 id="about-heading">Xiyuan (Tommy) Guo</h1>
-    <p class="subtitle">Computer science · University of Virginia</p>
-    <p>I study how to correct errors in quantum codes. My work asks how much a decoder can infer from noisy measurements, a question I first encountered while reconstructing images at Yale.</p>
-    <p class="hero-actions">
-      <a class="btn" href="./Xiyuan_Guo_CV.pdf">View CV (PDF)</a>
-      <a class="btn btn-outline" href="research.html">Research</a>
-      <a class="btn btn-outline" href="mailto:mhn4xq@virginia.edu">Email</a>
-    </p>
-  </div>
-</div>
-<div class="banner slim grey faded">
-  <span>
-    B.A. candidate · Expected May 2027 &ensp;·&ensp;
-    <a href="https://github.com/xguot">GitHub</a> &ensp;·&ensp;
-    <a href="https://linkedin.com/in/xiyuan-tommy-guo">LinkedIn</a>
-  </span>
-</div>
+  <h1 id="about-heading">Hi, I’m Tommy.</h1>
+  <p class="subtitle">Computer science · University of Virginia</p>
+  <p>I study quantum error correction and build software for scientific computing.</p>
+  <p class="home-links"><a href="./Xiyuan_Guo_CV.pdf">Curriculum vitae</a> · <a href="mailto:mhn4xq@virginia.edu">Email</a> · <a href="https://github.com/xguot">GitHub</a></p>
+</section>
 #+end_export
 
 * Selected Research
@@ -32,101 +19,24 @@
   :CUSTOM_ID: research
   :END:
 
-#+html: <div id="research-heading"></div>
+#+html: <span id="research-heading"></span>
 
-#+begin_export html
-<div class="entry-card">
-  <div class="entry-header">
-    <h3><a href="https://github.com/xguot/qudec">qudec · Quantum LDPC decoding ↗</a></h3>
-    <span class="entry-context">Independent research · Jul 2026–present</span>
-  </div>
-  <p>I compare optimization-based decoders for bivariate bicycle codes with belief propagation and ordered statistics decoding. Tuning the optimization penalty improved the logical error rate in one noise setting.</p>
-  <a href="research.html#qudec">Decoding methods and results</a>
-</div>
+- *[[file:research.org::#qudec][Quantum error correction]]* — Decoding quantum faults from noisy measurements.
+- *[[file:research.org::#lensless][Computational imaging]]* — Recovering wavelength and polarization from a single image.
+- *[[file:research.org::#prism][Missing-data imputation]]* — Filling gaps in longitudinal data while preserving covariance.
 
-<div class="entry-card">
-  <div class="entry-header">
-    <h3><a href="https://github.com/xguot/lensless-recon">Constrained image reconstruction (<code>lensless-recon</code>) ↗</a></h3>
-    <span class="entry-context">Yale · Prof. Mengxia Liu’s group · Feb 2026–present</span>
-  </div>
-  <p>From one lensless speckle image, we estimate four polarization parameters at each of 81 wavelengths. The solver enforces a physical bound on polarized intensity.</p>
-  <a href="research.html#lensless">Reconstruction model</a>
-</div>
-
-<div class="entry-card">
-  <div class="entry-header">
-    <h3><a href="https://github.com/xguot/prism">Covariance-constrained imputation (<code>PRISM</code>) ↗</a></h3>
-    <span class="entry-context">UVA BAL Lab · Prof. Xin Cynthia Tong · Apr 2026–present</span>
-  </div>
-  <p>Filling gaps in longitudinal data with conditional means can suppress variation. PRISM adjusts those estimates toward the covariance predicted by a fitted model.</p>
-  <a href="research.html#prism">Imputation method</a>
-</div>
-#+end_export
-
-[[file:research.org][All research projects →]]
+[[file:research.org][All research →]]
 
 #+include: "recent-posts.inc.org" :minlevel 1
-
-* Experience
-  :PROPERTIES:
-  :CUSTOM_ID: experience
-  :END:
-
-#+html: <div id="experience-heading"></div>
-
-| Period           | Role and affiliation |
-|------------------+----------------------|
-| Feb 2026–present | Research assistant · [[https://engineering.yale.edu/research-and-faculty/faculty-directory/mengxia-liu][Mengxia Liu’s group, Yale]] |
-| Apr 2026–present | Research assistant · [[https://github.com/xguot/prism][Xin Cynthia Tong, UVA BAL Lab]] |
-| Oct 2025–present | Research assistant · [[https://engineering.virginia.edu/faculty/liqin-ke][Liqin Ke’s group, UVA]] |
-| May–Aug 2026     | Research intern · [[https://biocomplexity.virginia.edu/][Abhijin Adiga, UVA Biocomplexity Institute]] |
-
-[[file:cv.org::#research-experience][Research experience in the CV →]]
 
 * Selected Software
   :PROPERTIES:
   :CUSTOM_ID: projects
   :END:
 
-#+html: <div id="software-heading"></div>
+#+html: <span id="software-heading"></span>
 
-- *[[https://github.com/quantumlib/Stim/pull/1099][Stim (PR #1099) ↗]]* :: A contribution to the stabilizer circuit simulator I use to model faults in quantum circuits.
-- *[[https://github.com/xguot/difi][difi ↗]]* :: A keyboard-driven Git diff review tool in Go, with editor-aware navigation. Distributed in Homebrew Core ([[./difi-demo.gif][Demo]] · [[https://news.ycombinator.com/item?id=46870917][HN discussion ↗]]).
-- *[[https://github.com/neovim/neovim/pulls?q=is%3Apr+author%3Axguot][Neovim ↗]]* :: Contributions to Lua state and environment-variable configuration in the editor’s core.
+- *[[https://github.com/xguot/difi][difi]]* — Review Git changes from the keyboard. Available in Homebrew Core.
+- Contributions to [[https://github.com/quantumlib/Stim/pull/1099][Stim]] and [[https://github.com/neovim/neovim/pulls?q=is%3Apr+author%3Axguot][Neovim]].
 
-Browse [[file:software.org][all open-source and research software →]] or [[https://github.com/xguot?tab=repositories][more on GitHub ↗]].
-
-* Talks
-  :PROPERTIES:
-  :CUSTOM_ID: talks
-  :END:
-
-#+html: <div id="talks-heading"></div>
-
-#+begin_export html
-<div class="media-row">
-  <img class="thumb" src="./cyberchat.jpg" alt="Cyber Chat talk thumbnail" width="136" height="77" loading="lazy" />
-  <div>
-    <h3>Cyber Chat · Quantum computing &amp; cryptography</h3>
-    <p>An introduction to quantum computation, reversible computing, and Shor’s algorithm.</p>
-    <p>
-      <a href="https://youtu.be/6Ay2lwDMxpI" rel="noreferrer external">5-minute talk ↗</a>
-      &ensp;·&ensp;
-      <a href="https://youtu.be/lS-xTCjV5kc" rel="noreferrer external">15-minute version ↗</a>
-    </p>
-  </div>
-</div>
-#+end_export
-
-* Education & Honors
-  :PROPERTIES:
-  :CUSTOM_ID: education
-  :END:
-
-#+html: <div id="background-heading"></div>
-
-- *B.A. in Computer Science, University of Virginia* — Expected May 2027
-  - Coursework: /Graduate Quantum Computing/ (PHYS 5880, Prof. Israel Klich).
-  - Independent study: Quantum information (Preskill lectures; Solovay–Kitaev theorem and approximation bounds) and quantum mechanics (Griffiths, Sakurai).
-- *Double Hoo Research Grant · $5,000* (2026) — University of Virginia.
-- *Dean’s List of Distinguished Students* (UVA) & *USACO Silver Division*.
+[[file:software.org][All software →]]

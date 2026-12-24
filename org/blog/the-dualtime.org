@@ -1,0 +1,251 @@
+#+title: In Due Time
+#+date: <2026-12-24 Thu>
+#+filetags: :life:
+#+setupfile: ../setup.org
+#+description: A startup search, the niche tools I depend on, and the time it takes to see what is worth building.
+
+I spent two days brainstorming startup ideas with coding agents:
+
+#+begin_src zsh
+git init
+codex --search --yolo
+agy --dangerously-skip-permissions
+codew --permission-mode full-access
+#+end_src
+
+We came up with a hundred "good startup ideas," rejected ninety-nine, and kept
+one that sounded plausible: quantum transpilers.
+
+How did I end up spending two days trying to manufacture something to spend my
+time on?
+
+* The 10,000-Hour Rule
+  :PROPERTIES:
+  :CUSTOM_ID: the-lottery-ticket
+  :END:
+
+It is a familiar story: an ambitious CS undergraduate starts thinking about a
+startup, surrounded by stories of Ivy League dropouts. But my own version
+began earlier, in my last year of high school, with Malcolm Gladwell's
+[[https://www.gladwell.com/books][/Outliers/]] and the 10,000-hour rule.
+
+What stayed with me was the combination of practice and opportunity. Bill
+Gates had unusually early access to computers. The Beatles had their long
+nights playing in Hamburg. I read those stories and came away thinking that
+practice was necessary, but that the opportunity to practice was itself a kind
+of luck. As a Chinese reader, the rice-paddy chapter brought to mind the
+plain, unpretentious lives of rural people and the diligence that cultivation
+demands.[fn:gita]
+
+Every Chinese kid I knew had taken piano lessons. I had a piano at home and a
+teacher too, but whenever the teacher came, I locked myself in my room. Having
+the opportunity to practice did not mean I wanted to take it.
+
+Years later, /Outliers/ got me back to the piano. After fewer than two hundred
+hours, I could play the /Interstellar/ theme, though I was hardly proud of the
+performance. A pianist friend kept correcting my finger positions and pointing
+out the fundamentals I had missed. Later, when I tried drumming again, I spent
+more time practicing paradiddles.
+
+For my first few years of college, I took /Outliers/ to mean that ten thousand
+hours of practice bought you a ticket and luck made the draw. The more stories
+you read, the more plausible that explanation becomes. That is also what makes
+it dangerous. You can keep finding hidden advantages in the lives of people
+who have already succeeded. Call it the hidden-variable theory of success.
+Even Einstein's hopes for a local explanation eventually had Bell tests to
+answer to. Gladwell has Gates and the Beatles.[fn:epr]
+
+Then, in my last year of undergrad, I picked up Peter Thiel and Blake Masters's
+/Zero to One/. Its argument for finding something different rather than
+entering an existing competition appealed to me. The section titled "You Are
+Not a Lottery Ticket" challenged the picture I had carried through college.
+On this, I'm entirely with Thiel.
+
+By the time I finished /Zero to One/, I thought I knew what to look for. Find
+a small market where enough differentiation could give a new company a
+plausible path to monopoly. I wanted to find that market and something I could
+build for it.
+
+Apparently, my first answer was to ask agents for a hundred ideas.
+
+* An idea that sounded plausible
+  :PROPERTIES:
+  :CUSTOM_ID: an-idea-that-sounded-plausible
+  :END:
+
+The surviving idea was a business around quantum transpilers. Part of its
+appeal came from two empirical papers by a research group based in Pakistan.
+One mined and classified merged transpiler bug fixes. The other built checks
+and tested them against reproduced historical faults.[fn:transpiler-studies]
+They gave me something concrete to investigate, but I was skeptical about how
+much to infer from them. A collection of already-fixed bugs and tests that
+detect known faults is a starting point. How far would it carry over to faults
+we hadn't already seen, or to a team's actual release process?
+
+Most of my cold emails did not work out. Even if I built something, why would
+a large company trust an undergraduate with its transpilation work when it
+already had talented engineers? A process being painful did not tell me that
+someone would pay me to improve it. I had found a plausible technical subject,
+but I had not established who needed my product or why I was the person to
+build it.
+
+I wasn't interested in playing house. I am much more of a nerd: I want to
+study theory, write code, and build. What I recognized in Graham's writing
+was the [[https://paulgraham.com/schlep.html][schlep filter]]. I would happily avoid
+the tedious work that comes with running a company. The unsexy filter felt
+familiar too. It's easy for me to overlook a useful problem because its
+subject doesn't interest me.
+
+Perhaps the transpiler idea is worth pursuing. I still don't know. Two days of
+agent-assisted brainstorming had not answered that question.
+
+* A few people who love it
+  :PROPERTIES:
+  :CUSTOM_ID: a-few-people-who-love-it
+  :END:
+
+Of all the advice I heard in the YC lectures, the part that stayed with me was
+to build something a few people love. Graham pictures that kind of demand as a
+[[https://paulgraham.com/startupideas.html][deep, narrow well]]. I could imagine people finding the
+transpiler idea interesting. With the tools I use every day, I know what it
+feels like to be one of the few people who would hate to give them up.
+
+These days I mostly use Emacs with Evil mode. I went from Neovim to Vim to
+Emacs, where a buffer can hold an image or a PDF as well as code. I use a
+tiling window manager everywhere, skipping GNOME and KDE Plasma on Linux.
+On my M2 Mac, I have just switched from AeroSpace to OmniWM.
+
+With coding agents doing more of the editing, I wonder how many people will
+still learn =vi"=, =:%s=, =C-a=, or =C-k=. A few of us will keep using them
+because we enjoy it.[fn:yak-shaving]
+
+My iPhone broke last week, which gave me a reason to finally consider switching
+to Android. I want to try Termux or a Debian terminal, run Emacs and tmux, and
+SSH into the machines where I already work.
+
+People often wonder how much computing power they need. Outside gaming, I
+suspect many of us need less than we think. My simulations and optimization
+runs mostly happen on HPC clusters. For editing code, reading papers, and
+connecting over SSH, a phone might already be enough, though I have yet to
+try the whole setup.[fn:pocket]
+
+I am one of the few users who care enough about these tools to consider
+changing phones. I still needed to find people who felt that strongly about
+my proposed software.
+
+* Live in the Future (or the Present?)
+  :PROPERTIES:
+  :CUSTOM_ID: whose-future
+  :END:
+
+In high school, some of my peers used AI to generate essays and got caught. I
+couldn't understand why they'd bothered. I figured the essays would barely
+earn a C.
+
+A few years later, I was asking AI what to do with the next ten thousand hours
+of my life.
+
+I had dismissed it as a toy. Graham's observation about toys now seems
+particularly apt. People already enjoy using them, even when their importance
+isn't obvious to everyone watching. That can be an encouraging sign to YC.
+
+If you spend enough time working in a field, you start noticing gaps that are
+hard to see from the outside. Other people might call that "living in the
+future." For the people doing the work, it's already their present.[fn:faust]
+When you run into a gap that makes you curious, you can try building what you
+wish were there.
+
+There is also the question of who I would build something with. At twenty-one,
+almost twenty-two, I wonder how much harder it gets to find someone whose
+values and way of working fit with yours as you get older.
+
+* The time it takes
+  :PROPERTIES:
+  :CUSTOM_ID: the-time-it-takes
+  :END:
+
+I have already submitted my graduate applications, and I intend to follow that
+path. Thinking through all this has made me more convinced that I need room
+to read and follow the things I become obsessed with. I don't want to
+spend that time manufacturing startup ideas or helping other people dress up
+made-up ones.
+
+There are things I can give time to now: a project that takes years, reading
+without needing an immediate result, or even backpacking to Thailand to train
+Muay Thai, something I have thought about myself.[fn:fights] I am lucky to have
+room to consider those possibilities.
+
+What had started as a quiet week to focus on research somehow led me through
+startup books, crowds of agents, dangerously plausible ideas, and now even a
+blog post. I tend to finish a book before trying something ambitious, as though
+its pages could provide a safety net.
+
+My interest in computers has been with me for years. Lately, theory has caught
+my attention too. I'm still a beginner, and the curiosity feels like a good
+sign.
+
+Fortune-cookie slips seem to turn up at the right time. This one was my
+girlfriend's, I think, from dinner months ago. I had read it, looked down on
+its advice, and hoped that fortune would never be mine.
+
+It lay in my car's cup holder under a paper cup and rubbish. Last week, talking
+with a friend who had left early, I tore the cup to explain irreversibility.
+The pieces stayed there.
+
+This Christmas, I cleared the rubbish. Underneath was the slip.
+
+#+begin_quote
+Follow your creative impulse; it leads to self-expression.
+#+end_quote
+
+Perhaps that timing needs a hidden-variable theory of its own.
+
+[fn:gita] That diligence also brought to mind the /Bhagavad Gita/ and working
+without attachment to the fruits of one's work. This association is my own.
+
+[fn:epr] The joke is how convincing an explanation can become as the stories
+accumulate. For local hidden-variable accounts of quantum correlations, the
+CHSH inequality gives a testable bound under its assumptions. Jian-Wei Pan's
+team also [[https://arxiv.org/abs/1707.01339][observed a Bell-inequality violation using the Micius satellite]]. We
+have no CHSH inequality for Gladwell's theory of luck, or a satellite experiment
+to settle it. The apparent plausibility of his collected stories is precisely
+what makes me wary.
+
+[fn:transpiler-studies] Furqan Nasir, Muhammad Arif Shah, and Iftikhar Alam,
+[[https://arxiv.org/abs/2609.13839v4][What Output-Equivalence Oracles Miss: An Empirical Study of Equivalence-Invisible Bug Fixes in Quantum Transpilers]]
+and [[https://arxiv.org/abs/2609.24230v2][Matched oracles detect quantum transpiler faults invisible to output-equivalence testing]]
+(2026). Both list affiliations in Peshawar and Islamabad, Pakistan. These are
+related papers from the same group. The first studies merged bug-fix PRs; its
+headline percentage describes that selected corpus. The second detects nine
+reproduced historical faults, four using adapters; an unchanged component
+catches one of three subsequently selected faults. Both disclose generative AI
+assistance. The mining paper also reports auxiliary LLM classification passes,
+alongside human coding and source checks. I haven't independently reproduced
+their results.
+
+[fn:fights] I genuinely wanted to train Muay Thai. Recent shocks in ONE
+([[https://www.onefc.com/athletes/tawanchai/][Tawanchai's broken leg]], [[https://www.onefc.com/news/takeru-conquers-rodtang-in-instant-classic-to-claim-interim-flyweight-kickboxing-world-title-at-one-samurai-1/][Rodtang's loss]]) and Gaethje's UFC wins over
+[[https://www.ufc.com/news/ufc-324-results-gaethje-vs-pimblett-main-card-highlights-winners-interviews][Pimblett]] and [[https://www.ufc.com/news/ufc-freedom-250-results-highlights-interviews][Topuria at the White House]] reminded me how brutal and unforgiving fighting is at the top.
+
+[fn:yak-shaving] The editor journey deserves another post. We all know how
+easily "improving the setup" turns into yak shaving. It probably costs me more
+time than it saves. For now, at least, the tinkering is fun in itself. Linus
+introduced Linux as "just a hobby" in his
+[[https://www.landley.net/history/mirror/linux/linus_post.html][1991 announcement]], which is a beginning I can understand.
+
+[fn:pocket] I keep thinking about how much computer can fit in a pocket. The
+Apollo guidance computer had 2,048 words of erasable memory, alongside its
+fixed program memory. The [[https://www.nasa.gov/wp-content/uploads/static/history/alsj/a11/a11.1201-pa.html][Apollo 11 Lunar Surface Journal]] recounts how its
+software managed the load during the landing.
+
+[fn:faust] I imagine those who dare to say what they see, and remember the
+passage Thiel quotes from Goethe's /Faust/.
+
+#+begin_verse
+The few who knew what might be learned,
+…
+And reveal their feelings to the crowd below,
+Mankind has always crucified and burned.
+#+end_verse
+
+An excerpt from [[https://www.poetryintranslation.com/PITBR/German/FaustIScenesItoIII.php][Part I, translated by A. S. Kline]].
