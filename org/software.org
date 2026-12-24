@@ -1,66 +1,57 @@
 #+title: Software
 #+setupfile: setup.org
-#+description: Open-source contributions and scientific software by Xiyuan (Tommy) Guo, including Stim, difi, Neovim, qudec, lensless-recon, PRISM, and sanjaya.
+#+description: Open-source tools, contributions, and scientific software by Xiyuan (Tommy) Guo.
 
-I write software for quantum simulation, numerical optimization, and the terminal. Browse my [[https://github.com/xguot?tab=repositories][GitHub repositories]].
+I build tools for research and the terminal, and contribute to projects I use. [[https://github.com/xguot?tab=repositories][GitHub repositories]].
 
-* Open-Source Contributions & Developer Tools
+* difi
   :PROPERTIES:
-  :CUSTOM_ID: open-source
+  :CUSTOM_ID: difi
   :END:
 
-** Stim — Quantum Stabilizer Circuit Simulator
-   :PROPERTIES:
-   :CUSTOM_ID: stim
-   :END:
-
-[[https://github.com/quantumlib/Stim/pull/1099][quantumlib/Stim · PR #1099 ↗]] · /C++, Quantum Error Correction/
-
-I use Stim to generate the detector error models for circuit-level experiments in =qudec=.
-
-** =difi= — Keyboard-Driven Git Diff Review TUI
-   :PROPERTIES:
-   :CUSTOM_ID: difi
-   :END:
-
-[[https://github.com/xguot/difi][github.com/xguot/difi ↗]] · [[./difi-demo.gif][Animated Demo]] · [[https://news.ycombinator.com/item?id=46870917][Hacker News Discussion ↗]] · /Go/
-
-#+begin_export html
-<div class="media-row">
-  <a href="./difi-demo.gif" title="Watch difi terminal demo">
-    <img class="thumb" src="./difi-preview.webp" alt="difi terminal diff interface preview" width="160" height="100" loading="lazy" />
-  </a>
-  <div>
-    <p>
-      I wrote difi in Go to review Git changes from the keyboard. Browse the file tree, move between hunks, and open the selected line in Neovim, Vim, or Emacs.
-      Packaged in <strong>Homebrew Core</strong> and featured on the Hacker News front page.
-    </p>
-  </div>
-</div>
-#+end_export
+A keyboard-driven Git diff viewer with navigation between files and hunks, and shortcuts to open a line in your editor. Available in Homebrew Core.
 
 #+begin_src shell
-# Install from Homebrew Core and review branch changes against main
 brew install difi
 EDITOR="nvim" difi main..HEAD
 #+end_src
 
-** Neovim Core
+[[https://github.com/xguot/difi][Source]] · [[./difi-demo.gif][Demo]] · [[https://news.ycombinator.com/item?id=46870917][Hacker News discussion]]
+
+* Contributions
+  :PROPERTIES:
+  :CUSTOM_ID: open-source
+  :END:
+
+** Stim
+   :PROPERTIES:
+   :CUSTOM_ID: stim
+   :END:
+
+A stabilizer circuit simulator I use in quantum error-correction experiments. [[https://github.com/quantumlib/Stim/pull/1099][My contribution]].
+
+** Neovim
    :PROPERTIES:
    :CUSTOM_ID: neovim
    :END:
 
-[[https://github.com/neovim/neovim/pulls?q=is%3Apr+author%3Axguot][neovim/neovim PRs ↗]] · /C, Lua/
+Contributions to Lua runtime state and environment-variable handling. [[https://github.com/neovim/neovim/pulls?q=is%3Apr+author%3Axguot][Pull requests]].
 
-Contributions to Lua runtime state management and environment-variable configuration in Neovim’s core.
-
-* Research Solvers & Scientific Packages
+* Scientific Software
   :PROPERTIES:
   :CUSTOM_ID: research-software
   :END:
 
-- *[[https://github.com/xguot/qudec][qudec ↗]]* (/Python, PyTorch, LP/ADMM, Stim/) :: LP and GPU-batched parity-polytope ADMM decoders for bivariate bicycle quantum LDPC codes, with exhaustive small-code baselines and BP+OSD evaluation harnesses. See [[file:research.org::#qudec][Research → qudec]].
-- *[[https://github.com/xguot/lensless-recon][lensless-recon ↗]]* (/Python, PyTorch, CUDA, SLURM/) :: Consensus ADMM solver for single-shot 81-band Stokes spectro-polarimetric reconstruction with Lorentz-cone projections and Sherman–Morrison spectral solves. See [[file:research.org::#lensless][Research → lensless-recon]].
-- *[[https://github.com/xguot/prism][prism ↗]]* (/C++17, R, RcppArmadillo/) :: Projected-gradient solver for covariance-regularized multivariate longitudinal missing-data imputation with Armijo line search and stationarity diagnostics. See [[file:research.org::#prism][Research → PRISM]].
-- *[[https://github.com/xguot/sanjaya][sanjaya ↗]]* (/Python, OpenAlex, Scrapy, Playwright/) :: Follows links between papers and extracts bibliographic records ([[./sanjaya.png][Preview]]).
-- *=zsweep=* (/Go, TUI/) :: Minimal terminal Minesweeper played entirely with Vim-style keyboard motions ([[./zsweep-demo.gif][Demo]]).
+- *[[https://github.com/xguot/qudec][qudec]]* — Quantum LDPC decoders and benchmarks.
+- *[[https://github.com/xguot/lensless-recon][lensless-recon]]* — Constrained reconstruction of spectral and polarization images.
+- *[[https://github.com/xguot/prism][PRISM]]* — Covariance-preserving missing-data imputation.
+
+[[file:research.org][Research background and results →]]
+
+* Other Projects
+  :PROPERTIES:
+  :CUSTOM_ID: other-projects
+  :END:
+
+- *[[https://github.com/xguot/sanjaya][sanjaya]]* — Explore connections between research papers. [[./sanjaya.png][Preview]].
+- *=zsweep=* — Terminal Minesweeper with Vim-style controls. [[./zsweep-demo.gif][Demo]].

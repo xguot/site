@@ -198,7 +198,7 @@
 
     (with-temp-file (expand-file-name "index.org" blog-dir)
       (insert "#+title: Blog\n#+setupfile: ../setup.org\n"
-              "#+description: Notes and essays on quantum error correction, quantum LDPC decoding, constrained optimization, and scientific software.\n\n")
+              "#+description: Essays and notes on research, computing, and life.\n\n")
       (if (null posts)
           (progn (xguo/insert-outline-anchors "posts")
                  (insert "No posts yet.\n"))
@@ -231,7 +231,7 @@
 
       (with-temp-file (expand-file-name "tags.org" blog-dir)
         (insert "#+title: Blog Tags\n#+setupfile: ../setup.org\n"
-                "#+description: Topic tags across blog posts on quantum error correction, optimization, and software.\n\n"
+                "#+description: Browse writing on research, computing, and life.\n\n"
                 "#+html: <p class=\"blog-nav-links\"><a href=\"index.html\">← Blog</a> · <a href=\"archive.html\">Archive</a> · <a href=\"../rss.xml\">RSS</a></p>\n\n")
         (unless posts (insert "No posts yet.\n\n"))
         (when (seq-some #'cdr all-tags)
@@ -276,15 +276,13 @@
 (defun xguo/build-nav-html (root active)
   (let ((items `(("research" "Research" ,(concat root "/research.html")   "Quantum LDPC decoding and constrained optimization")
                  ("software" "Software" ,(concat root "/software.html")   "Open-source software and research tools")
-                 ("blog"     "Blog"     ,(concat root "/blog/index.html") "Notes, derivations, and technical essays")
+                 ("blog"     "Blog"     ,(concat root "/blog/index.html") "Essays and notes")
                  ("about"    "About"    ,(concat root "/about.html")      "Background, talks, and contact"))))
     (concat
      "<a class=\"skip-link\" href=\"#content\">Skip to content</a>\n"
      "<nav id=\"main\" aria-label=\"Primary\">\n"
      (format "  <a class=\"logo-link\" href=\"%s/index.html\" aria-label=\"Xiyuan Guo, home\"%s><span class=\"logo\" id=\"translate\"><img src=\"%s/favicon.svg\" alt=\"\" />Xiyuan Guo</span></a>\n"
              root (if (string= active "home") " aria-current=\"page\"" "") root)
-     "  <input type=\"checkbox\" id=\"hamburger\" aria-controls=\"site-links\" />\n"
-     "  <label for=\"hamburger\">Menu</label>\n"
      "  <div id=\"site-links\">\n"
      (mapconcat (lambda (it)
                   (cl-destructuring-bind (k label href title) it
@@ -551,10 +549,8 @@
       (let ((idx (expand-file-name "index.html" xguo/public-dir)))
         (when (file-exists-p idx)
           (let ((ids (xguo/collect-ids idx)))
-            (dolist (id '("top" "content" "about" "research" "experience"
-                          "projects" "talks" "education" "blog"
-                          "about-heading" "research-heading" "experience-heading"
-                          "software-heading" "talks-heading" "background-heading"))
+            (dolist (id '("top" "content" "about" "research" "projects" "blog"
+                          "about-heading" "research-heading" "software-heading"))
               (unless (gethash id ids)
                 (fail "missing anchor #%s in index.html" id))))))
 
@@ -593,7 +589,7 @@
                 (unless (xml-parse-file full) (fail "empty xml: %s" rel))
               (error (fail "invalid xml in %s: %s" rel (error-message-string err)))))))
 
-      (dolist (rel '("research.html" "blog/parity-polytope-admm-qldpc.html"
+      (dolist (rel '("blog/parity-polytope-admm-qldpc.html"
                      "blog/stokes-cone-projection-admm.html"))
         (let ((full (expand-file-name rel xguo/public-dir)))
           (when (file-exists-p full)

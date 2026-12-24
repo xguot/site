@@ -133,11 +133,11 @@ a.skip-link:focus {
   top: 0.5rem;
 }
 
-/* Main content frame: 51rem for tables/cards/code, ~68ch optimal measure for running prose */
+/* One reading column shared by the navigation, pages, and footer. */
 #content {
-  font-size: 1.08rem;
-  line-height: 1.76;
-  max-width: 51rem;
+  font-size: 1.125rem;
+  line-height: 1.8;
+  max-width: 44rem;
   margin: 0 auto;
   min-height: 74vh;
 }
@@ -156,7 +156,7 @@ blockquote p {
 }
 
 header {
-  margin-bottom: 2.1rem;
+  margin-bottom: 2.5rem;
 }
 
 h1.title {
@@ -165,10 +165,10 @@ h1.title {
   font-weight: 700;
   line-height: 1.24;
   letter-spacing: -0.015em;
-  margin: 1.85rem 0 0.7rem 0;
+  margin: 3rem 0 0.7rem;
   color: #19211e;
-  border-bottom: 2px solid var(--primary);
-  padding-bottom: 0.6rem;
+  text-align: center;
+  text-wrap: balance;
 }
 
 h2 {
@@ -176,7 +176,7 @@ h2 {
   font-family: var(--serif);
   padding-top: 0.4rem;
   padding-bottom: 0.45rem;
-  font-size: 1.52em;
+  font-size: 1.35em;
   margin-top: 0;
   margin-bottom: 1.25rem;
   line-height: 1.3;
@@ -205,7 +205,7 @@ h4 {
 
 .outline-2 {
   font-size: 1em;
-  margin-top: 3.65rem;
+  margin-top: 3rem;
   width: 100%;
 }
 
@@ -213,7 +213,7 @@ h4 {
   margin-top: 1.8rem;
 }
 
-/* On-page scientific jump-navigation strip (Research & CV) */
+/* CV section links */
 .toc-bar {
   font-family: var(--sans);
   font-size: 0.89em;
@@ -252,8 +252,7 @@ h4 {
   font-variant-numeric: tabular-nums;
 }
 
-/* orgmode.org signature sage-bordered callout box */
-.callout,
+/* Quotations */
 blockquote {
   background-color: #eef3f1;
   border-left: 4px solid var(--secondary);
@@ -272,24 +271,25 @@ blockquote p {
   scroll-margin-top: 1rem;
 }
 
-/* Keep the header in flow so expanded navigation never covers the article. */
+/* Plain, always-visible navigation with the same alignment as the page. */
 nav#main {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
   flex-wrap: wrap;
-  gap: 0.4rem 1.5rem;
-  margin-inline: calc(-1 * var(--page-gutter));
-  padding: 0.65rem var(--page-gutter);
+  gap: 0.75rem 1.5rem;
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 1.05rem 0;
   background: var(--background);
   border-bottom: 1px solid var(--border-subtle);
   color: #101a16;
-  font: 1rem/1.5 var(--sans);
+  font: 0.9rem/1.5 var(--sans);
 }
 
 nav#main a {
   display: inline-block;
-  padding: 0.32rem 0.55rem;
+  padding: 0.4rem;
   color: inherit;
   text-decoration: none;
 }
@@ -312,7 +312,7 @@ nav#main :focus-visible {
 }
 
 .logo {
-  font: bold 1.125rem/1.4 var(--serif);
+  font: bold 1.05rem/1.4 var(--serif);
   gap: 0.45rem;
 }
 
@@ -320,47 +320,19 @@ nav#main :focus-visible {
   width: 1.45rem;
   height: 1.45rem;
   color-scheme: light;
-  filter: saturate(0.35) brightness(0.8);
   transform: translateY(-0.1em);
-}
-
-nav#main label, #hamburger {
-  display: none;
 }
 
 @media (max-width: 36rem) {
   nav#main {
-    justify-content: space-between;
-  }
-
-  nav#main label {
-    display: inline-block;
-    padding: 0.4rem 0.75rem;
-    border: 1px solid currentColor;
-    border-radius: 3px;
-    cursor: pointer;
-  }
-
-  #hamburger {
-    display: block;
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    clip-path: inset(50%);
-  }
-
-  #hamburger:focus-visible + label {
-    outline: 2px solid currentColor;
-    outline-offset: 3px;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding-block: 0.8rem;
   }
 
   #site-links {
-    display: none;
-    flex-basis: 100%;
-  }
-
-  #hamburger:checked ~ #site-links {
-    display: flex;
+    justify-content: center;
+    gap: 0.15rem;
   }
 }
 
@@ -409,18 +381,6 @@ a.btn:hover {
   background-color: #45665b;
   border-color: #45665b;
   filter: none;
-}
-
-a.btn.btn-outline {
-  background-color: #ffffff;
-  color: var(--secondary);
-  border: 1px solid #8fb3a7;
-}
-
-a.btn.btn-outline:hover {
-  background-color: #eef5f2;
-  border-color: var(--secondary);
-  color: #38544b;
 }
 
 /* Code, kbd, and syntax highlighting */
@@ -663,20 +623,34 @@ img {
 }
 
 .about-intro {
-  display: flow-root;
+  display: grid;
+  grid-template-areas: "verse photo";
+  grid-template-columns: minmax(0, 1fr) 11rem;
+  align-items: center;
+  gap: 2rem;
+}
+
+.about-verse {
+  grid-area: verse;
+}
+
+.about-verse .verse {
+  margin: 0;
+  line-height: 1.9;
 }
 
 .personal-photo {
-  width: 14rem;
+  grid-area: photo;
+  width: 11rem;
   max-width: 100%;
-  float: right;
-  margin: 0.75rem 0 1.5rem 2rem;
+  margin: 0;
 }
 
 @media (max-width: 40rem) {
-  .personal-photo {
-    float: none;
-    margin: 0.75rem 0 1.5rem;
+  .about-intro {
+    grid-template-areas: "verse" "photo";
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.75rem;
   }
 }
 
@@ -708,119 +682,6 @@ mjx-container[display="true"] {
   border-radius: 0 3px 3px 0;
   margin: 1.45em 0 !important;
   padding: 0.8em 1.2em;
-}
-
-/* Full-bleed banners (centered cleanly across viewport) */
-div.banner {
-  width: 100vw;
-  position: relative;
-  left: 50%;
-  right: 50%;
-  margin-left: -50vw;
-  margin-right: -50vw;
-  padding: 1rem 1.5rem;
-  text-align: center;
-  font-size: 1.05rem;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-evenly;
-  align-items: center;
-}
-
-div.banner.slim {
-  padding: 0.9rem 1.5rem;
-  font-size: 0.93rem;
-  line-height: 1.65;
-  font-family: var(--sans);
-}
-
-div.banner.grey {
-  background-color: var(--surface-soft);
-  border-top: 1px solid #e2e8e5;
-  border-bottom: 1px solid #e2e8e5;
-}
-
-div.banner.faded {
-  color: var(--text-muted);
-}
-
-/* Research entries share a baseline and a light dividing rule. */
-.entry-card {
-  padding-block: 1.45rem;
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.entry-header h3 {
-  margin: 0 0 0.25rem;
-}
-
-.entry-context, .entry-card > a {
-  font: 0.92rem/1.55 var(--sans);
-}
-
-.entry-context {
-  color: var(--text-muted);
-}
-
-#content .entry-card p {
-  margin: 0.6rem 0;
-  max-width: 68ch;
-}
-
-.media-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 1.6rem;
-  margin: 1.45rem 0;
-}
-
-.media-row h3 {
-  margin-top: 0;
-  margin-bottom: 0.4rem;
-}
-
-.media-row p {
-  margin-top: 0.45em !important;
-  margin-bottom: 0.7em !important;
-  max-width: 64ch;
-}
-
-.media-row img.thumb {
-  width: 9.5rem;
-  border-radius: 3.5px;
-  border: 1px solid #d6dfdc;
-  flex-shrink: 0;
-  margin-top: 0.2rem;
-}
-
-@media (max-width: 600px) {
-  .media-row {
-    flex-direction: column;
-    gap: 0.95rem;
-  }
-
-  .media-row img.thumb {
-    width: 12rem;
-  }
-}
-
-/* Name ket equation badge */
-.ket-line {
-  font-family: var(--mono);
-  font-size: 0.91em;
-  line-height: 1.55;
-  background-color: var(--surface-soft);
-  border: 1px solid #e1eae6;
-  border-left: 3px solid var(--primary);
-  border-radius: 3px;
-  padding: 0.52rem 0.95rem;
-  display: inline-block;
-  margin: 0.8rem 0 0.95rem 0;
-}
-
-.ket-line .ket-delim {
-  color: var(--secondary);
-  font-weight: 700;
 }
 
 /* Blog entries, post metadata, archives, and tags */
@@ -1044,7 +905,7 @@ a.tag.tag-pill {
   justify-content: space-between;
   align-items: center;
   gap: 0.65rem 1.5rem;
-  max-width: 51rem;
+  max-width: 44rem;
   margin: 0 auto;
 }
 

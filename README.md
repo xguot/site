@@ -1,13 +1,11 @@
 # xguo.info
 
-Source for [xguo.info](https://xguo.info), built with Emacs Org mode (`ox-publish`) and GNU Make.
+Personal site at [xguo.info](https://xguo.info). Org mode, Emacs, and CSS.
+
+Requires Emacs 28+, `htmlize`, and Make.
 
 ```sh
-make          # build into public/
-make check    # build and validate links, anchors, and feeds
-make serve    # serve public/ on localhost:8000
-make cv       # compile docs/cv.tex -> static/Xiyuan_Guo_CV.pdf
-make clean
+make          # build public/
+make check    # check links, anchors, and feeds
+make serve    # preview at localhost:8000
 ```
-
-Requires Emacs 28+ with `htmlize`. Pages live in `org/`, posts in `org/blog/`, stylesheets in `resources/style/`, and root assets in `static/`.
