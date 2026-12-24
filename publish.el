@@ -377,7 +377,9 @@
         (goto-char (point-min))
         (when (and (re-search-forward "<body\\([^>]*\\)>" nil t)
                    (not (string-match-p "id=" (match-string 1))))
-          (replace-match (format "<body id=\"top\"%s>" (match-string 1)) t t))
+          (replace-match (format "<body id=\"top\"%s%s>"
+                                 (if (xguo/is-blog-post-p rel) " class=\"blog-post\"" "")
+                                 (match-string 1)) t t))
         (when (xguo/is-blog-post-p rel)
           (goto-char (point-min))
           (when (re-search-forward "</header>" nil t)
