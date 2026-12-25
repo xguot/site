@@ -128,13 +128,19 @@ a faster laptop or a $5,000 desktop, I'd look into the university's computing
 resources. For papers, code, and SSH, a phone might be enough, though I have
 yet to try the whole setup.[fn:pocket]
 
-Plenty of this tinkering is simply play, much like my little brother's mobile
-games. I wouldn't ask him to give up something he enjoys. We each get to
-decide how to spend our time. I can learn from tuning a setup, but that is
-also time I could spend studying theory or reading good code. I need to watch
-the point where buying tools and perfecting the setup become satisfying
-enough to stand in for the work itself: productivity porn, forever preparing
-to work.
+Reading the Emacs Lisp that builds this site has been a pleasure. I don't yet
+have the skill or obsession to write every editor utility myself. Doom Emacs
+gives me a cohesive setup I'm happy to use.
+
+I get less enjoyment from changing a status-bar color or endlessly tuning a
+shell prompt. Those quick tweaks are starting to feel like fast food. I'd
+rather open a random algebraic geometry text, like trying an exotic dish.
+Perhaps my changing appetite helps keep me out of the trap of productive
+procrastination: forever preparing to work.
+
+Learning Lisp and reading theory are also my version of my little brother's
+mobile games. In conversation last week, a friend put it simply: "At this
+point, I think you're just following your interests."
 
 * Live in the Future (or the Present?)
   :PROPERTIES:
@@ -199,9 +205,8 @@ Fortune-cookie slips seem to turn up at the right time. This one was my
 girlfriend's, I think, from dinner months ago. I had read it, looked down on
 its advice, and hoped that fortune would never be mine.
 
-It lay in my car's cup holder under a paper cup and rubbish. Last week, talking
-with a friend who had left early, I tore the cup to explain irreversibility.
-The pieces stayed there.
+It lay in my car's cup holder under a paper cup and rubbish. I tore the cup
+while explaining irreversibility to that friend. The pieces stayed there.
 
 This Christmas, I cleared the rubbish. Underneath was the slip.
 
