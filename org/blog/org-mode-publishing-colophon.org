@@ -26,7 +26,7 @@ The site serves its fonts and stylesheets locally. Emacs exports syntax highligh
 The exporter computes a relative path back to the site root. A post and a nested tag page can then link to the same navigation and stylesheet files, even when the site is hosted under a subdirectory.
 
 #+begin_src emacs-lisp
-(defun xguo/relative-root (rel-org-path)
+(defun site-relative-root (rel-org-path)
   "Return relative path prefix (\".\" or \"..\") from REL-ORG-PATH to site root."
   (let* ((dir (file-name-directory rel-org-path))
          (parts (and dir (cl-remove-if #'string-empty-p (split-string dir "/")))))
@@ -41,7 +41,7 @@ The build runs in batch Emacs. I use =make check= to rebuild and verify the outp
 EMACS ?= emacs
 
 build:
-	$(EMACS) --batch -Q -l publish.el --funcall xguo/publish-all
+	$(EMACS) --batch -Q -l publish.el --funcall site-publish-all
 #+end_src
 
 The complete source lives at [[https://github.com/xguot/site][github.com/xguot/site]].

@@ -9,11 +9,11 @@ GENERATED := org/blog/index.org org/blog/archive.org org/blog/tags.org org/recen
 all: build
 
 build:
-	$(EMACS) --batch -Q -l publish.el --funcall xguo/publish-all
+	$(EMACS) --batch -Q -l publish.el --funcall site-publish-all
 	@touch public/.nojekyll
 
 check: build
-	$(EMACS) --batch -Q -l publish.el --funcall xguo/check-site
+	$(EMACS) --batch -Q -l publish.el --funcall site-check
 
 serve: build
 	$(PYTHON) -m http.server $(PORT) --directory public
