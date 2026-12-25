@@ -364,7 +364,7 @@
 (defun xguo/build-postamble-html (root)
   (concat
    "<div class=\"footer-row\">\n"
-   "<p class=\"author\">© 2026 Xiyuan (Tommy) Guo</p>\n"
+   "<p class=\"author\">© 2026 Xiyuan Guo</p>\n"
    "<nav class=\"footer-links\" aria-label=\"Contact and subscriptions\">"
    "<a href=\"mailto:mhn4xq@virginia.edu\">Email</a>"
    "<a href=\"https://github.com/xguot\" rel=\"noreferrer external\">GitHub</a>"
