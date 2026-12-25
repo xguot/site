@@ -377,6 +377,12 @@
        (not (string-prefix-p "blog/tags/" rel-org-path))
        (not (member (file-name-nondirectory rel-org-path) xguo/generated-blog-basenames))))
 
+(defun xguo/asset-version (path)
+  "Return a content fingerprint for an asset at PATH relative to the site."
+  (with-temp-buffer
+    (insert-file-contents-literally (expand-file-name path xguo/root))
+    (substring (secure-hash 'sha256 (current-buffer)) 0 12)))
+
 (defun xguo/build-html-head (meta rel-org-path)
   (let* ((root (xguo/relative-root rel-org-path))
          (home (string= rel-org-path "index.org"))
@@ -408,9 +414,11 @@
             (format "<meta name=\"twitter:image\" content=\"%s/social-preview.png\" />" xguo/site-url)
             (format "<link rel=\"icon\" type=\"image/svg+xml\" href=\"%s/favicon.svg\" />" root)
             (format "<link rel=\"alternate\" type=\"application/rss+xml\" title=\"Xiyuan (Tommy) Guo — RSS\" href=\"%s/rss.xml\" />" root)
-            (format "<link rel=\"stylesheet\" href=\"%s/resources/style/org.css\" type=\"text/css\" />" root)
+            (format "<link rel=\"stylesheet\" href=\"%s/resources/style/org.css?v=%s\" type=\"text/css\" />"
+                    root (xguo/asset-version "resources/style/org.css"))
             (when home
-              (format "<link rel=\"stylesheet\" href=\"%s/resources/style/index.css\" type=\"text/css\" />" root))))
+              (format "<link rel=\"stylesheet\" href=\"%s/resources/style/index.css?v=%s\" type=\"text/css\" />"
+                      root (xguo/asset-version "resources/style/index.css")))))
      "\n")))
 
 (defun xguo/build-post-byline-html (meta)
@@ -601,7 +609,7 @@
                      "about.html" "cv.html" "404.html" "blog/index.html"
                      "blog/archive.html" "blog/tags.html" "rss.xml" "blog/rss.xml"
                      "sitemap.xml" "robots.txt" "Xiyuan_Guo_CV.pdf" "profile.jpg"
-                     "picture.jpg" "winter.JPG" "cyberchat.jpg" "cyberchat-extended.jpg"
+                     "picture.jpg" "button.jpg" "cyberchat.jpg" "cyberchat-extended.jpg"
                      "difi-demo.gif" "difi-preview.webp" "zsweep-demo.gif"
                      "statue-demo.gif" "nvim-demo.png" "sanjaya.png"
                      "aws-ai-practitioner.png" "aws-cloud-practitioner.png"
@@ -634,7 +642,7 @@
                 (unless (or (string-empty-p url)
                             (string-match-p "\\`\\(?:https?\\|mailto\\|tel\\|data\\|javascript\\):" url))
                   (let* ((parts (split-string url "#"))
-                         (p (car parts))
+                         (p (car (split-string (car parts) "[?]")))
                          (frag (cadr parts))
                          (target (cond ((string-empty-p p) f)
                                        ((string-prefix-p "/" p)

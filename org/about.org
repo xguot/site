@@ -27,7 +27,7 @@ and life finds its way to my [[file:blog/index.org][blog]].
   :CUSTOM_ID: personal
   :END:
 
-I served as a volunteer firefighter in Plainfield from 2022 to 2024. I also enjoy Muay Thai and spending time outdoors with [[./winter.JPG][Winter, my Shetland Sheepdog]].
+I served as a volunteer firefighter in Plainfield from 2022 to 2024. I also enjoy Muay Thai and spending time outdoors with [[./button.jpg][Button, my Shetland Sheepdog]].
 
 * Talks
   :PROPERTIES:
