@@ -83,6 +83,67 @@
 (defun xguo/truthy-p (val)
   (and val (member (downcase val) '("t" "true" "yes"))))
 
+(defun xguo/post-opening (ast)
+  "Return opening prose and short code blocks, up to two paragraphs."
+  (when-let* ((first (org-element-map ast 'paragraph #'identity nil t))
+              (parent (org-element-property :parent first)))
+    (let ((blocks (memq first (org-element-contents parent)))
+          (opening "")
+          (paragraphs 0))
+      (catch 'done
+        (dolist (block blocks)
+          (let* ((type (org-element-type block))
+                 (text (buffer-substring-no-properties
+                        (org-element-property :begin block)
+                        (org-element-property :end block))))
+            (when (or (>= paragraphs 2)
+                      (not (memq type '(paragraph src-block)))
+                      (and (not (string-empty-p opening))
+                           (> (+ (length opening) (length text)) 600))
+                      (and (eq type 'src-block)
+                           (> (length (split-string
+                                       (org-element-property :value block) "\n" t))
+                              10)))
+              (throw 'done nil))
+            (setq opening (concat opening text))
+            (when (eq type 'paragraph) (cl-incf paragraphs)))))
+      (string-trim opening))))
+
+(defun xguo/opening-links (opening post-prefix slug)
+  "Keep links in OPENING relative to its post when shown in a listing."
+  (with-temp-buffer
+    (insert (or opening ""))
+    (org-mode)
+    (let (edits)
+      (org-element-map (org-element-parse-buffer) 'link
+        (lambda (link)
+          (let* ((type (org-element-property :type link))
+                 (path (org-element-property :path link))
+                 (raw (org-element-property :raw-link link))
+                 (target
+                  (cond
+                   ((and (string= type "file")
+                         (not (string-match-p "\\`[/~]" path)))
+                    (concat "file:" post-prefix (string-remove-prefix "file:" raw)))
+                   ((string= type "custom-id")
+                    (concat "file:" post-prefix slug ".org::#" path))
+                   ((string= type "fuzzy")
+                    (concat "file:" post-prefix slug ".org::" path)))))
+            (when target
+              (let ((begin (org-element-property :contents-begin link))
+                    (end (org-element-property :contents-end link)))
+                (push (list (org-element-property :begin link)
+                            (- (org-element-property :end link)
+                               (org-element-property :post-blank link))
+                            (org-link-make-string
+                             target (when begin (buffer-substring-no-properties begin end))))
+                      edits))))))
+      (dolist (edit (sort edits (lambda (a b) (> (car a) (car b)))))
+        (goto-char (nth 0 edit))
+        (delete-region (nth 0 edit) (nth 1 edit))
+        (insert (nth 2 edit))))
+    (buffer-string)))
+
 (defun xguo/read-org-metadata (file)
   (with-temp-buffer
     (setq default-directory (file-name-directory (expand-file-name file)))
@@ -103,7 +164,7 @@
                             (cl-loop for (k . v) in kw
                                      when (member k '("FILETAGS" "TAGS"))
                                      append (split-string v ":" t "[ \t]+")))))
-             (excerpt
+             (description
               (or (cdr (assoc "DESCRIPTION" kw))
                   (org-element-map ast 'paragraph
                     (lambda (p)
@@ -128,7 +189,9 @@
               :date-human (format-time-string "%B %-e, %Y" tm)
               :date-rfc822 (format-time-string "%a, %d %b %Y %H:%M:%S %z" tm)
               :year (format-time-string "%Y" tm)
-              :description excerpt
+              :description description
+              :opening (when (xguo/is-blog-post-p (xguo/relative-to-org file))
+                         (xguo/post-opening ast))
               :tags tags
               :unlisted (xguo/truthy-p (cdr (assoc "UNLISTED" kw)))
               :draft (xguo/truthy-p (cdr (assoc "DRAFT" kw))))))))
@@ -166,8 +229,13 @@
                     (xguo/esc (plist-get post :title)))
             (format "<div class=\"post-entry-meta\"><time datetime=\"%s\">%s</time> %s</div>\n"
                     date date (xguo/format-tag-links-html (plist-get post :tags) tag-prefix))
-            (format "<p class=\"post-entry-summary\">%s</p>\n"
-                    (xguo/esc (plist-get post :description)))
+            "<div class=\"post-entry-excerpt\">\n#+end_export\n\n"
+            (xguo/opening-links (plist-get post :opening) post-prefix
+                               (plist-get post :slug))
+            "\n\n#+begin_export html\n</div>\n"
+            (format "<p class=\"post-entry-read-more\"><a href=\"%s%s.html\" aria-label=\"Read more: %s\">Read more</a></p>\n"
+                    post-prefix (xguo/esc (plist-get post :slug))
+                    (xguo/esc (plist-get post :title)))
             "</article>\n#+end_export\n\n")))
 
 (defun xguo/insert-outline-anchors (id)
@@ -197,7 +265,7 @@
         (puthash tag (append (gethash tag tag-table) (list post)) tag-table)))
 
     (with-temp-file (expand-file-name "index.org" blog-dir)
-      (insert "#+title: Blog\n#+setupfile: ../setup.org\n"
+      (insert "#+title: Blog\n#+setupfile: ../setup.org\n#+options: f:nil\n"
               "#+description: Essays and notes on research, computing, and life.\n\n")
       (if (null posts)
           (progn (xguo/insert-outline-anchors "posts")
@@ -255,7 +323,7 @@
       (dolist (pair all-tags)
         (let ((tag (car pair)) (tposts (cdr pair)))
           (with-temp-file (expand-file-name (concat tag ".org") tags-dir)
-            (insert (format "#+title: Posts tagged :%s:\n#+setupfile: ../../setup.org\n" tag)
+            (insert (format "#+title: Posts tagged :%s:\n#+setupfile: ../../setup.org\n#+options: f:nil\n" tag)
                     (format "#+description: Blog posts by Xiyuan (Tommy) Guo tagged with %s.\n\n" tag)
                     "#+html: <p class=\"blog-nav-links\"><a href=\"../tags.html\">← All Tags</a> · <a href=\"../index.html\">All posts</a> · <a href=\"../archive.html\">Archive</a> · <a href=\"../../rss.xml\">RSS</a></p>\n\n"
                     (format "* Posts (%d)\n  :PROPERTIES:\n  :CUSTOM_ID: tag-%s\n  :END:\n\n"
