@@ -628,6 +628,8 @@ img {
   grid-template-columns: minmax(0, 1fr) 11rem;
   align-items: center;
   gap: 2rem;
+  max-width: 34rem;
+  margin-inline: auto;
 }
 
 .about-verse {
@@ -741,12 +743,24 @@ mjx-container[display="true"] {
   line-height: 1.36;
 }
 
-.post-entry-summary {
-  margin: 0.35rem 0 0 0 !important;
+.post-entry-excerpt {
   color: #343a38;
   font-size: 0.97em;
   line-height: 1.7;
   max-width: 68ch;
+}
+
+#content .post-entry-excerpt > :first-child {
+  margin-top: 0.35rem;
+}
+
+#content .post-entry-excerpt > :last-child {
+  margin-bottom: 0;
+}
+
+#content .post-entry-read-more {
+  margin: 1rem 0 0;
+  font: 0.9rem/1.7 var(--sans);
 }
 
 .archive-date {
