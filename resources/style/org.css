@@ -625,12 +625,9 @@ img {
 .about-intro {
   display: grid;
   grid-template-areas: "verse photo";
-  grid-template-columns: max-content 11rem;
+  grid-template-columns: minmax(0, 1fr) 11rem;
   align-items: center;
   gap: 3rem;
-  width: fit-content;
-  max-width: 100%;
-  margin-inline: auto;
 }
 
 .about-verse {
@@ -654,7 +651,6 @@ img {
     grid-template-areas: "verse" "photo";
     grid-template-columns: minmax(0, 1fr);
     gap: 1.75rem;
-    width: 100%;
   }
 }
 
