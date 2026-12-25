@@ -20,6 +20,7 @@
 *.synctex.gz
 docs/.auctex-auto/
 docs/build/
+docs/cv.pdf
 
 /static/fonts/
 /Gemini_Generated_Image_*.jpg
