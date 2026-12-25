@@ -110,39 +110,23 @@ to build something a few people love. Graham pictures that kind of demand as a
 [[https://paulgraham.com/startupideas.html][deep, narrow well]]. I understand that kind of attachment as a user:
 there are tools I use every day that I would hate to give up.
 
-These days I mostly use Emacs with Evil mode. I went from Neovim to Vim to
-Emacs, where a buffer can hold an image or a PDF as well as code. I use a
-tiling window manager everywhere, skipping GNOME and KDE Plasma on Linux.
-On my M2 Mac, I have just switched from AeroSpace to OmniWM.
+These days I mostly use Emacs, where a buffer can hold an image or a PDF as
+well as code, alongside a tiling window manager. With coding agents doing more
+of the editing, fewer people will remap Caps Lock to Control first thing on a
+new laptop, or care about =:%norm @q= and =C-M-%=. A few of us will keep at it
+simply because we enjoy it.[fn:yak-shaving]
 
-With coding agents doing more of the editing, I wonder how many people will
-still learn =vi"=, =:%s=, =C-a=, or =C-k=. A few of us will keep using them
-because we enjoy it.[fn:yak-shaving]
-
-My iPhone broke last week. Looking for a replacement led me to a Google Pixel
-and the prospect of Termux, Emacs, tmux, and SSH in my pocket.[fn:phone]
-
-Unless you game locally, how much computing power do you need to carry? My
-heavier simulations and optimization runs go to HPC clusters. Before pricing
-a faster laptop or a $5,000 desktop, I'd look into the university's computing
-resources. For papers, code, and SSH, a phone might be enough, though I have
-yet to try the whole setup.[fn:pocket]
-
-Reading the Emacs Lisp that builds this site has been a pleasure. I don't yet
-have the skill or obsession to write every editor utility myself. Doom Emacs
-gives me a cohesive setup I'm happy to use.
-
-I get less enjoyment from changing a status-bar color or endlessly tuning a
-shell prompt. Those quick tweaks are starting to feel like fast food. I'd
-rather open a random algebraic geometry text, like trying an exotic dish.
-Perhaps my changing appetite helps keep me out of the trap of productive
-procrastination: forever preparing to work.
+Reading the Emacs Lisp that builds this site has been a real pleasure, while
+changing a status-bar color or endlessly tuning a shell prompt has started to
+feel like fast food. I'd rather open a random algebraic geometry text, like
+trying an exotic dish. Perhaps that changing appetite helps keep me out of the
+trap of productive procrastination: forever preparing to work.
 
 Learning Lisp and reading theory are also my version of my little brother's
 mobile games. In conversation last week, a friend put it simply: "At this
 point, I think you're just following your interests."
 
-* Live in the Future (or the Present?)
+* Live in the future
   :PROPERTIES:
   :CUSTOM_ID: whose-future
   :END:
@@ -155,19 +139,85 @@ A few years later, I was asking AI what to do with the next ten thousand hours
 of my life.
 
 I had dismissed it as a toy. Graham's observation about toys now seems
-particularly apt. People already enjoy using them, even when their importance
-isn't obvious to everyone watching. That can be an encouraging sign to YC.
+particularly apt: people already enjoy using them long before their importance
+is obvious from the outside. Still, even a remarkable tool cannot hand you a
+worthwhile problem on command.
 
-If you spend enough time working in a field, you start noticing gaps that are
-hard to see from the outside. Other people might call that "living in the
-future." For the people doing the work, it's already their present.[fn:faust]
-When you run into a gap that makes you curious, you can try building what you
-wish were there.
+To live in the future is to work at the edge of a discipline, or become the
+wave itself, seeing what is missing while it still lies unbuilt ahead of
+you.[fn:faust] Closing that gap for others takes genuine interest deepening
+into obsession, and any business that comes of it is an artifact of that work.
+When you publish the blueprint as a paper or source code instead of cashing it
+in yourself, you put that button in a locked box and toss it to the crowd
+below, where only the few with the key can open it.
 
-There is also the question of who I would build something with. At twenty-one,
-almost twenty-two, I haven't yet found that person. I would need to work on a
-project together first, to learn whether our values and ways of working fit,
-especially when things go wrong. That kind of familiarity takes time.
+Finding someone to build with follows the same rule. Thiel compares choosing a
+co-founder to marriage in /Zero to One/. At twenty-one, almost twenty-two, I
+haven't found that person yet; building that kind of trust side by side takes
+time.
+
+* Learn a craft
+  :PROPERTIES:
+  :CUSTOM_ID: bookworms-and-real-craft
+  :END:
+
+Not everyone thinks that time is well spent. Older, more traditional people I
+talk with often carry a fixed warning: read too much and you turn into a
+helpless nerd, an obsessive bookworm condemned to a poor life. They draw on
+their own history to press an anxious urgency onto the next generation: stop
+burying yourself in books and go make money now.
+
+The warning is easy to test against its own premises. First, did the elder
+giving the lecture succeed by their own society's definition? Almost certainly
+not, if they are counting on their children to earn that kind of money for
+them. And when someone from that generation did acquire assets, what situation
+were they in? Here Gladwell's hidden-variable theory actually applies. During
+the globalization boom, people in certain regions with fairly narrow knowledge
+could catch a rising market and accumulate assets that separated them from
+ordinary earners. Meanwhile, in an older society where most people had little schooling
+or could not read at all, a two-year college degree was already enough to make
+someone an expert. Turning that era into a permanent rule confuses a
+historical windfall with timeless advice.
+
+The next step in that argument leans on a cliché found almost everywhere: the
+starving artist and the broke scientist or nerd, theoretical math and physics
+types imagined as barely able to put food on the table. Yet "nerd" and
+"scientist" in those conversations are casual labels invented from the
+outside; they rarely mean what the speaker thinks they mean. Look closely at
+who gets folded into them and two very different realities appear.
+
+First, some people at the top have that button in front of them and simply
+decide not to push it. Linus Torvalds could have tried to expand Linux into a
+commercial empire; instead, he has been candid that running a business never
+interested him and that he is content with his life as an engineer. Pure
+theory has even starker examples, from Grigori Perelman declining a
+million-dollar prize to Richard Feynman refusing a lucrative University of
+Chicago offer so the money would not get in the way of his physics.[fn:enough]
+Closer to everyday academic life, plenty of tenured professors enjoy a freedom
+few founders ever have: doing work they love on their own schedule, rather
+than letting a company run them. As the YC lectures and Graham's
+[[https://paulgraham.com/before.html][essays]] repeat again and again, a real startup is relentless obligation, not
+playing house as kids imagine.
+
+The other case is often more common: the people held up as cautionary tales
+are nowhere near the frontier of their field, hidden behind an elastic job
+title. Take a career in "IT." Out of fifty young people you meet, forty-four
+might tell you they have a job in IT. /Information technology/ is broad enough
+to mean almost anything. By a loose enough definition, a rooster works in
+information technology, practicing ways to broadcast one bit of wake-up
+information at dawn more efficiently. In human terms, it stretches from
+fitting phone screen protectors at a counter, to full-stack work where AI
+agents handle boilerplate while system design stays hard, to compilers and the
+theoretical frontier: reducing post-quantum security to module-lattice
+hardness over \(\mathbb{Z}_q[x]/(x^d + 1)\) or counting points on varieties
+via \(\ell\)-adic étale cohomology. That end of the field looks nothing like
+the standardized tests most people meet early in life, and is far more
+compelling once you develop a taste for it.
+
+Genuine expertise in that territory is neither helpless bookishness nor mere
+nerdiness. Most of the disdain for it comes from people who have never reached
+that proficiency themselves. My grandfather has long exhorted me: "Learn a
+craft." He knows what he is talking about.
 
 * The time it takes
   :PROPERTIES:
@@ -185,15 +235,14 @@ without needing an immediate result, or even backpacking to Thailand to train
 Muay Thai, something I have thought about myself.[fn:fights] I am lucky to have
 room to consider those possibilities.
 
-What had started as a quiet week to focus on research somehow led me through
-startup books, crowds of agents, dangerously plausible ideas, and now even a
-blog post. I tend to finish a book before trying something ambitious, as though
-its pages could provide a safety net.
+What had started as a quiet week for research somehow led me through startup
+books, crowds of agents, dangerously plausible ideas, and now a blog post. I
+still tend to reach for a book before trying something ambitious, as though
+finishing its pages could provide a safety net.
 
-This week without a phone has felt like finding a mute button. Even before it
-broke, I kept social media apps off it and used YouTube through the browser;
-WeChat and messages still found me. I can still get sidetracked by sailboats
-and sparring videos on my laptop, but I want to keep some of this silence.
+My phone broke last week, and the days without it have felt like finding a
+mute button. I can still get sidetracked by sailboats and sparring videos on
+my laptop, but I want to keep some of this silence.
 
 My interest in computers has been with me for years. Lately, theory has caught
 my attention too, though I'm still not very good at it. Professors I respect
@@ -206,7 +255,7 @@ girlfriend's, I think, from dinner months ago. I had read it, looked down on
 its advice, and hoped that fortune would never be mine.
 
 It lay in my car's cup holder under a paper cup and rubbish. I tore the cup
-while explaining irreversibility to that friend. The pieces stayed there.
+while explaining irreversibility to a friend. The pieces stayed there.
 
 This Christmas, I cleared the rubbish. Underneath was the slip.
 
@@ -227,14 +276,9 @@ what makes me wary.
 [fn:transpiler-studies] Furqan Nasir, Muhammad Arif Shah, and Iftikhar Alam,
 [[https://arxiv.org/abs/2609.13839v4][What Output-Equivalence Oracles Miss: An Empirical Study of Equivalence-Invisible Bug Fixes in Quantum Transpilers]]
 and [[https://arxiv.org/abs/2609.24230v2][Matched oracles detect quantum transpiler faults invisible to output-equivalence testing]]
-(2026). Both list affiliations in Peshawar and Islamabad, Pakistan. These are
-related papers from the same group. The first studies merged bug-fix PRs; its
-headline percentage describes that selected corpus. The second detects nine
-reproduced historical faults, four using adapters; an unchanged component
-catches one of three subsequently selected faults. Both disclose generative AI
-assistance. The mining paper also reports auxiliary LLM classification passes,
-alongside human coding and source checks. I haven't independently reproduced
-their results.
+(2026). The first classifies a corpus of merged bug-fix pull requests; the
+second evaluates checks against a small set of reproduced historical faults. I
+haven't independently reproduced their results.
 
 [fn:organic] If the idea had grown out of my own work, I could have started
 by testing a fix in an environment I knew. I would at least know the problem
@@ -242,28 +286,11 @@ was real for one person. Then I could look for others who shared it. Quantum
 compilers may be a niche interest, but unless I'm an alien or a lizard, I
 doubt I'm entirely alone.
 
-[fn:fights] I genuinely wanted to train Muay Thai. Recent shocks in ONE
-([[https://www.onefc.com/athletes/tawanchai/][Tawanchai's broken leg]], [[https://www.onefc.com/news/takeru-conquers-rodtang-in-instant-classic-to-claim-interim-flyweight-kickboxing-world-title-at-one-samurai-1/][Rodtang's loss to Takeru]]) and the UFC
-([[https://www.ufc.com/news/ufc-324-results-gaethje-vs-pimblett-main-card-highlights-winners-interviews][Gaethje's decision over Pimblett at UFC 324]], [[https://www.ufc.com/news/ufc-freedom-250-results-highlights-interviews][his stoppage of Topuria at the White House]])
-reminded me how brutal and unforgiving fighting is at the top.
-
 [fn:yak-shaving] The editor journey deserves another post. We all know how
 easily "improving the setup" turns into yak shaving. It probably costs me more
 time than it saves. For now, at least, the tinkering is fun in itself. Linus
 introduced Linux as "just a hobby" in his
 [[https://www.landley.net/history/mirror/linux/linus_post.html][1991 announcement]], which is a beginning I can understand.
-
-[fn:pocket] I keep thinking about how much computer can fit in a pocket. The
-Apollo guidance computer had 2,048 words of erasable memory, alongside its
-fixed program memory. The [[https://www.nasa.gov/wp-content/uploads/static/history/alsj/a11/a11.1201-pa.html][Apollo 11 Lunar Surface Journal]] recounts how its
-software managed the load during the landing.
-
-[fn:phone] Before settling on a Pixel, I considered a flip phone, then a
-SIM-equipped ThinkPad and no phone at all. Duo Mobile initially seemed to rule
-that out, until I looked into a YubiKey. WeChat was the last obstacle. I tried
-running it in an Android environment on Linux, but the final login failed;
-neither tablets nor the international version seemed a reliable substitute
-for me. For now, Duo and WeChat are the two apps I intend to use.
 
 [fn:faust] I imagine those who dare to say what they see, and remember the
 passage Thiel quotes from Goethe's /Faust/.
@@ -276,3 +303,16 @@ Mankind has always crucified and burned.
 #+end_verse
 
 An excerpt from [[https://www.poetryintranslation.com/PITBR/German/FaustIScenesItoIII.php][Part I, translated by A. S. Kline]].
+
+[fn:enough] Torvalds has [[https://www.ted.com/talks/linus_torvalds_the_mind_behind_linux][described himself]] as an engineer rather than a
+visionary or businessman, happy to leave corporate sales and management to
+others while he works on the kernel. In mathematics, Perelman turned down both
+the Fields Medal and the million-dollar Clay Millennium Prize after proving
+the Poincaré conjecture. In /Surely You're Joking, Mr. Feynman!/, Feynman
+recounts refusing a major University of Chicago salary offer because he knew
+the distractions it bought would hurt his physics.
+
+[fn:fights] I genuinely wanted to train Muay Thai. Recent shocks in ONE
+([[https://www.onefc.com/athletes/tawanchai/][Tawanchai's broken leg]], [[https://www.onefc.com/news/takeru-conquers-rodtang-in-instant-classic-to-claim-interim-flyweight-kickboxing-world-title-at-one-samurai-1/][Rodtang's loss to Takeru]]) and the UFC
+([[https://www.ufc.com/news/ufc-324-results-gaethje-vs-pimblett-main-card-highlights-winners-interviews][Gaethje's decision over Pimblett at UFC 324]], [[https://www.ufc.com/news/ufc-freedom-250-results-highlights-interviews][his stoppage of Topuria at the White House]])
+reminded me how brutal and unforgiving fighting is at the top.

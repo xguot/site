@@ -266,14 +266,22 @@
 
     (with-temp-file (expand-file-name "index.org" blog-dir)
       (insert "#+title: Blog\n#+setupfile: ../setup.org\n#+options: f:nil\n"
-              "#+description: Essays and notes on research, computing, and life.\n\n")
+              "#+description: Essays and notes on research, computing, and life.\n\n"
+              "#+begin_export html\n<header>\n"
+              "<h1 class=\"title\">Blog<sup><a id=\"blog-ref\" href=\"#blog-note\" role=\"doc-noteref\" aria-label=\"A note on starting a blog\">*</a></sup></h1>\n"
+              "</header>\n#+end_export\n\n")
       (if (null posts)
           (progn (site-insert-outline-anchors "posts")
                  (insert "No posts yet.\n"))
         (insert "#+html: <p class=\"blog-nav-links\"><a href=\"archive.html\">Archive</a> · <a href=\"tags.html\">Topics</a> · <a href=\"../rss.xml\">RSS</a></p>\n\n"
                 "* All posts\n:PROPERTIES:\n:CUSTOM_ID: posts\n:END:\n\n")
         (dolist (post posts)
-          (site-insert-post-entry post "" "tags"))))
+          (site-insert-post-entry post "" "tags")))
+      (insert "#+begin_export html\n"
+              "<aside class=\"name-note\" id=\"blog-note\" role=\"doc-footnote\">\n"
+              "  <p><a href=\"#blog-ref\" role=\"doc-backlink\" aria-label=\"Back to the heading\">*</a> Who still reads blogs?</p>\n"
+              "</aside>\n"
+              "#+end_export\n"))
 
     (with-temp-file (expand-file-name "archive.org" blog-dir)
       (insert "#+title: Blog Archive\n#+setupfile: ../setup.org\n"
@@ -456,7 +464,7 @@
          (merged (org-combine-plists
                   plist
                   (list :html-head (site-build-html-head meta rel)
-                        :with-title (not (string= rel "index.org"))
+                        :with-title (not (member rel '("index.org" "blog/index.org")))
                         :html-preamble (site-build-nav-html root (site-active-section rel))
                         :html-postamble (site-build-postamble-html root))))
          (org-export-filter-src-block-functions
