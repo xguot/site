@@ -7,7 +7,7 @@
   <a href="./picture.jpg" title="View full portrait">
     <img class="hero-portrait" src="./profile.jpg" alt="Xiyuan (Tommy) Guo" width="160" height="160" />
   </a>
-  <h1 id="about-heading">Hi, I’m Tommy.</h1>
+  <h1 id="about-heading">I’m Tommy.<sup><a id="tommy-ref" href="#tommy-note" role="doc-noteref" aria-label="How I got the name Tommy">*</a></sup></h1>
   <p class="subtitle">Computer science · University of Virginia</p>
   <p>I study quantum error correction and build software for scientific computing.</p>
   <p class="home-links"><a href="./Xiyuan_Guo_CV.pdf">Curriculum vitae</a> · <a href="mailto:mhn4xq@virginia.edu">Email</a> · <a href="https://github.com/xguot">GitHub</a></p>
@@ -40,3 +40,9 @@
 - Contributions to [[https://github.com/quantumlib/Stim/pull/1099][Stim]] and [[https://github.com/neovim/neovim/pulls?q=is%3Apr+author%3Axguot][Neovim]].
 
 [[file:software.org][All software →]]
+
+#+begin_export html
+<aside class="name-note" id="tommy-note" role="doc-footnote">
+  <p><a href="#tommy-ref" role="doc-backlink" aria-label="Back to the introduction">*</a> My English teacher gave me the name when I was three. It stuck.</p>
+</aside>
+#+end_export
