@@ -383,6 +383,25 @@
     (insert-file-contents-literally (expand-file-name path xguo/root))
     (substring (secure-hash 'sha256 (current-buffer)) 0 12)))
 
+(defun xguo/version-image-urls (root)
+  "Version root image links and sources in the current HTML buffer."
+  (goto-char (point-min))
+  (while (re-search-forward "\\b\\(href\\|src\\)=\"\\([^\"]+\\)\"" nil t)
+    (let ((attribute (match-string 1))
+          (url (match-string 2))
+          (begin (match-beginning 0))
+          (end (match-end 0)))
+      (when (and (string-prefix-p (concat root "/") url)
+                 (string-match-p "\\.\\(?:gif\\|ico\\|jpe?g\\|png\\|svg\\|webp\\)\\'" url))
+        (let* ((relative (string-remove-prefix (concat root "/") url))
+               (source (concat "static/" relative)))
+          (when (and (not (string-match-p "/" relative))
+                     (file-regular-p (expand-file-name source xguo/root)))
+            (goto-char begin)
+            (delete-region begin end)
+            (insert (format "%s=\"%s?v=%s\""
+                            attribute url (xguo/asset-version source)))))))))
+
 (defun xguo/build-html-head (meta rel-org-path)
   (let* ((root (xguo/relative-root rel-org-path))
          (home (string= rel-org-path "index.org"))
@@ -458,6 +477,7 @@
           (goto-char (point-min))
           (when (re-search-forward "</header>" nil t)
             (replace-match (concat "</header>\n" (xguo/build-post-byline-html meta)) t t)))
+        (xguo/version-image-urls root)
         (write-region (point-min) (point-max) out nil 'silent)))
     out))
 
