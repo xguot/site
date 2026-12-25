@@ -32,26 +32,26 @@
 (require 'org-element)
 (require 'xml)
 
-(defconst xguo/root
+(defconst site-root
   (file-name-directory (expand-file-name (or load-file-name buffer-file-name))))
-(defconst xguo/org-dir (expand-file-name "org/" xguo/root))
-(defconst xguo/public-dir (expand-file-name "public/" xguo/root))
-(defconst xguo/site-url "https://xguo.info")
-(defconst xguo/site-title "Xiyuan (Tommy) Guo")
-(defconst xguo/site-email "mhn4xq@virginia.edu")
-(defconst xguo/default-description
+(defconst site-org-dir (expand-file-name "org/" site-root))
+(defconst site-public-dir (expand-file-name "public/" site-root))
+(defconst site-url "https://xguo.info")
+(defconst site-title "Xiyuan (Tommy) Guo")
+(defconst site-email "mhn4xq@virginia.edu")
+(defconst site-default-description
   "Computer Science undergraduate at the University of Virginia studying quantum error correction, quantum LDPC decoding, and constrained optimization.")
-(defconst xguo/generated-blog-basenames '("index.org" "archive.org" "tags.org"))
+(defconst site-generated-blog-basenames '("index.org" "archive.org" "tags.org"))
 
-(defun xguo/esc (s)
+(defun site-esc (s)
   (xml-escape-string (or s "")))
 
-(defun xguo/relative-to-org (filename)
+(defun site-relative-to-org (filename)
   (replace-regexp-in-string
    "\\\\" "/"
-   (file-relative-name (expand-file-name filename) xguo/org-dir)))
+   (file-relative-name (expand-file-name filename) site-org-dir)))
 
-(defun xguo/relative-root (rel-org-path)
+(defun site-relative-root (rel-org-path)
   "Return relative path prefix (\".\" or \"..\") from REL-ORG-PATH to site root."
   (let* ((dir (file-name-directory rel-org-path))
          (parts (and dir (cl-remove-if #'string-empty-p (split-string dir "/")))))
@@ -59,15 +59,15 @@
         "."
       (mapconcat (lambda (_) "..") parts "/"))))
 
-(defun xguo/canonical-url (rel-org-path)
+(defun site-canonical-url (rel-org-path)
   (let ((html-rel (concat (file-name-sans-extension rel-org-path) ".html")))
     (cond
-     ((string= html-rel "index.html") (concat xguo/site-url "/"))
+     ((string= html-rel "index.html") (concat site-url "/"))
      ((string-suffix-p "/index.html" html-rel)
-      (concat xguo/site-url "/" (string-remove-suffix "index.html" html-rel)))
-     (t (concat xguo/site-url "/" html-rel)))))
+      (concat site-url "/" (string-remove-suffix "index.html" html-rel)))
+     (t (concat site-url "/" html-rel)))))
 
-(defun xguo/active-section (rel-org-path)
+(defun site-active-section (rel-org-path)
   (cond
    ((string= rel-org-path "index.org") "home")
    ((string-prefix-p "research" rel-org-path) "research")
@@ -77,13 +77,13 @@
    ((string-prefix-p "cv" rel-org-path) "cv")
    (t "")))
 
-(defun xguo/tag-slug (tag)
+(defun site-tag-slug (tag)
   (replace-regexp-in-string "[^a-z0-9_-]+" "-" (downcase (string-trim tag))))
 
-(defun xguo/truthy-p (val)
+(defun site-truthy-p (val)
   (and val (member (downcase val) '("t" "true" "yes"))))
 
-(defun xguo/post-opening (ast)
+(defun site-post-opening (ast)
   "Return opening prose and short code blocks, up to two paragraphs."
   (when-let* ((first (org-element-map ast 'paragraph #'identity nil t))
               (parent (org-element-property :parent first)))
@@ -109,7 +109,7 @@
             (when (eq type 'paragraph) (cl-incf paragraphs)))))
       (string-trim opening))))
 
-(defun xguo/opening-links (opening post-prefix slug)
+(defun site-opening-links (opening post-prefix slug)
   "Keep links in OPENING relative to its post when shown in a listing."
   (with-temp-buffer
     (insert (or opening ""))
@@ -144,7 +144,7 @@
         (insert (nth 2 edit))))
     (buffer-string)))
 
-(defun xguo/read-org-metadata (file)
+(defun site-read-org-metadata (file)
   (with-temp-buffer
     (setq default-directory (file-name-directory (expand-file-name file)))
     (insert-file-contents file)
@@ -160,7 +160,7 @@
       (let* ((title (or (cdr (assoc "TITLE" kw)) (file-name-base file)))
              (date-raw (cdr (assoc "DATE" kw)))
              (tags (delete-dups
-                    (mapcar #'xguo/tag-slug
+                    (mapcar #'site-tag-slug
                             (cl-loop for (k . v) in kw
                                      when (member k '("FILETAGS" "TAGS"))
                                      append (split-string v ":" t "[ \t]+")))))
@@ -177,7 +177,7 @@
                           (replace-regexp-in-string
                            "\\[\\[\\(?:[^][]+\\)\\]\\[\\([^][]+\\)\\]\\]" "\\1" txt))))
                     nil t)
-                  xguo/default-description))
+                  site-default-description))
              (tm (if (and date-raw (not (string-empty-p date-raw)))
                      (org-time-string-to-time date-raw)
                    (file-attribute-modification-time (file-attributes file)))))
@@ -190,62 +190,62 @@
               :date-rfc822 (format-time-string "%a, %d %b %Y %H:%M:%S %z" tm)
               :year (format-time-string "%Y" tm)
               :description description
-              :opening (when (xguo/is-blog-post-p (xguo/relative-to-org file))
-                         (xguo/post-opening ast))
+              :opening (when (site-is-blog-post-p (site-relative-to-org file))
+                         (site-post-opening ast))
               :tags tags
-              :unlisted (xguo/truthy-p (cdr (assoc "UNLISTED" kw)))
-              :draft (xguo/truthy-p (cdr (assoc "DRAFT" kw))))))))
+              :unlisted (site-truthy-p (cdr (assoc "UNLISTED" kw)))
+              :draft (site-truthy-p (cdr (assoc "DRAFT" kw))))))))
 
-(defun xguo/collect-blog-posts ()
-  (let* ((blog-dir (expand-file-name "blog/" xguo/org-dir))
+(defun site-collect-blog-posts ()
+  (let* ((blog-dir (expand-file-name "blog/" site-org-dir))
          (files (and (file-directory-p blog-dir)
                      (directory-files blog-dir t "^[^.#].*\\.org$")))
          (posts nil))
     (dolist (f files)
-      (unless (member (file-name-nondirectory f) xguo/generated-blog-basenames)
-        (let ((meta (xguo/read-org-metadata f)))
+      (unless (member (file-name-nondirectory f) site-generated-blog-basenames)
+        (let ((meta (site-read-org-metadata f)))
           (unless (plist-get meta :draft)
             (push meta posts)))))
     (sort posts (lambda (a b) (time-less-p (plist-get b :time) (plist-get a :time))))))
 
-(defun xguo/format-tag-links-html (tags prefix)
+(defun site-format-tag-links-html (tags prefix)
   (if (null tags)
       ""
     (concat "<span class=\"tag-list\">"
             (mapconcat (lambda (tag)
                          (format "<a class=\"tag\" href=\"%s/%s.html\">:%s:</a>"
-                                 prefix (xguo/esc tag) (xguo/esc tag)))
+                                 prefix (site-esc tag) (site-esc tag)))
                        tags " ")
             "</span>")))
 
-(defun xguo/format-tag-links-org (tags prefix)
-  (if (null tags) "" (format "@@html:%s@@" (xguo/format-tag-links-html tags prefix))))
+(defun site-format-tag-links-org (tags prefix)
+  (if (null tags) "" (format "@@html:%s@@" (site-format-tag-links-html tags prefix))))
 
-(defun xguo/insert-post-entry (post post-prefix tag-prefix)
+(defun site-insert-post-entry (post post-prefix tag-prefix)
   (let ((date (plist-get post :date-iso)))
     (insert "#+begin_export html\n<article class=\"post-entry\">\n"
             (format "<h3 class=\"post-entry-title\"><a href=\"%s%s.html\">%s</a></h3>\n"
-                    post-prefix (xguo/esc (plist-get post :slug))
-                    (xguo/esc (plist-get post :title)))
+                    post-prefix (site-esc (plist-get post :slug))
+                    (site-esc (plist-get post :title)))
             (format "<div class=\"post-entry-meta\"><time datetime=\"%s\">%s</time> %s</div>\n"
-                    date date (xguo/format-tag-links-html (plist-get post :tags) tag-prefix))
+                    date date (site-format-tag-links-html (plist-get post :tags) tag-prefix))
             "<div class=\"post-entry-excerpt\">\n#+end_export\n\n"
-            (xguo/opening-links (plist-get post :opening) post-prefix
+            (site-opening-links (plist-get post :opening) post-prefix
                                (plist-get post :slug))
             "\n\n#+begin_export html\n</div>\n"
             (format "<p class=\"post-entry-read-more\"><a href=\"%s%s.html\" aria-label=\"Read more: %s\">Read more</a></p>\n"
-                    post-prefix (xguo/esc (plist-get post :slug))
-                    (xguo/esc (plist-get post :title)))
+                    post-prefix (site-esc (plist-get post :slug))
+                    (site-esc (plist-get post :title)))
             "</article>\n#+end_export\n\n")))
 
-(defun xguo/insert-outline-anchors (id)
+(defun site-insert-outline-anchors (id)
   (insert (format "#+html: <span id=\"outline-container-%s\"><span id=\"%s\"></span><span id=\"text-%s\"></span></span>\n\n"
                   id id id)))
 
-(defun xguo/generate-blog-files (posts unlisted)
-  (let* ((blog-dir (expand-file-name "blog/" xguo/org-dir))
+(defun site-generate-blog-files (posts unlisted)
+  (let* ((blog-dir (expand-file-name "blog/" site-org-dir))
          (tags-dir (expand-file-name "tags/" blog-dir))
-         (pub-tags-dir (expand-file-name "blog/tags/" xguo/public-dir))
+         (pub-tags-dir (expand-file-name "blog/tags/" site-public-dir))
          (tag-table (make-hash-table :test #'equal))
          (years nil))
     (make-directory tags-dir t)
@@ -268,12 +268,12 @@
       (insert "#+title: Blog\n#+setupfile: ../setup.org\n#+options: f:nil\n"
               "#+description: Essays and notes on research, computing, and life.\n\n")
       (if (null posts)
-          (progn (xguo/insert-outline-anchors "posts")
+          (progn (site-insert-outline-anchors "posts")
                  (insert "No posts yet.\n"))
         (insert "#+html: <p class=\"blog-nav-links\"><a href=\"archive.html\">Archive</a> · <a href=\"tags.html\">Topics</a> · <a href=\"../rss.xml\">RSS</a></p>\n\n"
                 "* All posts\n:PROPERTIES:\n:CUSTOM_ID: posts\n:END:\n\n")
         (dolist (post posts)
-          (xguo/insert-post-entry post "" "tags"))))
+          (site-insert-post-entry post "" "tags"))))
 
     (with-temp-file (expand-file-name "archive.org" blog-dir)
       (insert "#+title: Blog Archive\n#+setupfile: ../setup.org\n"
@@ -283,14 +283,14 @@
       (dolist (grp (sort years (lambda (a b) (string> (car a) (car b)))))
         (let ((yr (car grp)) (yr-posts (cdr grp)))
           (if (null yr-posts)
-              (xguo/insert-outline-anchors (concat "year-" yr))
+              (site-insert-outline-anchors (concat "year-" yr))
             (insert (format "* %s (%d)\n  :PROPERTIES:\n  :CUSTOM_ID: year-%s\n  :END:\n\n"
                             yr (length yr-posts) yr)))
           (dolist (p yr-posts)
             (insert (format "- @@html:<time class=\"archive-date\" datetime=\"%s\">%s</time>@@ [[file:%s.org][%s]] %s\n"
                             (plist-get p :date-iso) (plist-get p :date-iso)
                             (plist-get p :slug) (plist-get p :title)
-                            (xguo/format-tag-links-org (plist-get p :tags) "tags"))))
+                            (site-format-tag-links-org (plist-get p :tags) "tags"))))
           (insert "\n"))))
 
     (let ((all-tags nil))
@@ -306,12 +306,12 @@
           (insert "#+begin_export html\n<div class=\"tag-cloud\">\n")
           (dolist (pair (seq-filter #'cdr all-tags))
             (insert (format "  <a class=\"tag tag-pill\" href=\"tags/%s.html\">:%s: <span class=\"tag-count\">(%d)</span></a>\n"
-                            (xguo/esc (car pair)) (xguo/esc (car pair)) (length (cdr pair)))))
+                            (site-esc (car pair)) (site-esc (car pair)) (length (cdr pair)))))
           (insert "</div>\n#+end_export\n\n"))
         (dolist (pair all-tags)
           (let ((tag (car pair)) (tposts (cdr pair)))
             (if (null tposts)
-                (xguo/insert-outline-anchors (concat "tag-" tag))
+                (site-insert-outline-anchors (concat "tag-" tag))
               (insert (format "* :%s: (%d)\n  :PROPERTIES:\n  :CUSTOM_ID: tag-%s\n  :END:\n\n"
                               tag (length tposts) tag)))
             (dolist (p tposts)
@@ -329,11 +329,11 @@
                     (format "* Posts (%d)\n  :PROPERTIES:\n  :CUSTOM_ID: tag-%s\n  :END:\n\n"
                             (length tposts) tag))
             (dolist (p tposts)
-              (xguo/insert-post-entry p "../" "."))))))
+              (site-insert-post-entry p "../" "."))))))
 
-    (with-temp-file (expand-file-name "recent-posts.inc.org" xguo/org-dir)
+    (with-temp-file (expand-file-name "recent-posts.inc.org" site-org-dir)
       (if (null posts)
-          (xguo/insert-outline-anchors "blog")
+          (site-insert-outline-anchors "blog")
         (insert "* Recent Writing\n:PROPERTIES:\n:CUSTOM_ID: blog\n:END:\n\n"))
       (dolist (p (seq-take posts 3))
         (insert (format "- @@html:<time class=\"archive-date\" datetime=\"%s\">%s</time>@@ [[file:blog/%s.org][%s]]\n"
@@ -341,7 +341,7 @@
                         (plist-get p :slug) (plist-get p :title))))
       (when posts (insert "\n[[file:blog/index.org][All posts →]]\n")))))
 
-(defun xguo/build-nav-html (root active)
+(defun site-build-nav-html (root active)
   (let ((items `(("research" "Research" ,(concat root "/research.html")   "Quantum LDPC decoding and constrained optimization")
                  ("software" "Software" ,(concat root "/software.html")   "Open-source software and research tools")
                  ("blog"     "Blog"     ,(concat root "/blog/index.html") "Essays and notes")
@@ -355,13 +355,13 @@
      (mapconcat (lambda (it)
                   (cl-destructuring-bind (k label href title) it
                     (format "  <a href=\"%s\" title=\"%s\"%s>%s</a>"
-                            href (xguo/esc title)
+                            href (site-esc title)
                             (if (string= k active) " aria-current=\"page\" class=\"active\"" "")
                             label)))
                 items "\n")
      "\n  </div>\n</nav>\n")))
 
-(defun xguo/build-postamble-html (root)
+(defun site-build-postamble-html (root)
   (concat
    "<div class=\"footer-row\">\n"
    "<p class=\"author\">© 2026 Xiyuan Guo</p>\n"
@@ -372,18 +372,18 @@
    (format "<a href=\"%s/rss.xml\">RSS</a></nav>\n" root)
    "</div>"))
 
-(defun xguo/is-blog-post-p (rel-org-path)
+(defun site-is-blog-post-p (rel-org-path)
   (and (string-prefix-p "blog/" rel-org-path)
        (not (string-prefix-p "blog/tags/" rel-org-path))
-       (not (member (file-name-nondirectory rel-org-path) xguo/generated-blog-basenames))))
+       (not (member (file-name-nondirectory rel-org-path) site-generated-blog-basenames))))
 
-(defun xguo/asset-version (path)
+(defun site-asset-version (path)
   "Return a content fingerprint for an asset at PATH relative to the site."
   (with-temp-buffer
-    (insert-file-contents-literally (expand-file-name path xguo/root))
+    (insert-file-contents-literally (expand-file-name path site-root))
     (substring (secure-hash 'sha256 (current-buffer)) 0 12)))
 
-(defun xguo/version-image-urls (root)
+(defun site-version-image-urls (root)
   "Version root image links and sources in the current HTML buffer."
   (goto-char (point-min))
   (while (re-search-forward "\\b\\(href\\|src\\)=\"\\([^\"]+\\)\"" nil t)
@@ -396,73 +396,73 @@
         (let* ((relative (string-remove-prefix (concat root "/") url))
                (source (concat "static/" relative)))
           (when (and (not (string-match-p "/" relative))
-                     (file-regular-p (expand-file-name source xguo/root)))
+                     (file-regular-p (expand-file-name source site-root)))
             (goto-char begin)
             (delete-region begin end)
             (insert (format "%s=\"%s?v=%s\""
-                            attribute url (xguo/asset-version source)))))))))
+                            attribute url (site-asset-version source)))))))))
 
-(defun xguo/build-html-head (meta rel-org-path)
-  (let* ((root (xguo/relative-root rel-org-path))
+(defun site-build-html-head (meta rel-org-path)
+  (let* ((root (site-relative-root rel-org-path))
          (home (string= rel-org-path "index.org"))
          (full-title (if home
                          "Xiyuan (Tommy) Guo · Quantum Error Correction"
-                       (format "%s | %s" (plist-get meta :title) xguo/site-title)))
-         (desc (or (plist-get meta :description) xguo/default-description))
-         (canonical (xguo/canonical-url rel-org-path))
-         (og-type (if (xguo/is-blog-post-p rel-org-path) "article" "website")))
+                       (format "%s | %s" (plist-get meta :title) site-title)))
+         (desc (or (plist-get meta :description) site-default-description))
+         (canonical (site-canonical-url rel-org-path))
+         (og-type (if (site-is-blog-post-p rel-org-path) "article" "website")))
     (mapconcat
      #'identity
      (delq nil
            (list
             (when (plist-get meta :unlisted) "<meta name=\"robots\" content=\"noindex\" />")
             "<meta name=\"theme-color\" content=\"#77aa99\" />"
-            (format "<link rel=\"canonical\" href=\"%s\" />" (xguo/esc canonical))
-            (format "<meta property=\"og:title\" content=\"%s\" />" (xguo/esc full-title))
+            (format "<link rel=\"canonical\" href=\"%s\" />" (site-esc canonical))
+            (format "<meta property=\"og:title\" content=\"%s\" />" (site-esc full-title))
             (format "<meta property=\"og:type\" content=\"%s\" />" og-type)
-            (format "<meta property=\"og:url\" content=\"%s\" />" (xguo/esc canonical))
+            (format "<meta property=\"og:url\" content=\"%s\" />" (site-esc canonical))
             "<meta property=\"og:locale\" content=\"en_US\" />"
-            (format "<meta property=\"og:description\" content=\"%s\" />" (xguo/esc desc))
-            (format "<meta property=\"og:image\" content=\"%s/social-preview.png\" />" xguo/site-url)
+            (format "<meta property=\"og:description\" content=\"%s\" />" (site-esc desc))
+            (format "<meta property=\"og:image\" content=\"%s/social-preview.png\" />" site-url)
             "<meta property=\"og:image:width\" content=\"1200\" />"
             "<meta property=\"og:image:height\" content=\"630\" />"
             "<meta property=\"og:image:alt\" content=\"Xiyuan (Tommy) Guo · Quantum error correction and constrained optimization · University of Virginia\" />"
             "<meta name=\"twitter:card\" content=\"summary_large_image\" />"
-            (format "<meta name=\"twitter:title\" content=\"%s\" />" (xguo/esc full-title))
-            (format "<meta name=\"twitter:description\" content=\"%s\" />" (xguo/esc desc))
-            (format "<meta name=\"twitter:image\" content=\"%s/social-preview.png\" />" xguo/site-url)
+            (format "<meta name=\"twitter:title\" content=\"%s\" />" (site-esc full-title))
+            (format "<meta name=\"twitter:description\" content=\"%s\" />" (site-esc desc))
+            (format "<meta name=\"twitter:image\" content=\"%s/social-preview.png\" />" site-url)
             (format "<link rel=\"icon\" type=\"image/svg+xml\" href=\"%s/favicon.svg\" />" root)
             (format "<link rel=\"alternate\" type=\"application/rss+xml\" title=\"Xiyuan (Tommy) Guo — RSS\" href=\"%s/rss.xml\" />" root)
             (format "<link rel=\"stylesheet\" href=\"%s/resources/style/org.css?v=%s\" type=\"text/css\" />"
-                    root (xguo/asset-version "resources/style/org.css"))
+                    root (site-asset-version "resources/style/org.css"))
             (when home
               (format "<link rel=\"stylesheet\" href=\"%s/resources/style/index.css?v=%s\" type=\"text/css\" />"
-                      root (xguo/asset-version "resources/style/index.css")))))
+                      root (site-asset-version "resources/style/index.css")))))
      "\n")))
 
-(defun xguo/build-post-byline-html (meta)
+(defun site-build-post-byline-html (meta)
   (let* ((tags (plist-get meta :tags))
-         (tags-html (if tags (concat " · " (xguo/format-tag-links-html tags "tags")) "")))
+         (tags-html (if tags (concat " · " (site-format-tag-links-html tags "tags")) "")))
     (format "<div class=\"post-meta-bar\"><a class=\"back-link\" href=\"index.html\">← Blog</a> · <time datetime=\"%s\">%s</time>%s</div>"
-            (plist-get meta :date-iso) (xguo/esc (plist-get meta :date-human)) tags-html)))
+            (plist-get meta :date-iso) (site-esc (plist-get meta :date-human)) tags-html)))
 
-(defun xguo/focusable-code-block (html _backend _info)
+(defun site-focusable-code-block (html _backend _info)
   (replace-regexp-in-string "<pre\\b" "<pre tabindex=\"0\"" html t t))
 
-(defun xguo/org-html-publish-to-html (plist filename pub-dir)
-  (let* ((rel (xguo/relative-to-org filename))
-         (root (xguo/relative-root rel))
-         (meta (xguo/read-org-metadata filename))
+(defun site-org-html-publish-to-html (plist filename pub-dir)
+  (let* ((rel (site-relative-to-org filename))
+         (root (site-relative-root rel))
+         (meta (site-read-org-metadata filename))
          (merged (org-combine-plists
                   plist
-                  (list :html-head (xguo/build-html-head meta rel)
+                  (list :html-head (site-build-html-head meta rel)
                         :with-title (not (string= rel "index.org"))
-                        :html-preamble (xguo/build-nav-html root (xguo/active-section rel))
-                        :html-postamble (xguo/build-postamble-html root))))
+                        :html-preamble (site-build-nav-html root (site-active-section rel))
+                        :html-postamble (site-build-postamble-html root))))
          (org-export-filter-src-block-functions
-          (cons #'xguo/focusable-code-block org-export-filter-src-block-functions))
+          (cons #'site-focusable-code-block org-export-filter-src-block-functions))
          (org-export-filter-example-block-functions
-          (cons #'xguo/focusable-code-block org-export-filter-example-block-functions))
+          (cons #'site-focusable-code-block org-export-filter-example-block-functions))
          (out (org-html-publish-to-html merged filename pub-dir)))
     (when (and out (file-exists-p out))
       (with-temp-buffer
@@ -471,17 +471,17 @@
         (when (and (re-search-forward "<body\\([^>]*\\)>" nil t)
                    (not (string-match-p "id=" (match-string 1))))
           (replace-match (format "<body id=\"top\"%s%s>"
-                                 (if (xguo/is-blog-post-p rel) " class=\"blog-post\"" "")
+                                 (if (site-is-blog-post-p rel) " class=\"blog-post\"" "")
                                  (match-string 1)) t t))
-        (when (xguo/is-blog-post-p rel)
+        (when (site-is-blog-post-p rel)
           (goto-char (point-min))
           (when (re-search-forward "</header>" nil t)
-            (replace-match (concat "</header>\n" (xguo/build-post-byline-html meta)) t t)))
-        (xguo/version-image-urls root)
+            (replace-match (concat "</header>\n" (site-build-post-byline-html meta)) t t)))
+        (site-version-image-urls root)
         (write-region (point-min) (point-max) out nil 'silent)))
     out))
 
-(defun xguo/render-post-rss-html (file)
+(defun site-render-post-rss-html (file)
   (with-temp-buffer
     (setq default-directory (file-name-directory (expand-file-name file)))
     (insert-file-contents file)
@@ -490,7 +490,7 @@
           (org-html-with-latex 'verbatim))
       (org-export-as 'html nil nil t nil))))
 
-(defun xguo/generate-rss (posts)
+(defun site-generate-rss (posts)
   (let* ((last-date (if posts
                         (plist-get (car posts) :date-rfc822)
                       (format-time-string "%a, %d %b %Y %H:%M:%S %z")))
@@ -499,60 +499,60 @@
            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
            "<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:content=\"http://purl.org/rss/1.0/modules/content/\">\n"
            "  <channel>\n"
-           (format "    <title>%s — Blog</title>\n" (xguo/esc xguo/site-title))
-           (format "    <link>%s/blog/</link>\n" xguo/site-url)
-           (format "    <atom:link href=\"%s/rss.xml\" rel=\"self\" type=\"application/rss+xml\" />\n" xguo/site-url)
+           (format "    <title>%s — Blog</title>\n" (site-esc site-title))
+           (format "    <link>%s/blog/</link>\n" site-url)
+           (format "    <atom:link href=\"%s/rss.xml\" rel=\"self\" type=\"application/rss+xml\" />\n" site-url)
            "    <description>Notes and essays on quantum error correction, quantum LDPC decoding, constrained optimization, and scientific software.</description>\n"
            "    <language>en-us</language>\n"
-           (format "    <managingEditor>%s (%s)</managingEditor>\n" xguo/site-email (xguo/esc xguo/site-title))
+           (format "    <managingEditor>%s (%s)</managingEditor>\n" site-email (site-esc site-title))
            (format "    <lastBuildDate>%s</lastBuildDate>\n" last-date)
            "    <generator>Emacs Org-mode (ox-publish)</generator>\n"
            (mapconcat
             (lambda (post)
-              (let* ((url (format "%s/blog/%s.html" xguo/site-url (plist-get post :slug)))
+              (let* ((url (format "%s/blog/%s.html" site-url (plist-get post :slug)))
                      (body (replace-regexp-in-string
                             "]]>" "]]]]><![CDATA[>"
-                            (xguo/render-post-rss-html (plist-get post :file)))))
+                            (site-render-post-rss-html (plist-get post :file)))))
                 (concat
                  "    <item>\n"
-                 (format "      <title>%s</title>\n" (xguo/esc (plist-get post :title)))
-                 (format "      <link>%s</link>\n" (xguo/esc url))
-                 (format "      <guid isPermaLink=\"true\">%s</guid>\n" (xguo/esc url))
+                 (format "      <title>%s</title>\n" (site-esc (plist-get post :title)))
+                 (format "      <link>%s</link>\n" (site-esc url))
+                 (format "      <guid isPermaLink=\"true\">%s</guid>\n" (site-esc url))
                  (format "      <pubDate>%s</pubDate>\n" (plist-get post :date-rfc822))
-                 (format "      <author>%s (%s)</author>\n" xguo/site-email (xguo/esc xguo/site-title))
-                 (mapconcat (lambda (tag) (format "      <category>%s</category>\n" (xguo/esc tag)))
+                 (format "      <author>%s (%s)</author>\n" site-email (site-esc site-title))
+                 (mapconcat (lambda (tag) (format "      <category>%s</category>\n" (site-esc tag)))
                             (plist-get post :tags) "")
-                 (format "      <description>%s</description>\n" (xguo/esc (plist-get post :description)))
+                 (format "      <description>%s</description>\n" (site-esc (plist-get post :description)))
                  (format "      <content:encoded><![CDATA[%s]]></content:encoded>\n" body)
                  "    </item>\n")))
             posts "")
            "  </channel>\n</rss>\n")))
-    (make-directory (expand-file-name "blog/" xguo/public-dir) t)
-    (with-temp-file (expand-file-name "rss.xml" xguo/public-dir) (insert rss))
-    (with-temp-file (expand-file-name "blog/rss.xml" xguo/public-dir) (insert rss))))
+    (make-directory (expand-file-name "blog/" site-public-dir) t)
+    (with-temp-file (expand-file-name "rss.xml" site-public-dir) (insert rss))
+    (with-temp-file (expand-file-name "blog/rss.xml" site-public-dir) (insert rss))))
 
-(defun xguo/generate-sitemap (unlisted)
-  (let* ((files (sort (directory-files-recursively xguo/public-dir "\\.html$") #'string<))
+(defun site-generate-sitemap (unlisted)
+  (let* ((files (sort (directory-files-recursively site-public-dir "\\.html$") #'string<))
          (skip (cons "404.html"
                      (mapcar (lambda (p) (concat "blog/" (plist-get p :slug) ".html")) unlisted)))
          (urls nil))
     (dolist (f files)
-      (let ((rel (replace-regexp-in-string "\\\\" "/" (file-relative-name f xguo/public-dir))))
+      (let ((rel (replace-regexp-in-string "\\\\" "/" (file-relative-name f site-public-dir))))
         (unless (member rel skip)
           (push (cons (cond
-                       ((string= rel "index.html") (concat xguo/site-url "/"))
+                       ((string= rel "index.html") (concat site-url "/"))
                        ((string-suffix-p "/index.html" rel)
-                        (concat xguo/site-url "/" (string-remove-suffix "index.html" rel)))
-                       (t (concat xguo/site-url "/" rel)))
+                        (concat site-url "/" (string-remove-suffix "index.html" rel)))
+                       (t (concat site-url "/" rel)))
                       (format-time-string "%Y-%m-%d"
                                           (file-attribute-modification-time (file-attributes f))))
                 urls))))
-    (with-temp-file (expand-file-name "sitemap.xml" xguo/public-dir)
+    (with-temp-file (expand-file-name "sitemap.xml" site-public-dir)
       (insert "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
               "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n")
       (dolist (u (nreverse urls))
         (insert (format "  <url><loc>%s</loc><lastmod>%s</lastmod></url>\n"
-                        (xguo/esc (car u)) (cdr u))))
+                        (site-esc (car u)) (cdr u))))
       (insert "</urlset>\n"))))
 
 (setq org-html-doctype "html5"
@@ -574,12 +574,12 @@
 
 (setq org-publish-project-alist
       `(("site-org"
-         :base-directory ,xguo/org-dir
+         :base-directory ,site-org-dir
          :base-extension "org"
-         :publishing-directory ,xguo/public-dir
+         :publishing-directory ,site-public-dir
          :recursive t
          :exclude "\\(?:^setup\\.org$\\|\\.inc\\.org$\\)"
-         :publishing-function xguo/org-html-publish-to-html
+         :publishing-function site-org-html-publish-to-html
          :headline-levels 4
          :section-numbers nil
          :with-toc nil
@@ -590,29 +590,29 @@
          :with-sub-superscript nil
          :with-smart-quotes t)
         ("site-resources"
-         :base-directory ,(expand-file-name "resources/" xguo/root)
+         :base-directory ,(expand-file-name "resources/" site-root)
          :base-extension "css\\|woff2\\|svg\\|png\\|jpg\\|jpeg\\|webp\\|gif\\|ico\\|js\\|txt\\|webmanifest"
-         :publishing-directory ,(expand-file-name "resources/" xguo/public-dir)
+         :publishing-directory ,(expand-file-name "resources/" site-public-dir)
          :recursive t
          :publishing-function org-publish-attachment)
         ("site-static"
-         :base-directory ,(expand-file-name "static/" xguo/root)
+         :base-directory ,(expand-file-name "static/" site-root)
          :base-extension "pdf\\|png\\|jpg\\|jpeg\\|JPG\\|webp\\|gif\\|svg\\|ico\\|txt\\|xml"
-         :publishing-directory ,xguo/public-dir
+         :publishing-directory ,site-public-dir
          :recursive nil
          :publishing-function org-publish-attachment)
         ("site" :components ("site-org" "site-resources" "site-static"))))
 
-(defun xguo/publish-all ()
-  (let* ((entries (xguo/collect-blog-posts))
+(defun site-publish-all ()
+  (let* ((entries (site-collect-blog-posts))
          (unlisted (seq-filter (lambda (p) (plist-get p :unlisted)) entries))
          (posts (seq-difference entries unlisted)))
-    (xguo/generate-blog-files posts unlisted)
+    (site-generate-blog-files posts unlisted)
     (org-publish "site" t)
-    (xguo/generate-rss posts)
-    (xguo/generate-sitemap unlisted)))
+    (site-generate-rss posts)
+    (site-generate-sitemap unlisted)))
 
-(defun xguo/collect-ids (html-file)
+(defun site-collect-ids (html-file)
   (let ((ids (make-hash-table :test #'equal)))
     (with-temp-buffer
       (insert-file-contents html-file)
@@ -620,10 +620,10 @@
         (puthash (match-string 1) t ids)))
     ids))
 
-(defun xguo/check-site ()
+(defun site-check ()
   (let ((errs nil)
         (id-cache (make-hash-table :test #'equal))
-        (html-files (directory-files-recursively xguo/public-dir "\\.html$")))
+        (html-files (directory-files-recursively site-public-dir "\\.html$")))
     (cl-flet ((fail (fmt &rest args) (push (apply #'format fmt args) errs)))
       (dolist (rel '(".nojekyll" "index.html" "research.html" "software.html"
                      "about.html" "cv.html" "404.html" "blog/index.html"
@@ -639,21 +639,21 @@
                      "resources/fonts/droid-serif-italic.woff2"
                      "resources/fonts/droid-sans.woff2"
                      "resources/fonts/droid-sans-mono.woff2"))
-        (unless (file-exists-p (expand-file-name rel xguo/public-dir))
+        (unless (file-exists-p (expand-file-name rel site-public-dir))
           (fail "missing file: %s" rel)))
 
-      (let ((idx (expand-file-name "index.html" xguo/public-dir)))
+      (let ((idx (expand-file-name "index.html" site-public-dir)))
         (when (file-exists-p idx)
-          (let ((ids (xguo/collect-ids idx)))
+          (let ((ids (site-collect-ids idx)))
             (dolist (id '("top" "content" "about" "research" "projects" "blog"
                           "about-heading" "research-heading" "software-heading"))
               (unless (gethash id ids)
                 (fail "missing anchor #%s in index.html" id))))))
 
       (dolist (f html-files)
-        (puthash f (xguo/collect-ids f) id-cache))
+        (puthash f (site-collect-ids f) id-cache))
       (dolist (f html-files)
-        (let ((rel-src (file-relative-name f xguo/public-dir))
+        (let ((rel-src (file-relative-name f site-public-dir))
               (base (file-name-directory f)))
           (with-temp-buffer
             (insert-file-contents f)
@@ -666,7 +666,7 @@
                          (frag (cadr parts))
                          (target (cond ((string-empty-p p) f)
                                        ((string-prefix-p "/" p)
-                                        (expand-file-name (substring p 1) xguo/public-dir))
+                                        (expand-file-name (substring p 1) site-public-dir))
                                        (t (expand-file-name p base)))))
                     (when (file-directory-p target)
                       (setq target (expand-file-name "index.html" target)))
@@ -674,12 +674,12 @@
                         (fail "broken link in %s: %s" rel-src url)
                       (when (and frag (not (string-empty-p frag)) (string-suffix-p ".html" target))
                         (let ((ids (or (gethash target id-cache)
-                                       (puthash target (xguo/collect-ids target) id-cache))))
+                                       (puthash target (site-collect-ids target) id-cache))))
                           (unless (gethash frag ids)
                             (fail "broken anchor in %s: %s" rel-src url))))))))))))
 
       (dolist (rel '("rss.xml" "blog/rss.xml" "sitemap.xml"))
-        (let ((full (expand-file-name rel xguo/public-dir)))
+        (let ((full (expand-file-name rel site-public-dir)))
           (when (file-exists-p full)
             (condition-case err
                 (unless (xml-parse-file full) (fail "empty xml: %s" rel))
@@ -687,13 +687,13 @@
 
       (dolist (rel '("blog/parity-polytope-admm-qldpc.html"
                      "blog/stokes-cone-projection-admm.html"))
-        (let ((full (expand-file-name rel xguo/public-dir)))
+        (let ((full (expand-file-name rel site-public-dir)))
           (when (file-exists-p full)
             (with-temp-buffer
               (insert-file-contents full)
               (unless (search-forward "mathjax@3" nil t)
                 (fail "missing MathJax in %s" rel))))))
-      (let ((f404 (expand-file-name "404.html" xguo/public-dir)))
+      (let ((f404 (expand-file-name "404.html" site-public-dir)))
         (when (file-exists-p f404)
           (with-temp-buffer
             (insert-file-contents f404)
@@ -702,7 +702,7 @@
       (dolist (rel '("software.html" "blog/parity-polytope-admm-qldpc.html"
                      "blog/stokes-cone-projection-admm.html"
                      "blog/org-mode-publishing-colophon.html"))
-        (let ((full (expand-file-name rel xguo/public-dir)))
+        (let ((full (expand-file-name rel site-public-dir)))
           (when (file-exists-p full)
             (with-temp-buffer
               (insert-file-contents full)
