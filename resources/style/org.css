@@ -627,7 +627,7 @@ img {
   grid-template-areas: "verse photo";
   grid-template-columns: max-content 11rem;
   align-items: center;
-  gap: 1.25rem;
+  gap: 3rem;
   width: fit-content;
   max-width: 100%;
   margin-inline: auto;
