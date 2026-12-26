@@ -145,11 +145,21 @@ worthwhile problem on command.
 
 To live in the future is to work at the edge of a discipline, or become the
 wave itself, seeing what is missing while it still lies unbuilt ahead of
-you.[fn:faust] Closing that gap for others takes genuine interest deepening
-into obsession, and any business that comes of it is an artifact of that work.
-When you publish the blueprint as a paper or source code instead of cashing it
-in yourself, you put that button in a locked box and toss it to the crowd
-below, where only the few with the key can open it.
+you.[fn:faust] You begin by trying to close that gap yourself, as genuine
+interest deepens into obsession, until the problem outstrips one person's time
+and means and demands the capital and people of a startup. Running one can
+consume your whole life, so it is tempting to seal the blueprint and that
+button in a locked box instead, as a paper or source code, and toss it to the
+crowd below.
+
+If someone down there cracks it open and builds it effortlessly, you escape
+pressing it yourself; as Alan Perlis remarked of easy success, "You've solved
+the wrong problem. Work hard to improve." More often, when real taste went
+into the blueprint, the crowd catches the box, glances at the lock, and passes
+it from hand to hand until it comes right back to yours: you were the only one
+holding the key. Then all that remains is Perlis's answer to failure, to "work
+hard to improve," iterating and reflecting with the few users who love what
+you made.
 
 Finding someone to build with follows the same rule. Thiel compares choosing a
 co-founder to marriage in /Zero to One/. At twenty-one, almost twenty-two, I
