@@ -426,7 +426,7 @@
             (when (plist-get meta :unlisted) "<meta name=\"robots\" content=\"noindex\" />")
             "<meta name=\"color-scheme\" content=\"light dark\" />"
             "<meta name=\"theme-color\" content=\"#77aa99\" media=\"(prefers-color-scheme: light)\" />"
-            "<meta name=\"theme-color\" content=\"#141918\" media=\"(prefers-color-scheme: dark)\" />"
+            "<meta name=\"theme-color\" content=\"#161616\" media=\"(prefers-color-scheme: dark)\" />"
             (format "<link rel=\"canonical\" href=\"%s\" />" (site-esc canonical))
             (format "<meta property=\"og:title\" content=\"%s\" />" (site-esc full-title))
             (format "<meta property=\"og:type\" content=\"%s\" />" og-type)
