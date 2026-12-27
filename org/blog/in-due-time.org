@@ -215,5 +215,5 @@ are niche, but unless I am an alien or a lizard, I doubt I am alone.
 now it is fun in itself. Linus introduced Linux as "just a hobby" in his
 [[https://www.landley.net/history/mirror/linux/linus_post.html][1991 announcement]], a beginning I can understand.
 
-[fn:fights] Recent bouts in [[https://www.onefc.com/athletes/tawanchai/][ONE]] and the [[https://www.ufc.com/news/ufc-324-results-gaethje-vs-pimblett-main-card-highlights-winners-interviews][UFC]] are a sobering reminder of how
+[fn:fights] Recent bouts in [[https://www.onefc.com/athletes/tawanchai/][ONE]] and the [[https://www.ufc.com/news/ufc-freedom-250-results-highlights-interviews][UFC]] are a sobering reminder of how
 unforgiving fighting is at the top, even for someone who just wants to train.
