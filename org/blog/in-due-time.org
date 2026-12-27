@@ -104,8 +104,7 @@ will keep at it simply because we enjoy it.[fn:yak-shaving]
 Reading the Emacs Lisp that builds this site has been a real pleasure, whereas
 tweaking a status-bar color or shell prompt has started to feel like fast
 food. I'd rather open a random algebraic geometry text, like trying an
-unfamiliar dish. Perhaps that shift in appetite helps keep me out of
-productive procrastination: forever preparing to work.
+unfamiliar dish.
 
 Learning Lisp and reading theory are also my version of my little brother's
 mobile games. In conversation last week, a friend put it simply: "At this
