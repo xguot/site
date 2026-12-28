@@ -2,7 +2,7 @@
 #+date: <2026-12-24 Thu>
 #+filetags: :life:
 #+setupfile: ../setup.org
-#+description: A startup search, the niche tools I depend on, and the time it takes to see what is worth building.
+#+description: After two days of asking AI what to build, I kept coming back to my grandfather's advice to learn a craft.
 
 I spent two days brainstorming startup ideas:
 
