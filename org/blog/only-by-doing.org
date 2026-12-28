@@ -1,0 +1,86 @@
+#+title: Only By Doing
+#+date: <2026-12-27 Sun>
+#+filetags: :life:
+#+setupfile: ../setup.org
+#+description: Peeling garlic for Christmas dinner brought back a trick I remembered watching my grandfather do.
+
+I put on a couple of pounds over the holidays. Future Tommy can figure out
+what to do about that. I wasn't about to turn down the food I grew up with on
+Christmas.
+
+* Minced garlic shrimp
+  :PROPERTIES:
+  :CUSTOM_ID: minced-garlic-shrimp
+  :END:
+
+Shrimp gets the last word in the name of the dish. You'd never guess it from
+the half hour you spend peeling four heads of garlic. In my family, you peel
+each clove by hand and pound it in a mortar. My elders say the flavor escapes
+when you cut garlic with a knife. I can imagine what they'd say about the jar
+of sliced garlic at the store.
+
+* Doing
+  :PROPERTIES:
+  :CUSTOM_ID: doing
+  :END:
+
+If I have a knife or a pair of scissors handy, I trim both ends of a clove,
+give it a pinch, and the skin comes away. This Christmas I had my fingers.
+I also had my teeth, and for a moment that seemed like a reasonable option.
+Who would know once the garlic went into the mortar? Then someone came to
+help. Suddenly it was a competition, and teeth were cheating. Also
+disgusting.
+
+Counting what we needed for the other dishes, we had nine heads to peel.
+I dug a thumbnail into the side of a clove and took a chunk of garlic with
+the skin. That would never have passed in my grandparents' village, where
+someone had spent months growing the thing. I tried digging at the root end
+instead. A couple of heads in, my fingers were sore, and garlic juice had
+found its way under my nails.
+
+I remembered my grandfather kneeling on one knee beside the wall, his little
+mortar and pestle next to him. I must have been four or five. My grandmother
+had shown me where to pinch the side of a stubborn clove. Then she looked
+over at him. He had his own way of peeling garlic, she said, and I wouldn't
+be able to learn it from watching him.
+
+He used much the same motion to shell an egg. What I remembered was his thumb
+rolling over the clove, the way people rub a piece of jade between their
+fingers, only harder. I turned the clove in my hand until the flat root end
+faced up and the pointed tip faced down. I pressed the pad of my thumb against
+either side of the root to loosen the skin. Then, down at the tip, I gave the
+skin a little twist, as if I were turning a tiny knob. The clove slipped out
+whole.
+
+Some cloves took a second twist at the root. On others, a bit of stem still
+held the skin in place, and bending it back took the peel with it. After a
+while I learned to start that bend as I broke each clove off the head.
+Sometimes half the skin stayed behind. All that clove needed was one twist.
+
+* Only by doing
+  :PROPERTIES:
+  :CUSTOM_ID: only-by-doing
+  :END:
+
+By the sixth head I had enough lemmas and propositions for a little theory
+of garlic peeling. It had one axiom: keep your nails out of it. I could have
+read that in three minutes or watched somebody peel a clove in thirty
+seconds. What took six heads was learning how hard to press. My grandfather's
+hand had been there in my memory all along.
+
+Of all the things I read in Kernighan and Ritchie's /The C Programming
+Language/ in high school, what stuck was their advice to learn a language by
+writing programs in it. The peculiar thing is how precisely you get what you
+practice. I can read papers in English for years and still need practice
+speaking it. I can work through a proof at the chalkboard and know exactly
+where each step comes from, then try explaining it to a friend and discover
+where I lose them. That's the part I need to rehearse before the seminar.
+
+Trying to win my first customer would teach me more about building a startup
+than another week of brainstorming ideas. And if what I want to learn is how
+to write my name in mirror image with my left hand, sooner or later I have
+to put the pen in that hand.
+
+At four or five I could see my grandfather's thumb turn. This Christmas,
+with six heads' worth of skins in front of me, I finally knew what he was
+doing with it.
