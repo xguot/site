@@ -337,9 +337,9 @@
 
   function pitcherDots() {
     const ink = [];
-    // A low bank with a few more pebbles within reach.
-    stroke(ink, 64, u => [-0.89 + 1.73 * u, 0.353 + 0.013 * Math.sin(7 * u)], 1.2, 1, 0.66);
-    for (const [x, y, r] of [[-0.54, 0.324, 0.079], [-0.66, 0.342, 0.05], [-0.45, 0.344, 0.04]]) {
+    // A low bank extending left to a pile of pebbles the raven picks from.
+    stroke(ink, 74, u => [-1.42 + 2.26 * u, 0.353 + 0.013 * Math.sin(9 * u)], 1.2, 1, 0.66);
+    for (const [x, y, r] of [[-1.25, 0.324, 0.079], [-1.37, 0.342, 0.05], [-1.14, 0.344, 0.04]]) {
       ring(ink, 12, x, y, r, r * 0.56, 6, 1.16);
     }
     ring(ink, 40, 0.28, 0.37, 0.33, 0.038, 1.4, 0.95, 0.47);
@@ -660,43 +660,50 @@
         }
 
         case "pitcher": {
-          // Aesop's raven steps back before bowing to pick up a fresh pebble,
-          // lifts clear of the rim, drops it in, and resets unseen on the bank.
-          const phase = fract((t - 0.5) / 8.4);
-          const step = smoothstep(0.02, 0.14, phase) * (1 - smoothstep(0.27, 0.40, phase));
-          const stoop = smoothstep(0.05, 0.16, phase) * (1 - smoothstep(0.24, 0.36, phase));
-          const hopBack = Math.sin(Math.PI * smoothstep(0.02, 0.14, phase));
-          const hopFwd = Math.sin(Math.PI * smoothstep(0.27, 0.40, phase));
-          const hopY = -0.042 * (hopBack + hopFwd);
-          const dip = smoothstep(0.43, 0.50, phase) * (1 - smoothstep(0.53, 0.68, phase));
+          // Aesop's raven turns back to the pebble pile, picks a fresh stone
+          // out of it, turns back to the pitcher, drops it in, and lets it fade.
+          const phase = fract((t - 0.5) / 9.2);
+          const turn = smoothstep(0.08, 0.18, phase) * (1 - smoothstep(0.45, 0.56, phase));
+          const peck = smoothstep(0.21, 0.30, phase) * (1 - smoothstep(0.36, 0.45, phase));
+          const hopOut = Math.sin(Math.PI * smoothstep(0.08, 0.18, phase));
+          const hopBack = Math.sin(Math.PI * smoothstep(0.45, 0.56, phase));
+          const hopY = -0.040 * (hopOut + hopBack);
+          const dip = smoothstep(0.58, 0.65, phase) * (1 - smoothstep(0.68, 0.82, phase));
           const scale = 0.59;
-          const bx = -0.39 - 0.56 * step;
+          const bx = -0.39;
           const by = -0.033 + hopY;
-          const headTilt = 0.13 * dip - 0.10 + 0.40 * stoop;
-          const bow = 0.96 * stoop;
-          const beakTip = (st, b, d) => {
-            const ht = 0.13 * d - 0.10 + 0.40 * b;
+          const yaw = Math.PI * turn;
+          const face = Math.cos(yaw);
+          const sinY = Math.sin(yaw);
+          const bow = 0.38 * turn + 0.58 * peck;
+          const headTilt = -0.10 + 0.38 * peck + 0.13 * dip;
+          const poseBeak = (tn, pk, dp) => {
+            const ht = -0.10 + 0.38 * pk + 0.13 * dp;
+            const bt = 0.38 * tn + 0.58 * pk;
             const nx = 0.917 - 0.44;
             const ny = -0.556 + 0.28;
-            let x = 0.44 + nx * Math.cos(ht) - ny * Math.sin(ht);
-            let y = -0.28 + nx * Math.sin(ht) + ny * Math.cos(ht);
-            const bt = 0.96 * b;
-            const fx = x - 0.305;
-            const fy = y - 0.611;
+            let lx = 0.44 + nx * Math.cos(ht) - ny * Math.sin(ht);
+            let ly = -0.28 + nx * Math.sin(ht) + ny * Math.cos(ht);
+            const fx = lx - 0.305;
+            const fy = ly - 0.611;
+            const rx = 0.305 + fx * Math.cos(bt) - fy * Math.sin(bt);
+            const ry = 0.611 + fx * Math.sin(bt) + fy * Math.cos(bt);
             const ang = bt + ht - 0.18;
-            x = -0.39 - 0.56 * st + scale * (0.305 + fx * Math.cos(bt) - fy * Math.sin(bt));
-            y = -0.033 + scale * (0.611 + fx * Math.sin(bt) + fy * Math.cos(bt));
-            return [x + 0.036 * Math.cos(ang), y + 0.036 * Math.sin(ang) + 0.006];
+            const tipX = rx + (0.036 / scale) * Math.cos(ang);
+            const tipY = ry + (0.036 / scale) * Math.sin(ang) + (0.006 / scale);
+            const yw = Math.PI * tn;
+            return [bx + Math.cos(yw) * scale * tipX, -0.033 + scale * tipY, scale * tipX * 0.28 * Math.sin(yw)];
           };
           if (i < mLen) {
-            bird(miniModel[i], scale, bx, by, 1, t, headTilt, out);
-            if (stoop > 0.001) {
-              // Rigid seesaw tip around the ankles keeps the silhouette crisp.
-              const lx = (out.x - bx) / scale - 0.305;
-              const ly = (out.y - by) / scale - 0.611;
-              out.x = bx + scale * (0.305 + lx * Math.cos(bow) - ly * Math.sin(bow));
-              out.y = by + scale * (0.611 + lx * Math.sin(bow) + ly * Math.cos(bow));
-            }
+            bird(miniModel[i], scale, 0, 0, 1, t, headTilt, out);
+            const fx = out.x / scale - 0.305;
+            const fy = out.y / scale - 0.611;
+            const rx = 0.305 + fx * Math.cos(bow) - fy * Math.sin(bow);
+            const ry = 0.611 + fx * Math.sin(bow) + fy * Math.cos(bow);
+            const dZ = out.z;
+            out.x = bx + face * scale * rx + sinY * dZ * 0.4;
+            out.y = by + scale * ry;
+            out.z = scale * rx * 0.28 * sinY + face * dZ;
             out.wink = 1;
             return;
           }
@@ -709,30 +716,30 @@
           if (stone < 7) {
             const angle = stone * Math.PI / 3;
             const radius = stone === 6 ? 0 : 0.025;
-            let cx, cy;
-            let alpha = 0.95;
-            if (phase < 0.16) {
-              [cx, cy] = beakTip(1, 1, 0);
-            } else if (phase < 0.50) {
-              [cx, cy] = beakTip(step, stoop, dip);
+            let cx, cy, cz = 0;
+            let alpha = 0;
+            if (phase < 0.28 || phase >= 0.93) {
+              // Wait hidden inside the pile until the raven's beak reaches in.
+              [cx, cy, cz] = poseBeak(1, 1, 0);
+              alpha = 0;
+            } else if (phase < 0.65) {
+              [cx, cy, cz] = poseBeak(turn, peck, dip);
               cy += hopY;
-            } else if (phase < 0.80) {
-              const fall = clamp((phase - 0.50) / 0.14, 0, 1);
-              const [rx, ry] = beakTip(0, 0, 1);
+              alpha = 0.95 * smoothstep(0.28, 0.34, phase);
+            } else {
+              const fall = clamp((phase - 0.65) / 0.14, 0, 1);
+              const [rx, ry] = poseBeak(0, 0, 1);
               cx = rx + (0.28 - rx) * Math.min(1, fall * 1.9);
               cy = ry + (0.255 - ry) * fall * fall;
-              alpha = 0.95 * (1 - smoothstep(0.62, 0.68, phase));
-            } else {
-              // Reset on the bank while invisible so nothing snaps out of the jug.
-              [cx, cy] = beakTip(1, 1, 0);
-              alpha = 0.95 * smoothstep(0.91, 0.98, phase);
+              alpha = 0.95 * (1 - smoothstep(0.76, 0.82, phase));
             }
             out.x = cx + radius * Math.cos(angle);
             out.y = cy + radius * Math.sin(angle);
+            out.z = cz;
             out.tone = 6;
             out.size = 1.48;
             out.alpha = alpha;
-            out.wink = phase < 0.80 ? 1 : 0;
+            out.wink = phase < 0.93 ? 1 : 0;
             return;
           }
           const water = stone - 7;
@@ -741,9 +748,9 @@
           const start = Math.ceil(row * count / 11);
           const end = Math.ceil((row + 1) * count / 11);
           const u = 2 * (water - start) / (end - start - 1) - 1;
-          const impact = phase - 0.60 - 0.07 * Math.abs(u);
+          const impact = phase - 0.75 - 0.07 * Math.abs(u);
           const ripple = Math.exp(-((impact * 12) ** 2)) * Math.sin(impact * 48);
-          const rise = smoothstep(0.59, 0.69, phase) * (1 - smoothstep(0.84, 1, phase));
+          const rise = smoothstep(0.74, 0.82, phase) * (1 - smoothstep(0.92, 1, phase));
           const y = 0.044 + 0.027 * row - 0.043 * rise * (1 - row / 10);
           out.x = 0.28 + (pitcherRadius((y - lip) / jugHeight) - 0.028) * u;
           out.y = y + (0.009 * Math.sin(t * 2 - u * 4) + 0.042 * ripple) / (row + 1);
@@ -960,7 +967,7 @@
     if (wide) openings.push({left: column.right + 3, top: 0, width: Math.max(0, width - column.right - 3), height});
 
     const sceneExtents = {
-      pitcher: {left: 0.92, right: 0.85, top: 0.45, bottom: 0.365},
+      pitcher: {left: 1.38, right: 0.85, top: 0.45, bottom: 0.365},
       quill: {left: 0.62, right: 0.76, top: 0.72, bottom: 0.58},
       craft: {left: 0.80, right: 0.80, top: 0.73, bottom: 0.555}
     };
