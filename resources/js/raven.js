@@ -187,6 +187,7 @@
         sheen: c.sheen,
         depth: dp,
         along: along,
+        seed: fract(Math.sin(c.gx * 12.9898 + c.gy * 78.233) * 43758.5453),
         baseTone: c.sheen
           ? 2.5 + 0.35 * dp
           : clamp(1.72 - 0.82 * (ny / aspect) - 0.5 * dp + 0.36 * nx, 0.06, 2.05)
@@ -266,8 +267,8 @@
       const slopeJoin = join / Math.max(0.1, root);
       const beyond = adx - join;
       // C1-continuous tangent from the circular arc, relaxing smoothly into a
-      // gentler perch shoulder on the left and a slightly higher leafy sweep on the right.
-      const damp = dx < 0 ? 0.56 : 0.22;
+      // gentler perch shoulder on the left and a balanced second perch on the right.
+      const damp = dx < 0 ? 0.56 : 0.38;
       y = yJoin - slopeJoin * beyond / (1 + damp * beyond);
     }
     return y + 0.012 * Math.sin(4.2 * dx);
@@ -281,8 +282,8 @@
       // [sBase, dx, dy, n] relative to portrait cradle coordinates
       [-0.80, -0.34, 0.15, 11],
       [-0.44, 0.24, -0.17, 9],
-      [0.44, 0.34, -0.36, 13],
-      [0.80, 0.42, -0.09, 11]
+      [0.42, -0.22, -0.15, 11],
+      [0.80, 0.34, 0.14, 13]
     ];
     for (const [s, dx, dy, n] of twigs) {
       for (let i = 0; i < n; i++) {
@@ -291,17 +292,17 @@
       }
     }
     const leaves = [
-      // [sAnchor, ox, oy, dx, dy]
+      // [sAnchor, ox, oy, dx, dy] — keep both left and right shoulders clear for perching
       [-0.80, -0.34, 0.15, -0.22, -0.05],
       [-0.80, -0.24, 0.10, -0.11, -0.18],
       [-0.80, -0.32, 0.14, -0.20, 0.11],
       [-0.44, 0.24, -0.17, 0.10, -0.18],
-      [0.44, 0.34, -0.36, 0.04, -0.27],
-      [0.44, 0.24, -0.25, -0.08, -0.22],
-      [0.80, 0.42, -0.09, 0.24, -0.13],
-      [0.80, 0.32, -0.06, 0.10, -0.24],
-      [0.80, 0.42, -0.09, 0.19, 0.09],
-      [0.58, 0.06, -0.04, 0.13, -0.20],
+      [0.42, -0.22, -0.15, -0.10, -0.16],
+      [0.58, 0.06, 0.03, 0.15, 0.14],
+      [0.80, 0.34, 0.14, 0.22, -0.04],
+      [0.80, 0.24, 0.10, 0.12, -0.15],
+      [0.80, 0.32, 0.13, 0.20, 0.11],
+      [0.66, 0.10, 0.04, 0.16, 0.12],
       [-0.64, -0.08, -0.02, -0.16, -0.18]
     ];
     for (const [s, ox, oy, dx, dy] of leaves) {
@@ -483,10 +484,10 @@
       const turn = tilt * head;
       const neckX = d.nx - 0.44;
       const neckY = d.ny + 0.28;
-      const breath = 0.014 * Math.sin(1.8 * time) * (1 - smoothstep(0, 0.40, d.ny));
+      const breath = 0.011 * Math.sin(1.15 * time) * (1 - smoothstep(0, 0.40, d.ny));
       const tail = smoothstep(0.25, 0.94, -d.nx);
-      const sway = 0.042 * tail * Math.sin(1.27 * time - 1.8 * tail);
-      const shine = Math.exp(-(((d.along - 1.6 * fract(time / 8) + 0.25) * 7) ** 2));
+      const sway = 0.032 * tail * Math.sin(0.82 * time - 1.8 * tail);
+      const shine = Math.exp(-(((d.along - 1.6 * fract(time / 13) + 0.25) * 7) ** 2));
       out.x = x + facing * scale * (0.44 + neckX * Math.cos(turn) - neckY * Math.sin(turn) + breath * d.nx);
       out.y = y + scale * (-0.28 + neckX * Math.sin(turn) + neckY * Math.cos(turn) - breath + sway);
       out.z = (d.depth * 0.16 + sway) * scale;
@@ -504,18 +505,115 @@
 
       switch (form) {
         case "branch": {
+          // Long, unhurried 41s branch life (~76% peaceful perched stillness)
+          // before unfurling into 13s of slow 5-strand wave (54s full hero loop):
+          //   0..8.2s   settle & calm rest on left shoulder facing portrait
+          //   8.2..14.7s 3D turn outward + hop to leafy tip, inspect leaf & ruffle, turn back
+          //  14.7..20.5s calm inward rest + one gentle step toward portrait
+          //  20.5..23.9s slow polar dot-stream glide under portrait to right shoulder
+          //  23.9..29.8s calm inward rest on right shoulder
+          //  29.8..35.8s 3D turn outward on right branch, inspect right leaves, turn back
+          //  35.8..41.0s peaceful stillness & soft lean before melting into the wave
+          const turnOutL = smoothstep(8.20, 9.35, t) * (1 - smoothstep(13.50, 14.65, t));
+          const hopTurnL1 = Math.sin(Math.PI * smoothstep(8.20, 9.35, t));
+          const hopTurnL2 = Math.sin(Math.PI * smoothstep(13.50, 14.65, t));
+          const stepInL = smoothstep(18.80, 19.85, t);
+          const hopStepL = Math.sin(Math.PI * stepInL);
+          const xL = box.cx - box.R - 0.78 - 0.34 * turnOutL + 0.12 * stepInL;
+          const yL = cradleY(xL, box);
+
+          const turnOutR = smoothstep(29.80, 30.95, t) * (1 - smoothstep(34.60, 35.75, t));
+          const hopTurnR1 = Math.sin(Math.PI * smoothstep(29.80, 30.95, t));
+          const hopTurnR2 = Math.sin(Math.PI * smoothstep(34.60, 35.75, t));
+          const xR = box.cx + box.R + 0.74 + 0.38 * turnOutR;
+          const yR = cradleY(xR, box);
+
+          const peckLeafL = smoothstep(10.35, 10.90, t) * (1 - smoothstep(11.25, 11.80, t));
+          const ruffleL = smoothstep(12.10, 12.35, t) * (1 - smoothstep(12.75, 13.05, t));
+          const peckLeafR = smoothstep(31.85, 32.40, t) * (1 - smoothstep(32.80, 33.35, t));
+
           if (i < pLen) {
-            // Seat the raven's claws cleanly on the left shoulder of the cradle arc.
-            const perchX = box.cx - box.R - 0.74;
-            const perchY = cradleY(perchX, box);
-            const lookIdle = 0.19 * Math.sin(t * 1.6) * Math.max(0, Math.sin(t * 0.78)) ** 4;
-            const look = lookIdle + (box.linkLook || 0);
-            bird(perchModel[i], 0.82, perchX - 0.22, perchY - 0.435, 1, t, look, out);
+            const d = perchModel[i];
+            const stagger = 0.62 * d.along + 0.22 * d.seed;
+            const u = smoothstep(0, 1, (t - 20.50 - stagger) / 2.45);
+            const lookBase = 0.07 * Math.sin(t * 1.05) * Math.max(0, Math.sin(t * 0.48)) ** 6 + (box.linkLook || 0);
+            const scale = 0.82;
+
+            const placeOnPerch = (target, perchX, perchY, yaw, bow, hopY, tilt, puff) => {
+              bird(d, scale, 0, 0, 1, t, tilt, target);
+              const fx = (target.x / scale - 0.33) * (1 + puff);
+              const fy = (target.y / scale - 0.535) * (1 + puff * 0.7);
+              const rx = fx * Math.cos(bow) - fy * Math.sin(bow);
+              const ry = fx * Math.sin(bow) + fy * Math.cos(bow);
+              const face = Math.cos(yaw);
+              const sinY = Math.sin(yaw);
+              const dZ = target.z;
+              target.x = perchX + face * scale * rx + sinY * dZ * 0.45;
+              target.y = perchY + hopY + scale * ry;
+              target.z = scale * rx * 0.26 * sinY + face * dZ;
+            };
+
+            const evalLeftPose = target => {
+              const glanceIn = -0.15 * smoothstep(5.30, 5.80, t) * (1 - smoothstep(6.25, 6.80, t))
+                + 0.12 * smoothstep(16.20, 16.65, t) * (1 - smoothstep(17.10, 17.60, t));
+              const crouch = smoothstep(20.00, 20.50, t) * (1 - smoothstep(21.20, 21.90, t));
+              const yaw = Math.PI * turnOutL;
+              const bow = 0.10 * turnOutL + 0.16 * peckLeafL + 0.10 * hopStepL + 0.19 * crouch;
+              const hopY = -0.044 * (hopTurnL1 + hopTurnL2) - 0.054 * hopStepL + 0.034 * crouch;
+              const tilt = lookBase + glanceIn + 0.20 * peckLeafL + 0.09 * crouch;
+              const puff = ruffleL > 0.001 ? 0.055 * ruffleL * (0.5 + 0.5 * Math.sin(t * 22 + d.seed * 6)) : 0;
+              placeOnPerch(target, xL, yL, yaw, bow, hopY, tilt, puff);
+            };
+
+            const evalRightPose = target => {
+              const glanceIn = -0.14 * smoothstep(26.60, 27.10, t) * (1 - smoothstep(27.60, 28.10, t))
+                + 0.14 * smoothstep(37.40, 37.90, t) * (1 - smoothstep(38.45, 39.00, t));
+              const crouch = smoothstep(40.35, 40.92, t);
+              // Facing inward on right branch is yaw = PI; turning outward to right leaves is yaw = 0.
+              const yaw = Math.PI * (1 - turnOutR);
+              const bow = 0.10 * turnOutR + 0.16 * peckLeafR + 0.19 * crouch;
+              const hopY = -0.044 * (hopTurnR1 + hopTurnR2) + 0.036 * crouch;
+              const tilt = lookBase + glanceIn + 0.20 * peckLeafR + 0.10 * crouch;
+              placeOnPerch(target, xR, yR, yaw, bow, hopY, tilt, 0);
+            };
+
+            if (u <= 0) {
+              evalLeftPose(out);
+              if ((t >= 8.10 && t <= 15.10) || (t >= 18.70 && t <= 20.55)) out.wink = 3;
+            } else if (u >= 1) {
+              evalRightPose(out);
+              if (t >= 29.70 && t <= 36.20) out.wink = 3;
+            } else {
+              const leftP = {x: 0, y: 0, z: 0, size: 1, tone: 1, shine: 0};
+              const rightP = {x: 0, y: 0, z: 0, size: 1, tone: 1, shine: 0};
+              evalLeftPose(leftP);
+              evalRightPose(rightP);
+              // Slow polar ribbon glide around portrait center (box.cx, -box.R).
+              const phi0 = Math.atan2(leftP.x - box.cx, leftP.y + box.R);
+              const r0 = Math.hypot(leftP.x - box.cx, leftP.y + box.R);
+              const phi1 = Math.atan2(rightP.x - box.cx, rightP.y + box.R);
+              const r1 = Math.hypot(rightP.x - box.cx, rightP.y + box.R);
+              const mid = Math.sin(Math.PI * u);
+              const phi = phi0 + (phi1 - phi0) * u;
+              const braid = u * Math.PI * 3.0 + d.seed * Math.PI * 2 - t * 1.45;
+              const cosB = Math.cos(braid);
+              const ribbonR = box.R + box.gap + 0.15 + (d.seed - 0.5) * 0.13 + 0.046 * Math.sin(braid);
+              const rEnd = r0 + (r1 - r0) * u;
+              const r = rEnd + (ribbonR - rEnd) * (mid ** 0.60);
+              const streamTone = cosB >= 0 ? 4 : (d.seed > 0.55 ? 7 : 2.5);
+              out.x = box.cx + r * Math.sin(phi);
+              out.y = -box.R + r * Math.cos(phi);
+              out.z = leftP.z + (rightP.z - leftP.z) * u + 0.24 * mid * cosB;
+              out.tone = leftP.tone + (streamTone - leftP.tone) * (mid ** 0.65);
+              out.shine = leftP.shine * (1 - mid) + (0.20 + 0.48 * Math.max(0, cosB)) * mid;
+              out.size = leftP.size * (1 - 0.10 * mid) + 0.20 * mid * Math.max(0, cosB);
+              out.wink = 3;
+            }
             return;
           }
           const twig = branch[i - pLen];
           const leftEnd = box.cx - box.R - 1.48;
-          const rightEnd = box.cx + box.R + 1.24;
+          const rightEnd = box.cx + box.R + 1.44;
           const xAt = s => box.cx + (s < 0 ? -s * (leftEnd - box.cx) : s * (rightEnd - box.cx));
           let bx, by;
           if (twig.kind === "stem") {
@@ -532,9 +630,21 @@
             bx = ax + twig.dx * twig.u - twig.dy * twig.width;
             by = ay + twig.dy * twig.u + twig.dx * twig.width;
           }
-          const breeze = Math.sin(1.35 * t - bx * 1.5);
+          // Gentle elastic settle under claws + subtle outer leaf rustle when nibbled.
+          const pulse = (center, width) => Math.exp(-(((t - center) / width) ** 2));
+          const flexL = 0.022 * pulse(9.35, 0.24) + 0.022 * pulse(14.65, 0.24)
+            + 0.024 * pulse(19.85, 0.24) + 0.030 * pulse(20.50, 0.28);
+          const flexR = 0.028 * pulse(23.15, 0.32) + 0.022 * pulse(30.95, 0.24)
+            + 0.022 * pulse(35.75, 0.24) + 0.030 * pulse(40.85, 0.28);
+          const branchDip = flexL * Math.exp(-(((bx - xL) * 1.8) ** 2))
+            + flexR * Math.exp(-(((bx - xR) * 1.8) ** 2));
+          const leafNibble = (twig.leaf || 0) * (
+            (twig.s <= -0.75 ? 0.034 * peckLeafL * Math.sin(t * 16) : 0) +
+            (twig.s >= 0.75 ? 0.034 * peckLeafR * Math.sin(t * 16) : 0)
+          );
+          const breeze = Math.sin(0.88 * t - bx * 1.5);
           out.x = bx;
-          out.y = by + (0.004 + 0.028 * (twig.leaf || 0)) * breeze;
+          out.y = by + branchDip + leafNibble + (0.003 + 0.022 * (twig.leaf || 0)) * breeze;
           out.tone = twig.tone;
           out.alpha = twig.alpha;
           out.size = twig.size;
@@ -554,30 +664,38 @@
         }
 
         case "wave": {
-          // Mirror-symmetric 3D braided ribbon whose central V-pinch sits cleanly
-          // in the open air below the circular portrait, while its twin crests
-          // rise just outside the portrait's flanks with smooth radial clearance.
+          // Mirror-symmetric 5-strand polychromatic 3D ribbon inspired by codewhale.net:
+          // denser horizontal dot packing with brick-staggered filaments and a
+          // monotonic seafoam -> aqua -> cerulean -> sapphire -> twilight-indigo
+          // spectrum so each strand reads as a continuous braided silk ribbon.
           const pair = Math.floor(i / 2);
-          const lane = (pair % 6) / 5 - 0.5;
-          const x = (Math.floor(pair / 6) + 0.5 + 0.63 * lane) / box.columns;
+          const laneIdx = pair % 5;
+          const lane = laneIdx / 4 - 0.5;
+          const staggerX = (laneIdx % 2) * 0.48;
+          const x = (Math.floor(pair / 5) + 0.35 + staggerX) / box.columns;
           // Open the lobes slightly further out on narrow screens to clear the portrait.
           const u = x - box.bend * Math.sin(Math.PI * x);
           const side = i % 2 ? 1 : -1;
-          const phase = 13 * u - 2.05 * t;
-          const crest = Math.sin(Math.PI * Math.min(1, u / 0.87)) ** 1.75;
-          const tail = smoothstep(0.74, 1, x);
-          const envelope = smoothstep(0, 0.28, u);
-          const turn = 7 * u + 0.47 * Math.sin(1.05 * t);
-          const pinch = envelope * Math.sin(turn);
-          const depth = Math.cos(turn + 2.6 * lane - 1.05 * t);
+          const swell = Math.sin(0.54 * t);
+          const phase = 13 * u - 1.22 * t;
+          const crest = Math.sin(Math.PI * Math.min(1, u / 0.87)) ** 1.72;
+          const tail = smoothstep(0.75, 1, x);
+          const envelope = smoothstep(0, 0.24, u);
+          const turn = 7.15 * u + 0.48 * swell;
+          const pinch = 0.22 * (1 - envelope) + envelope * Math.sin(turn);
+          const twist = turn + 2.45 * lane - 0.66 * t;
+          const depth = Math.cos(twist);
+          const ridge = Math.sin(twist);
           const scatter = fract(Math.sin(pair * 21.7) * 4117.3) - 0.5;
           const pulse = 0.5 + 0.5 * Math.cos(phase + lane);
-          const wx = side * (x + 0.009 * lane * pinch + tail * scatter * 0.048);
-          let wy = -0.81 * crest + 0.39 * smoothstep(0.49, 0.9, u) - 0.31 * tail
-            + 0.52 * pinch * (lane + 0.14 * Math.sin(phase + 2.4 * lane))
-            + (0.016 + 0.10 * envelope) * Math.sin(phase + lane)
+          const harmonic = 0.020 * envelope * Math.sin(21 * u - 1.85 * t + 3.0 * lane);
+          const wx = side * (x + 0.008 * lane * pinch + tail * scatter * 0.048);
+          let wy = -(0.80 + 0.040 * swell) * crest + 0.39 * smoothstep(0.49, 0.9, u) - 0.31 * tail
+            + 0.54 * pinch * (lane + 0.13 * Math.sin(phase + 2.2 * lane))
+            + (0.015 + 0.088 * envelope) * Math.sin(phase + lane)
+            + harmonic
             + tail * scatter * 0.44;
-          // Smooth radial push around the circular portrait so zero dots get bitten off.
+          // Smooth radial push around the circular portrait preserving lane layering.
           const prX = box.photoR;
           const prY = box.photoRY;
           const cY = box.photoCY;
@@ -586,15 +704,20 @@
           const distP = Math.hypot(nxP, nyP);
           if (distP < 1.0) {
             const rimY = cY + prY * Math.sqrt(Math.max(0.01, 1 - Math.min(0.98, nxP * nxP)));
-            wy = rimY + 0.08 * (1 - Math.min(1, Math.abs(nxP)));
+            const cradleFloor = rimY + 0.05 + 0.075 * (lane + 0.5);
+            wy = Math.max(wy, cradleFloor);
           }
+          const spec = Math.max(0, 0.76 * depth - 0.65 * ridge);
+          const crestGlow = (spec ** 2.6) * (0.35 + 0.65 * crest) * (0.55 + 0.45 * pulse);
           out.x = wx;
           out.y = wy;
-          out.z = 0.39 * depth * envelope;
-          out.size = (0.77 + 0.24 * pulse + 0.17 * depth) * (0.66 + 0.34 * envelope);
-          out.alpha = (0.71 + 0.22 * depth) * (1 - 0.97 * tail) * (0.46 + 0.54 * envelope);
-          out.tone = 1.05 + 0.68 * depth + 0.78 * crest;
-          out.shine = 0.46 * pulse * crest;
+          out.z = 0.40 * depth * (0.35 + 0.65 * envelope);
+          out.size = (0.94 + 0.22 * pulse + 0.20 * depth + 0.14 * crestGlow) * (0.78 + 0.26 * envelope);
+          out.alpha = (0.85 + 0.14 * depth) * (1 - 0.97 * tail) * (0.68 + 0.32 * envelope);
+          out.tone = 1.15 + 0.72 * depth + 0.85 * crest;
+          out.shine = clamp(0.14 * pulse * crest + 0.68 * crestGlow, 0, 1);
+          out.waveU = u;
+          out.waveLane = laneIdx;
           return;
         }
 
@@ -917,21 +1040,32 @@
     ripple: 0,
     wakeUp: null
   };
+  // Monotonic 5-strand analogous wave spectrum (celadon-seafoam -> sky-aqua ->
+  // cerulean-water -> deep ocean-teal -> twilight sapphire-indigo) so adjacent
+  // filaments blend effortlessly while clearly braiding over and under in 3D.
+  const WAVE_LANES_LIGHT = [
+    [130, 206, 196],
+    [76, 178, 188],
+    [44, 148, 166],
+    [38, 114, 146],
+    [54, 84, 140]
+  ];
+  const WAVE_LANES_DARK = [
+    [224, 248, 242],
+    [154, 226, 220],
+    [104, 198, 208],
+    [72, 160, 182],
+    [86, 116, 174]
+  ];
   let palette = readPalette().colors;
   let evaluate, width, height, boxes, active, perch, focused;
-  let last = 0, time = 0, frame = 0, moveStarted = 0, breachTimer = 0;
+  let last = 0, time = 0, frame = 0, moveStarted = 0;
+  let heroPhase = "branch", heroNextAt = 36.8;
   let lastScrollY = scrollY, scrollImpulse = 0;
   let flockTop = 0, flockBottom = 0;
   let moves = [];
   let dirty = true, held = false, snap = true, topicHovered = false;
   let linkLook = 0;
-
-  function clearBreach() {
-    if (breachTimer) {
-      clearTimeout(breachTimer);
-      breachTimer = 0;
-    }
-  }
 
   function queueMoves(nextMoves, startAt = time) {
     moves = nextMoves;
@@ -991,7 +1125,7 @@
       photoRY: (photo.height / 2 + wavePad) / lift,
       photoCY: (middle - waveY) / lift,
       bend: 0.025 + 0.135 * (1 - smoothstep(1.2, 2.1, spread / photo.width)),
-      grain: clamp(spread / 200, 0.73, 1.95), columns: (TOTAL - (echo ? ECHO : 0)) / 12
+      grain: clamp(spread / 200, 0.73, 1.95), columns: (TOTAL - (echo ? ECHO : 0)) / 10
     };
     const wing = wide ? Math.min(half, slots[0].width * 0.46) : half;
     const soar = {
@@ -1191,10 +1325,10 @@
   }
 
   const motion = {
-    branch: {pull: 2.55, damping: 0.89},
-    wave: {pull: 2.75, damping: 0.92},
-    echo: {pull: 3.1, damping: 0.95},
-    soar: {pull: 2.9, damping: 0.89},
+    branch: {pull: 2.25, damping: 0.92},
+    wave: {pull: 2.30, damping: 0.93},
+    echo: {pull: 2.75, damping: 0.95},
+    soar: {pull: 2.7, damping: 0.90},
     quill: {pull: 2.8, damping: 0.90},
     pitcher: {pull: 2.95, damping: 0.91},
     craft: {pull: 2.95, damping: 0.91}
@@ -1237,11 +1371,12 @@
     if (perch == null) {
       perch = closest;
       active = closest === "branch" && topicHovered && !reduceMotion ? "wave" : closest;
+      heroPhase = active === "wave" ? "wave" : "branch";
+      heroNextAt = time + (heroPhase === "wave" ? 13.0 : 36.8);
       moves = [];
       snap = true;
     } else if (perch !== closest) {
       perch = closest;
-      if (closest !== "branch") clearBreach();
       const dest = closest === "branch" && topicHovered && !reduceMotion ? "wave" : closest;
       active = dest;
       if (still) {
@@ -1258,8 +1393,13 @@
           for (let i = 0; i < TOTAL; i++) dots[i].y += shiftY;
           startAt -= 0.85;
         }
+        const after = shiftY !== 0 ? 0 : 0.14;
+        if (closest === "branch") {
+          heroPhase = dest;
+          heroNextAt = startAt + after + (dest === "wave" ? 13.0 : 41.0);
+        }
         // Subtle 140ms breath so the reader registers the section heading before departure.
-        queueMoves([{form: dest, after: shiftY !== 0 ? 0 : 0.14}], startAt);
+        queueMoves([{form: dest, after}], startAt);
       }
     }
     const scrollDy = scrollY - lastScrollY;
@@ -1271,13 +1411,29 @@
       scrollImpulse = 0;
     }
     if (reduceMotion) {
-      clearBreach();
       moves = [];
       active = closest;
       snap = true;
-    } else if (moves.length) {
-      for (let s = 0; s < moves.length; s++) {
-        if (time >= moveStarted + moves[s].after) active = moves[s].form;
+    } else {
+      if (moves.length) {
+        for (let s = 0; s < moves.length; s++) {
+          if (time >= moveStarted + moves[s].after) active = moves[s].form;
+        }
+      }
+      // Continuous hero cycle while at the masthead: perform on the branch,
+      // unfurl into the 3D braided wave, cascade back onto the branch, and repeat.
+      if (!held && perch === "branch" && !topicHovered && time >= heroNextAt) {
+        if (heroPhase === "branch") {
+          heroPhase = "wave";
+          heroNextAt = time + 13.0;
+          thread.ripple = 0.85;
+          if (thread.wakeUp) thread.wakeUp();
+          queueMoves([{form: "wave", after: 0}], time);
+        } else {
+          heroPhase = "branch";
+          heroNextAt = time + 41.0;
+          queueMoves([{form: "branch", after: 0}], time);
+        }
       }
     }
     const lookGoal = thread.focusX !== null && perch === "branch" ? 0.11 + 0.09 * thread.focusX : 0;
@@ -1296,7 +1452,8 @@
     for (const rect of openings) ctx.rect(rect.left, rect.top, rect.width, rect.height);
     ctx.clip();
     wake.strength *= Math.exp(-4.5 * dt);
-    const tint = snap ? 1 : 1 - Math.exp(-4.2 * dt);
+    const isDark = theme.matches;
+    const tint = snap ? 1 : 1 - Math.exp(-3.2 * dt);
     const splashDecay = Math.exp(-2.1 * dt);
     for (let i = 0; i < TOTAL; i++) {
       const dot = dots[i];
@@ -1316,7 +1473,7 @@
         const destination = resolveForm(active, i, anchors);
         if (dot.form !== destination) {
           dot.form = destination;
-          dot.since = time;
+          dot.since = destination === "branch" && time < 0.05 ? -4.2 : time;
         }
       } else if (dot.form === "wave" && anchors.echo && i >= TOTAL - ECHO) {
         dot.form = "echo";
@@ -1329,7 +1486,7 @@
         box.quillDipAge = reduceMotion ? -1 : time - ink.dipStart;
         box.quillInk = reduceMotion ? 0 : ink.charge;
       }
-      evaluate(form, i, reduceMotion ? 2.1 : time - dot.since, point, box);
+      evaluate(form, i, reduceMotion ? 1.8 : time - dot.since, point, box);
       const ribbon = form === "wave" || form === "echo";
       const perspective = ribbon ? 1 : 1 / (1 - point.z * 0.16);
       const x = box.x + point.x * box.half * perspective;
@@ -1410,9 +1567,9 @@
             }
           }
         }
-        const winkRadius = point.wink === 2 ? 1.5 : 0.28;
+        const winkRadius = point.wink >= 2 ? 1.5 : 0.28;
         const spring = point.wink && Math.hypot(dot.x - x, dot.y - y) < box.half * winkRadius
-          ? (point.wink === 2 ? {pull: 8.5, damping: 0.90} : {pull: 11, damping: 0.90})
+          ? (point.wink === 3 ? {pull: 5.2, damping: 0.91} : (point.wink === 2 ? {pull: 8.5, damping: 0.90} : {pull: 11, damping: 0.90}))
           : motion[form];
         advance(dot, x, y, z, dt, spring);
       }
@@ -1428,12 +1585,30 @@
       for (let channel = 0; channel < 3; channel++) {
         const base = palette[low][channel];
         let ink = base + (palette[high][channel] - base) * fraction;
+        let light;
         if (form === "wave") {
-          // Reflected blue on the near face, violet in the receding folds.
-          const reflection = palette[depth > 0 ? 4 : 7][channel];
-          ink += (reflection - ink) * Math.min(1, Math.abs(depth) * (depth > 0 ? 1.12 : 0.68));
+          // 6-strand polychromatic braiding: each filament keeps its own jewel
+          // hue (aqua -> cerulean -> turquoise -> emerald -> sapphire -> indigo)
+          // modulated smoothly by 3D ribbon depth and outer-wing sage harmony.
+          const lanes = isDark ? WAVE_LANES_DARK : WAVE_LANES_LIGHT;
+          const strand = lanes[point.waveLane || 0];
+          const wU = point.waveU || 0;
+          const rDepth = clamp(depth / 0.38, -1, 1);
+          const wingMix = smoothstep(0.38, 0.94, wU) * 0.26;
+          ink = strand[channel] + (palette[2][channel] - strand[channel]) * wingMix;
+          if (rDepth >= 0) {
+            ink *= 1 + (isDark ? 0.10 : -0.08) * rDepth;
+          } else {
+            const under = isDark ? strand[channel] * 0.72 : (strand[channel] * 0.78 + 46);
+            ink += (under - ink) * (-rDepth * 0.65);
+          }
+          const crestHi = isDark
+            ? Math.min(255, strand[channel] * 0.62 + 96)
+            : strand[channel] * 0.74 + palette[3][channel] * 0.26;
+          light = clamp(ink + (crestHi - ink) * (point.shine * 0.42), 0, 255);
+        } else {
+          light = ink + (palette[3][channel] - ink) * point.shine;
         }
-        let light = ink + (palette[3][channel] - ink) * point.shine;
         if (dot.splash > 0.01) {
           const mist = palette[dot.splash > 0.55 ? 3 : 4][channel];
           light += (mist - light) * dot.splash * 0.72;
@@ -1502,7 +1677,7 @@
         x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, radius: 0, alpha: 0,
         rgb: [0, 0, 0], rate: 0.8 + 0.42 * seed, curve: 0.24 + 0.32 * seed,
         waveRate: 1 + 0.08 * Math.sin(Math.floor(i / 2) * 0.065),
-        lag: 1.05 * (bird[i] || feather).along + 0.35 * seed,
+        lag: 1.25 * (bird[i] || feather).along + 0.42 * seed,
         step: -1, since: 0, splash: 0
       });
     }
@@ -1533,7 +1708,6 @@
     button.addEventListener("click", () => {
       held = !held;
       if (held) {
-        clearBreach();
         ink.charge = 0;
         ink.marks.length = 0;
         setInkCursor("");
@@ -1565,14 +1739,20 @@
     topic.addEventListener("pointerenter", event => {
       if (event.pointerType === "touch" || reduced.matches) return;
       topicHovered = true;
-      clearBreach();
-      if (perch === "branch" && !held) queueMoves([{form: "wave", after: 0}], time);
+      if (perch === "branch" && !held) {
+        heroPhase = "wave";
+        queueMoves([{form: "wave", after: 0}], time);
+      }
       invalidate();
     });
     topic.addEventListener("pointerleave", () => {
       if (!topicHovered) return;
       topicHovered = false;
-      if (perch === "branch" && !held && !reduced.matches) queueMoves([{form: "branch", after: 0}], time);
+      if (perch === "branch" && !held && !reduced.matches) {
+        heroPhase = "branch";
+        heroNextAt = time + 41.0;
+        queueMoves([{form: "branch", after: 0}], time);
+      }
       invalidate();
     });
     window.addEventListener("pointermove", event => {
@@ -1641,7 +1821,6 @@
     document.addEventListener("visibilitychange", () => { last = 0; invalidate(); });
     reduced.addEventListener("change", () => {
       if (reduced.matches) {
-        clearBreach();
         moves = [];
         ink.charge = 0;
         ink.marks.length = 0;
@@ -1657,21 +1836,6 @@
     });
     measure();
     mountDividerThread();
-    // Match codewhale.net's one-shot hero breach chain with calmer pacing:
-    // rest on the branch for 2.4s, glide through the wave, then cascade gently back.
-    if (!reduced.matches && !held && scrollY < height / 3) {
-      breachTimer = window.setTimeout(() => {
-        breachTimer = 0;
-        if (document.hidden || held || reduced.matches || topicHovered || perch !== "branch") return;
-        thread.ripple = 1;
-        if (thread.wakeUp) thread.wakeUp();
-        queueMoves([
-          {form: "wave", after: 0},
-          {form: "branch", after: 4.4}
-        ], time);
-        schedule();
-      }, 2400);
-    }
   }
 
   // Quiet single-row dotted hairline echoing Org-mode rules between the bio and
@@ -1687,6 +1851,7 @@
     if (!tCtx) return;
 
     const MAX_COUNT = 68;
+    const SECRET_PHRASE = "It starts with Q.";
     const wakeT = {x: 0, y: 0, vx: 0, vy: 0, strength: 0, ts: 0};
     const offsets = Array.from({length: MAX_COUNT}, () => ({dx: 0, dy: 0, vx: 0, vy: 0, glint: 0}));
     const posX = new Float32Array(MAX_COUNT);
@@ -1695,6 +1860,13 @@
     thread.posY = posY;
     thread.offsets = offsets;
 
+    const phraseCanvas = document.createElement("canvas");
+    const phraseCtx = phraseCanvas.getContext("2d", {willReadFrequently: true});
+    let phraseTargets = [];
+    let phraseStarted = 0;
+    let phraseRevealed = false;
+    let sweep = null;
+
     const LINK_TINTS = {
       cv: [84, 134, 118],
       email: [64, 152, 166],
@@ -1702,6 +1874,66 @@
     };
 
     let tw = 0, th = 0, tdpr = 1, tVisible = true, tFrame = 0, tLast = 0;
+
+    function buildPhraseTargets(count) {
+      if (!phraseCtx) return;
+      phraseCanvas.width = Math.max(1, Math.ceil(tw));
+      phraseCanvas.height = Math.max(1, Math.ceil(th));
+      phraseCtx.clearRect(0, 0, phraseCanvas.width, phraseCanvas.height);
+      phraseCtx.font = '11px "Droid Sans Mono", monospace';
+      phraseCtx.textAlign = "center";
+      phraseCtx.textBaseline = "middle";
+      phraseCtx.fillStyle = "#fff";
+      phraseCtx.fillText(SECRET_PHRASE, tw / 2, th / 2, Math.max(1, tw - 16));
+      const pixels = phraseCtx.getImageData(0, 0, phraseCanvas.width, phraseCanvas.height).data;
+      const candidates = [];
+      for (let y = 0; y < phraseCanvas.height; y++) {
+        for (let x = 0; x < phraseCanvas.width; x++) {
+          if (pixels[(y * phraseCanvas.width + x) * 4 + 3] > 72) candidates.push({x: x + 0.5, y: y + 0.5});
+        }
+      }
+      phraseTargets = Array.from({length: count}, (_, i) => {
+        if (!candidates.length) return {x: tw * (i + 0.5) / count, y: th * 0.5};
+        const at = Math.min(candidates.length - 1, Math.floor((i + 0.5) * candidates.length / count));
+        return candidates[at];
+      });
+    }
+
+    function phraseProgress(now) {
+      if (!phraseStarted) return 0;
+      const age = (now - phraseStarted) / 1000;
+      if (age >= 4.25) {
+        phraseStarted = 0;
+        return 0;
+      }
+      return smoothstep(0, 0.65, age) * (1 - smoothstep(3.45, 4.25, age));
+    }
+
+    function revealPhrase() {
+      phraseRevealed = true;
+      phraseStarted = performance.now();
+      thread.ripple = 1;
+      wakeT.strength = 0;
+      sweep = null;
+    }
+
+    function trackPhraseSweep(event, rect) {
+      if (phraseRevealed) return;
+      const u = clamp((event.clientX - rect.left) / rect.width, 0, 1);
+      const midY = rect.top + rect.height * 0.5;
+      const onLine = Math.abs(event.clientY - midY) < Math.max(7, rect.height * 0.42);
+      if (!sweep) {
+        if (onLine && u <= 0.08) sweep = {direction: 1, lastU: u};
+        else if (onLine && u >= 0.92) sweep = {direction: -1, lastU: u};
+        return;
+      }
+      if (!onLine || sweep.direction * (u - sweep.lastU) < -0.08) {
+        sweep = null;
+        return;
+      }
+      sweep.lastU = u;
+      if ((sweep.direction > 0 && u >= 0.92) || (sweep.direction < 0 && u <= 0.08)) revealPhrase();
+    }
 
     function resizeThread() {
       const r = host.getBoundingClientRect();
@@ -1712,6 +1944,7 @@
       threadCanvas.width = Math.round(tw * tdpr);
       threadCanvas.height = Math.round(th * tdpr);
       tCtx.setTransform(tdpr, 0, 0, tdpr, 0, 0);
+      buildPhraseTargets(tw < 300 ? 54 : MAX_COUNT);
       drawThread(performance.now());
     }
 
@@ -1737,6 +1970,7 @@
       const COUNT = tw < 300 ? 54 : MAX_COUNT;
       thread.count = COUNT;
       const midY = th * 0.5;
+      const reveal = phraseProgress(now);
       tCtx.clearRect(0, 0, tw, th);
 
       for (let idx = 0; idx < COUNT; idx++) {
@@ -1752,8 +1986,11 @@
           : 0;
         const breathe = still ? 0 : 0.45 * edge * Math.sin(0.95 * t - Math.abs(a) * 4.2);
 
-        const targetX = u * tw;
-        const targetY = midY + breathe + breachPulse - 3.0 * focusBell;
+        const lineX = u * tw;
+        const lineY = midY + breathe + breachPulse - 3.0 * focusBell;
+        const phraseTarget = phraseTargets[idx];
+        const targetX = lineX + (phraseTarget ? phraseTarget.x - lineX : 0) * reveal;
+        const targetY = lineY + (phraseTarget ? phraseTarget.y - lineY : 0) * reveal;
         const off = offsets[idx];
         if (!still) {
           if (wakeT.strength > 0.01) {
@@ -1784,11 +2021,12 @@
         posX[idx] = px;
         posY[idx] = py;
 
-        const rad = Math.max(0.75, (1.06 + 0.44 * edge) * (1 + 0.50 * off.glint + 0.14 * focusBell));
+        const rad = Math.max(0.75, (1.06 + 0.44 * edge) * (1 + 0.50 * off.glint + 0.14 * focusBell + 0.12 * reveal));
         const alpha = clamp(
           (dark ? 0.62 : 0.66) * (0.20 + 0.80 * edge)
           + off.glint * 0.46
-          + focusBell * 0.24,
+          + focusBell * 0.24
+          + reveal * 0.12,
           0,
           1
         );
@@ -1797,6 +2035,7 @@
           let c = restColor[ch];
           if (focusBell > 0.01) c += (linkTint[ch] - c) * focusBell * 0.68;
           if (off.glint > 0.01) c += (glintColor[ch] - c) * off.glint * 0.90;
+          if (reveal > 0.01) c += (glintColor[ch] - c) * reveal * 0.68;
           colMix[ch] = Math.round(clamp(c, 0, 255));
         }
         const rgbStr = "rgb(" + colMix[0] + "," + colMix[1] + "," + colMix[2] + ")";
@@ -1815,7 +2054,7 @@
       }
 
       tCtx.globalAlpha = 1;
-      if (!still && (tVisible || thread.ripple > 0.02)) {
+      if (!still && (tVisible || thread.ripple > 0.02 || phraseStarted)) {
         tFrame = requestAnimationFrame(drawThread);
       }
     }
@@ -1867,6 +2106,7 @@
     host.addEventListener("pointermove", event => {
       if (held || reduced.matches || event.pointerType === "touch") return;
       const rect = host.getBoundingClientRect();
+      trackPhraseSweep(event, rect);
       const dt = Math.max(0.008, (event.timeStamp - wakeT.ts) / 1000);
       wakeT.ts = event.timeStamp;
       wakeT.x = event.clientX - rect.left;
@@ -1876,6 +2116,7 @@
       wakeT.strength = 1;
       scheduleThread();
     });
+    host.addEventListener("pointerleave", () => { sweep = null; });
     if (window.IntersectionObserver) {
       new IntersectionObserver(([entry]) => {
         tVisible = entry.isIntersecting;
