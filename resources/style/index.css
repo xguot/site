@@ -1,16 +1,16 @@
-/* A quiet masthead, aligned with the site's reading column. */
+/* A quiet masthead with portrait and living dot-matrix raven branch. */
 .home-intro {
-  padding: 3rem 0 1.5rem;
+  padding: 2.75rem 0 1.25rem;
   text-align: center;
 }
 
 .hero-portrait {
   display: block;
-  width: 10rem;
-  height: 10rem;
+  width: 9.5rem;
+  height: 9.5rem;
   object-fit: cover;
   border-radius: 50%;
-  margin: 0 auto 1.4rem;
+  margin: 0 auto 1.35rem;
 }
 
 .home-intro h1 {
@@ -57,10 +57,14 @@
   padding: 0.15rem 0.25rem;
 }
 
+.home-intro .raven-center {
+  margin: 1.15rem auto 0;
+}
+
 @media (max-width: 36rem) {
   .hero-portrait {
-    width: 9rem;
-    height: 9rem;
+    width: 8.5rem;
+    height: 8.5rem;
   }
 
   .home-intro {

@@ -9,6 +9,8 @@ I build tools for research and the terminal, and contribute to projects I use. [
   :CUSTOM_ID: difi
   :END:
 
+#+html: <div class="raven-perch raven-margin" data-perch="craft" aria-label="Raven on a terminal diff window — click to transform"><span class="dot-raven" aria-hidden="true"></span></div>
+
 A keyboard-driven Git diff viewer with navigation between files and hunks, and shortcuts to open a line in your editor. Available in Homebrew Core.
 
 #+begin_src shell
@@ -22,6 +24,8 @@ EDITOR="nvim" difi main..HEAD
   :PROPERTIES:
   :CUSTOM_ID: open-source
   :END:
+
+#+html: <div class="raven-perch raven-margin" data-perch="quantum" aria-label="Entangled quantum ravens — click to transform"><span class="dot-raven" aria-hidden="true"></span></div>
 
 ** Stim
    :PROPERTIES:
@@ -41,6 +45,8 @@ Contributions to Lua runtime state and environment-variable handling. [[https://
   :PROPERTIES:
   :CUSTOM_ID: research-software
   :END:
+
+#+html: <div class="raven-perch raven-margin" data-perch="soar" aria-label="Soaring dot-matrix raven — click to transform"><span class="dot-raven" aria-hidden="true"></span></div>
 
 - *[[https://github.com/xguot/qudec][qudec]]* — Quantum LDPC decoders and benchmarks.
 - *[[https://github.com/xguot/lensless-recon][lensless-recon]]* — Constrained reconstruction of spectral and polarization images.
