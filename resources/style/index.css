@@ -211,6 +211,12 @@ body {
   text-decoration: none;
 }
 
+.hero-topic[role="button"] {
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: pointer;
+}
+
 .hero-roost .dot-raven {
   position: absolute;
   right: 100%;
@@ -253,6 +259,13 @@ body {
   cursor: pointer;
   z-index: 5;
   opacity: 0.65;
+}
+
+/* Native touch scrolling carries the last frame with the text between draws. */
+@media (pointer: coarse) {
+  canvas.living-raven, .raven-motion {
+    position: absolute;
+  }
 }
 
 .raven-motion:hover, .raven-motion:focus-visible {

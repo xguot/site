@@ -1219,9 +1219,10 @@
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const theme = matchMedia("(prefers-color-scheme: dark)");
   const canHover = matchMedia("(hover: hover)");
+  const touchScreen = matchMedia("(pointer: coarse)");
   const sections = [];
   const dots = [];
-  const wake = {x: 0, y: 0, vx: 0, vy: 0, strength: 0, timestamp: 0};
+  const wake = {x: 0, y: 0, vx: 0, vy: 0, strength: 0, touch: false, timestamp: 0};
   const ink = {dipStart: -100, charge: 0, armedAt: 0, lastX: 0, lastY: 0, marks: [], cursor: ""};
   const point = {};
   const thread = {
@@ -1232,6 +1233,7 @@
     focusX: null,
     focusAmt: 0,
     focusKind: "",
+    brush: null,
     exciteCenter: null,
     wakeUp: null
   };
@@ -1289,6 +1291,11 @@
     invalidate();
   }
 
+  function inside(rect, x, y, pad = 0) {
+    return y >= rect.top - pad && y <= rect.top + rect.height + pad &&
+      x >= rect.left - pad && x <= rect.left + rect.width + pad;
+  }
+
   function layout() {
     const photo = portrait.getBoundingClientRect();
     const name = heading.getBoundingClientRect();
@@ -1344,20 +1351,18 @@
     ];
     if (echo) openings.push({left: lines[0].left - 2, top: lines[0].bottom + 2,
       width: lines[0].width + 4, height: Math.max(0, gap - 4)});
-    if (threadBand) {
-      const tr = threadBand.getBoundingClientRect();
-      if (tr.width > 0 && tr.height > 0) {
-        // Open the quiet space below the links so the single raven's flock
-        // visibly pierces straight through the dotted hairline on scroll.
-        const openLeft = Math.max(0, tr.left - 32);
-        const openRight = wide ? width : Math.min(width, tr.right + 32);
-        openings.push({
-          left: openLeft,
-          top: tr.top - 4,
-          width: Math.max(0, openRight - openLeft),
-          height: tr.height + 16
-        });
-      }
+    const tr = threadBand?.getBoundingClientRect();
+    if (tr && tr.width > 0 && tr.height > 0) {
+      // Open the quiet space below the links so the single raven's flock
+      // visibly pierces straight through the dotted hairline on scroll.
+      const openLeft = Math.max(0, tr.left - 32);
+      const openRight = wide ? width : Math.min(width, tr.right + 32);
+      openings.push({
+        left: openLeft,
+        top: tr.top - 4,
+        width: Math.max(0, openRight - openLeft),
+        height: tr.height + 16
+      });
     }
     if (wide) openings.push({left: column.right + 3, top: 0, width: Math.max(0, width - column.right - 3), height});
 
@@ -1542,9 +1547,16 @@
       controlX = anchor.x + anchor.half * ext.right + 18;
       controlY = anchor.y + anchor.lift * ext.bottom - 24;
     }
-    button.style.transform = 'translate(' + Math.round(clamp(controlX - 16, 4, width - 36)) +
-      'px,' + Math.round(clamp(controlY, (nav ? nav.bottom + 4 : 4), height - 36)) + 'px)';
-    boxes = {anchors, closest, wide, openings};
+    // A native pan can move the document between canvas frames. On touch
+    // screens carry the last painted frame with the page until the next draw.
+    const parent = button.offsetParent?.getBoundingClientRect();
+    const pageY = touchScreen.matches ? scrollY : 0;
+    canvas.style.transform = pageY ? 'translateY(' + pageY + 'px)' : '';
+    const buttonX = clamp(controlX - 16, 4, width - 36) - (parent?.left || 0);
+    const buttonY = clamp(controlY, nav ? nav.bottom + 4 : 4, height - 36) - (parent?.top || 0);
+    button.style.transform = 'translate(' + Math.round(buttonX) + 'px,' + Math.round(buttonY) + 'px)';
+    const visible = openings.filter(rect => rect.top < height && rect.top + rect.height > 0);
+    boxes = {anchors, closest, wide, openings: visible, threadRect: tr};
     dirty = false;
   }
 
@@ -1629,7 +1641,7 @@
     }
     const scrollDy = scrollY - lastScrollY;
     lastScrollY = scrollY;
-    if (!still && Math.abs(scrollDy) > 0.5 && Math.abs(scrollDy) < height) {
+    if (!touchScreen.matches && !still && Math.abs(scrollDy) > 0.5 && Math.abs(scrollDy) < height) {
       // Gentle buoyant scroll push biased upward so scenes never sink below their hairline.
       scrollImpulse = clamp(scrollDy * 0.16, -16, 8);
     } else {
@@ -1663,7 +1675,7 @@
     const lookGoal = thread.focusX !== null && perch === "branch" ? 0.11 + 0.09 * thread.focusX : 0;
     linkLook += (lookGoal - linkLook) * (still ? 1 : 1 - Math.exp(-5 * dt));
     if (anchors.branch) anchors.branch.linkLook = linkLook;
-    const tRect = threadBand ? threadBand.getBoundingClientRect() : null;
+    const tRect = boxes.threadRect;
     const tActive = !still && tRect && tRect.width > 0 && tRect.bottom > -60 && tRect.top < height + 60 &&
       thread.count > 0 && thread.posX && thread.offsets;
     const tCY = tRect ? tRect.top + tRect.height * 0.5 : 0;
@@ -1675,7 +1687,7 @@
     ctx.beginPath();
     for (const rect of openings) ctx.rect(rect.left, rect.top, rect.width, rect.height);
     ctx.clip();
-    wake.strength *= Math.exp(-4.5 * dt);
+    wake.strength *= Math.exp(-(wake.touch ? 8 : 4.5) * dt);
     const isDark = theme.matches;
     // On small screens successive rows can pass by in a single swipe.
     // Shorten the flight, then resume the normal animation speed on arrival.
@@ -1748,7 +1760,7 @@
           const dx = dot.x - wake.x;
           const dy = dot.y - wake.y;
           const distance = Math.hypot(dx, dy);
-          const radius = Math.min(96, box.half * 0.58);
+          const radius = wake.touch ? 54 : Math.min(96, box.half * 0.58);
           if (distance < radius) {
             const impulse = (1 - distance / radius) ** 2 * wake.strength * dt;
             const repel = 14 * radius / Math.max(1, distance);
@@ -1868,6 +1880,9 @@
       }
       dot.radius += (point.size * box.grain * perspective - dot.radius) * inkRate;
       dot.alpha += (point.alpha - dot.alpha) * inkRate;
+      // In a narrow layout the clipping windows can be hundreds of pixels
+      // apart. Keep the springs running without painting invisible particles.
+      if (!wide && !openings.some(rect => inside(rect, dot.x, dot.y, 6))) continue;
       ctx.globalAlpha = clamp(dot.alpha * (1 + depth * 0.28 + dot.splash * 0.16), 0, 1);
       ctx.fillStyle = 'rgb(' + Math.round(dot.rgb[0]) + ',' + Math.round(dot.rgb[1]) + ',' + Math.round(dot.rgb[2]) + ')';
       ctx.beginPath();
@@ -1970,10 +1985,45 @@
       last = 0;
       schedule();
     });
+    function ignoreGesture(event) {
+      return held || reduced.matches || event.target.closest?.("a, button, input, textarea, select, [role='button']");
+    }
+
+    // Chrome cancels pointer events once it takes over a pan. Passive touch
+    // samples keep a sideways brush responsive without blocking page scrolling.
+    let stroke;
+    function brush(event) {
+      const start = event.type === "touchstart";
+      if (event.touches.length !== 1 || ignoreGesture(event)) {
+        stroke = null;
+        return;
+      }
+      const {clientX: x, clientY: y} = event.touches[0];
+      if (start) {
+        stroke = {x, y, startX: x, startY: y, at: event.timeStamp};
+      } else if (!stroke || Math.abs(y - stroke.startY) > Math.max(10, Math.abs(x - stroke.startX))) {
+        stroke = null;
+        return;
+      }
+      const dt = Math.max(0.012, (event.timeStamp - stroke.at) / 1000);
+      const vx = clamp((x - stroke.x) / dt, -700, 700);
+      const vy = clamp((y - stroke.y) / dt, -700, 700);
+      stroke.x = x;
+      stroke.y = y;
+      stroke.at = event.timeStamp;
+      const rect = boxes?.threadRect;
+      if (rect && inside(rect, x, y)) {
+        thread.brush?.(x - rect.left, y - rect.top, vx, vy);
+      } else if (boxes?.openings.some(r => inside(r, x, y))) {
+        Object.assign(wake, {x, y, vx, vy, touch: true, strength: 0.85});
+        schedule();
+      }
+    }
+    window.addEventListener("touchstart", brush, {passive: true});
+    window.addEventListener("touchmove", brush, {passive: true});
+
     document.addEventListener("click", event => {
-      if (held || reduced.matches || (event.target instanceof Node && button.contains(event.target))) return;
-      if (event.target.closest?.("a, button, input, textarea, select, [role='button']")) return;
-      if (window.getSelection?.()?.toString()) return;
+      if (ignoreGesture(event) || window.getSelection?.()?.toString()) return;
       if (!inQuillBox(event.clientX, event.clientY)) return;
       ink.dipStart = time;
       if (event.pointerType === "touch" || !canHover.matches) {
@@ -1988,6 +2038,32 @@
         setInkCursor("crosshair");
       }
       schedule();
+    });
+    // Give the hover-only topic a tap and keyboard equivalent on touchscreens.
+    function syncTopic() {
+      if (touchScreen.matches && !reduced.matches) {
+        topic.setAttribute("role", "button");
+        topic.tabIndex = 0;
+      } else {
+        topic.removeAttribute("role");
+        topic.removeAttribute("tabindex");
+      }
+    }
+    syncTopic();
+    touchScreen.addEventListener("change", syncTopic);
+    reduced.addEventListener("change", syncTopic);
+    topic.addEventListener("keydown", event => {
+      if (topic.tabIndex === 0 && (event.key === "Enter" || event.key === " ")) {
+        event.preventDefault();
+        if (!event.repeat) topic.click();
+      }
+    });
+    topic.addEventListener("click", () => {
+      if (!touchScreen.matches || reduced.matches || held || perch !== "branch") return;
+      heroPhase = heroPhase === "wave" ? "branch" : "wave";
+      heroNextAt = time + (heroPhase === "wave" ? 14 : BRANCH_DURATION);
+      queueMoves([{form: heroPhase, after: 0}], time);
+      invalidate();
     });
     topic.addEventListener("pointerenter", event => {
       if (event.pointerType === "touch" || reduced.matches) return;
@@ -2014,6 +2090,7 @@
         return;
       }
       const dt = Math.max(0.008, (event.timeStamp - wake.timestamp) / 1000);
+      wake.touch = false;
       wake.timestamp = event.timeStamp;
       wake.x = event.clientX;
       wake.y = event.clientY;
@@ -2066,8 +2143,11 @@
     });
     new ResizeObserver(invalidate).observe(content);
     document.fonts.ready.then(invalidate);
+    touchScreen.addEventListener("change", measure);
     window.addEventListener("resize", measure);
     window.addEventListener("scroll", () => {
+      stroke = null;
+      if (wake.touch) wake.strength = 0;
       focused = null;
       invalidate();
     }, {passive: true});
@@ -2366,6 +2446,10 @@
       }
     }
 
+    thread.brush = (x, y, vx, vy) => {
+      Object.assign(wakeT, {x, y, vx, vy, strength: 1});
+      scheduleThread();
+    };
     host.addEventListener("pointermove", event => {
       if (held || reduced.matches || event.pointerType === "touch") return;
       const rect = host.getBoundingClientRect();
@@ -2376,12 +2460,7 @@
       const moveX = event.movementX || (elapsed < 0.12 ? nx - wakeT.x : 0);
       const moveY = event.movementY || (elapsed < 0.12 ? ny - wakeT.y : 0);
       wakeT.ts = event.timeStamp;
-      wakeT.x = nx;
-      wakeT.y = ny;
-      wakeT.vx = clamp(moveX / dt, -700, 700);
-      wakeT.vy = clamp(moveY / dt, -700, 700);
-      wakeT.strength = 1;
-      scheduleThread();
+      thread.brush(nx, ny, clamp(moveX / dt, -700, 700), clamp(moveY / dt, -700, 700));
     });
     host.addEventListener("pointerleave", () => {
       wakeT.strength *= 0.25;
