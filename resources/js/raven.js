@@ -560,7 +560,7 @@
         cell.arrival = Math.max(0, TAP_X - cell.x) * 0.39 / (TAP_X + 0.79);
       }
     });
-    return {ink, cursor, trackStart};
+    return {ink, prompt, cursor, trackStart};
   }
 
   function createSceneEvaluator(perchModel, miniModel, soaring) {
@@ -1161,6 +1161,16 @@
             out.shine = 0.40 * pulse;
             out.size *= 1 + 1.28 * pulse;
             out.alpha += (1 - out.alpha) * pulse;
+          }
+          if (k >= terminal.prompt && k < terminal.cursor) {
+            // Lead the spring so the prompt reopens as the first commit lights up.
+            // Both arms overlap and carry the pulse while closed, so keep the dash slim.
+            const age = beat - PROMPT_AT;
+            const wink = smoothstep(-0.16, 0.02, age) - smoothstep(0.22, 0.44, age);
+            out.y += (0.25 - cell.y) * wink;
+            out.x += (cell.x + 0.55) * 0.16 * wink;
+            out.size = cell.size * (1 - 0.34 * wink) * (1 + 0.34 * out.pulse);
+            out.wink = 1;
           }
           return;
         }
@@ -1784,7 +1794,7 @@
               const loIdx = Math.max(1, centerIdx - 10);
               const hiIdx = Math.min(thread.count - 2, centerIdx + 10);
               const pushStr = clamp(spd / 170, 0.24, 1.5);
-              const rHit = 34;
+              const rHit = Math.min(34, tRect.width * 0.11);
               let touched = false;
               for (let j = loIdx; j <= hiIdx; j++) {
                 const dxT = thread.posX[j] - lx;
@@ -1794,11 +1804,13 @@
                   const fall = (1 - dT / rHit) ** 2;
                   const invT = dT > 1 ? 1 / dT : 0;
                   const off = thread.offsets[j];
-                  const imp = fall * pushStr * Math.min(dt * 14, 0.68);
+                  // Scale each dot's impulse so the full flock produces one smooth
+                  // parting wave instead of stacking 780 impulses onto the clamp wall.
+                  const imp = fall * pushStr * Math.min(dt * 14, 0.68) * 0.009;
                   off.vx += clamp(dxT * invT * 210 + dot.vx * 0.32, -320, 320) * imp;
                   off.vy += clamp(dyT * invT * 135 + dot.vy * 0.72, -300, 300) * imp;
                   off.vz += clamp((dot.vx * 0.55 - dxT * invT * 115) * ((j & 1) ? 1 : 0.65), -260, 260) * imp;
-                  off.glint = Math.min(1, off.glint + fall * pushStr * 0.68);
+                  off.glint = Math.min(1, off.glint + fall * pushStr * 0.06);
                   touched = true;
                 }
               }
@@ -1890,7 +1902,15 @@
       ctx.fill();
     }
     if (nextTop <= nextBottom) { flockTop = nextTop; flockBottom = nextBottom; }
-    if (threadDisturbed && thread.wakeUp) thread.wakeUp();
+    if (threadDisturbed) {
+      for (let j = 1; j < thread.count - 1; j++) {
+        const off = thread.offsets[j];
+        off.vx = clamp(off.vx, -40, 40);
+        off.vy = clamp(off.vy, -44, 44);
+        off.vz = clamp(off.vz, -38, 38);
+      }
+      if (thread.wakeUp) thread.wakeUp();
+    }
     ctx.restore();
     // Draw the one-dip ink dot trail unclipped so it can flow across the page.
     if (ink.marks.length) {
@@ -2268,7 +2288,7 @@
         // Local pointer brush injects pure transverse (vy, vz) wave packets (keeping
         // longitudinal spacing uniform) that split left/right and reflect off pinned ends.
         if (wakeT.strength > 0.01) {
-          const rBrush = 38;
+          const rBrush = Math.min(38, tw * 0.115);
           for (let i = 1; i < lastIdx; i++) {
             const u = i / lastIdx;
             const edgeW = Math.sin(Math.PI * u);
@@ -2291,7 +2311,8 @@
 
         const tension = 7600 * (lastIdx / (MAX_COUNT - 1)) ** 2;
         const k0 = 14;
-        const damp = 1.80;
+        const damp = 2.35;
+        const maxDisp = 7.0;
         const SUB = 6;
         const h = dt / SUB;
         for (let s = 0; s < SUB; s++) {
@@ -2304,8 +2325,20 @@
           }
           for (let i = 1; i < lastIdx; i++) {
             const o = offsets[i];
-            o.dy = clamp(o.dy + o.vy * h, -10.5, 10.5);
-            o.dz = clamp(o.dz + o.vz * h, -10.5, 10.5);
+            const ny = o.dy + o.vy * h;
+            if (Math.abs(ny) > maxDisp) {
+              o.dy = Math.sign(ny) * maxDisp;
+              if (Math.sign(o.vy) === Math.sign(ny)) o.vy = 0;
+            } else {
+              o.dy = ny;
+            }
+            const nz = o.dz + o.vz * h;
+            if (Math.abs(nz) > maxDisp) {
+              o.dz = Math.sign(nz) * maxDisp;
+              if (Math.sign(o.vz) === Math.sign(nz)) o.vz = 0;
+            } else {
+              o.dz = nz;
+            }
           }
         }
 
@@ -2313,7 +2346,13 @@
         for (let i = 1; i < lastIdx; i++) {
           const o = offsets[i];
           o.vx += (-38 * o.dx - 5.8 * o.vx) * dt;
-          o.dx = clamp(o.dx + o.vx * dt, -9, 9);
+          const nx = o.dx + o.vx * dt;
+          if (Math.abs(nx) > 7) {
+            o.dx = Math.sign(nx) * 7;
+            if (Math.sign(o.vx) === Math.sign(nx)) o.vx = 0;
+          } else {
+            o.dx = nx;
+          }
           o.glint *= glintDecay;
         }
       } else if (still) {
@@ -2471,7 +2510,7 @@
         tVisible = entry.isIntersecting;
         tLast = 0;
         if (tVisible) scheduleThread();
-        else { cancelAnimationFrame(tFrame); tFrame = 0; }
+        else { wakeT.strength = 0; cancelAnimationFrame(tFrame); tFrame = 0; }
       }).observe(host);
     }
     if (window.ResizeObserver) new ResizeObserver(resizeThread).observe(host);
