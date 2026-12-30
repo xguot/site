@@ -660,11 +660,44 @@
         }
 
         case "pitcher": {
-          // Aesop's raven drops one stone into the water, sending ripples outward.
-          const phase = fract((t - 1.1) / 6.4);
-          const dip = smoothstep(0.08, 0.25, phase) * (1 - smoothstep(0.28, 0.50, phase));
+          // Aesop's raven steps back before bowing to pick up a fresh pebble,
+          // lifts clear of the rim, drops it in, and resets unseen on the bank.
+          const phase = fract((t - 0.5) / 8.4);
+          const step = smoothstep(0.02, 0.14, phase) * (1 - smoothstep(0.27, 0.40, phase));
+          const stoop = smoothstep(0.05, 0.16, phase) * (1 - smoothstep(0.24, 0.36, phase));
+          const hopBack = Math.sin(Math.PI * smoothstep(0.02, 0.14, phase));
+          const hopFwd = Math.sin(Math.PI * smoothstep(0.27, 0.40, phase));
+          const hopY = -0.042 * (hopBack + hopFwd);
+          const dip = smoothstep(0.43, 0.50, phase) * (1 - smoothstep(0.53, 0.68, phase));
+          const scale = 0.59;
+          const bx = -0.39 - 0.56 * step;
+          const by = -0.033 + hopY;
+          const headTilt = 0.13 * dip - 0.10 + 0.40 * stoop;
+          const bow = 0.96 * stoop;
+          const beakTip = (st, b, d) => {
+            const ht = 0.13 * d - 0.10 + 0.40 * b;
+            const nx = 0.917 - 0.44;
+            const ny = -0.556 + 0.28;
+            let x = 0.44 + nx * Math.cos(ht) - ny * Math.sin(ht);
+            let y = -0.28 + nx * Math.sin(ht) + ny * Math.cos(ht);
+            const bt = 0.96 * b;
+            const fx = x - 0.305;
+            const fy = y - 0.611;
+            const ang = bt + ht - 0.18;
+            x = -0.39 - 0.56 * st + scale * (0.305 + fx * Math.cos(bt) - fy * Math.sin(bt));
+            y = -0.033 + scale * (0.611 + fx * Math.sin(bt) + fy * Math.cos(bt));
+            return [x + 0.036 * Math.cos(ang), y + 0.036 * Math.sin(ang) + 0.006];
+          };
           if (i < mLen) {
-            bird(miniModel[i], 0.59, -0.39, -0.033, 1, t, 0.13 * dip - 0.10, out);
+            bird(miniModel[i], scale, bx, by, 1, t, headTilt, out);
+            if (stoop > 0.001) {
+              // Rigid seesaw tip around the ankles keeps the silhouette crisp.
+              const lx = (out.x - bx) / scale - 0.305;
+              const ly = (out.y - by) / scale - 0.611;
+              out.x = bx + scale * (0.305 + lx * Math.cos(bow) - ly * Math.sin(bow));
+              out.y = by + scale * (0.611 + lx * Math.sin(bow) + ly * Math.cos(bow));
+            }
+            out.wink = 1;
             return;
           }
           const k = i - mLen;
@@ -674,14 +707,32 @@
           }
           const stone = k - pitcher.length;
           if (stone < 7) {
-            const fall = clamp((phase - 0.25) / 0.26, 0, 1);
             const angle = stone * Math.PI / 3;
             const radius = stone === 6 ? 0 : 0.025;
-            out.x = 0.155 + 0.018 * dip + 0.125 * Math.min(1, fall * 2) + radius * Math.cos(angle);
-            out.y = -0.33 + 0.04 * dip + 0.59 * fall * fall + radius * Math.sin(angle);
+            let cx, cy;
+            let alpha = 0.95;
+            if (phase < 0.16) {
+              [cx, cy] = beakTip(1, 1, 0);
+            } else if (phase < 0.50) {
+              [cx, cy] = beakTip(step, stoop, dip);
+              cy += hopY;
+            } else if (phase < 0.80) {
+              const fall = clamp((phase - 0.50) / 0.14, 0, 1);
+              const [rx, ry] = beakTip(0, 0, 1);
+              cx = rx + (0.28 - rx) * Math.min(1, fall * 1.9);
+              cy = ry + (0.255 - ry) * fall * fall;
+              alpha = 0.95 * (1 - smoothstep(0.62, 0.68, phase));
+            } else {
+              // Reset on the bank while invisible so nothing snaps out of the jug.
+              [cx, cy] = beakTip(1, 1, 0);
+              alpha = 0.95 * smoothstep(0.91, 0.98, phase);
+            }
+            out.x = cx + radius * Math.cos(angle);
+            out.y = cy + radius * Math.sin(angle);
             out.tone = 6;
             out.size = 1.48;
-            out.alpha = 1 - smoothstep(0.50, 0.63, phase) + smoothstep(0.91, 1, phase);
+            out.alpha = alpha;
+            out.wink = phase < 0.80 ? 1 : 0;
             return;
           }
           const water = stone - 7;
@@ -690,9 +741,9 @@
           const start = Math.ceil(row * count / 11);
           const end = Math.ceil((row + 1) * count / 11);
           const u = 2 * (water - start) / (end - start - 1) - 1;
-          const impact = phase - 0.44 - 0.07 * Math.abs(u);
+          const impact = phase - 0.60 - 0.07 * Math.abs(u);
           const ripple = Math.exp(-((impact * 12) ** 2)) * Math.sin(impact * 48);
-          const rise = smoothstep(0.43, 0.56, phase) * (1 - smoothstep(0.78, 1, phase));
+          const rise = smoothstep(0.59, 0.69, phase) * (1 - smoothstep(0.84, 1, phase));
           const y = 0.044 + 0.027 * row - 0.043 * rise * (1 - row / 10);
           out.x = 0.28 + (pitcherRadius((y - lip) / jugHeight) - 0.028) * u;
           out.y = y + (0.009 * Math.sin(t * 2 - u * 4) + 0.042 * ripple) / (row + 1);
