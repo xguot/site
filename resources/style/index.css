@@ -163,7 +163,7 @@ body {
 
 @media (max-width: 36rem) {
   #content .home-links-wrap {
-    width: min(94vw, 21rem);
+    width: min(100%, 21rem);
     margin: 0.35rem auto 0;
   }
 
@@ -222,12 +222,16 @@ body {
 
 @media (max-width: 36rem) {
   .hero-portrait {
-    width: 8.5rem;
-    height: 8.5rem;
+    width: min(8.5rem, 39vw);
+    height: min(8.5rem, 39vw);
   }
 
   .hero-roost {
     margin-bottom: 2.2rem;
+  }
+
+  #content .home-intro p:not(.home-links) {
+    text-wrap: balance;
   }
 
   .home-intro {
@@ -272,20 +276,29 @@ body {
   display: none;
 }
 
-/* Tuck the small drawings on the right side beside the closing links when the margin is narrow. */
+/* Reserve a row for the link and drawing so the next heading clears both. */
+@media (max-width: 61.99rem) {
+  #content .raven-landing {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 0.5rem;
+  }
+
+  #content .raven-landing .raven-margin {
+    display: block;
+    width: min(100%, 13rem);
+    height: 6.5rem;
+    margin: 0 0 0 auto;
+    aspect-ratio: auto;
+  }
+}
+
 .raven-landing {
   position: relative;
 }
 
 #content .raven-landing .raven-margin {
-  position: absolute;
-  display: block;
-  margin: 0;
-  left: auto;
-  right: 0;
-  top: -1.45rem;
-  width: min(46%, 9.25rem);
-  height: 6rem;
   pointer-events: none;
   cursor: default;
 }
@@ -296,6 +309,9 @@ body {
   }
 
   #content .raven-landing .raven-margin {
+    display: block;
+    position: absolute;
+    margin: 0;
     top: 0.15rem;
     left: calc(100% + 1.15rem);
     right: auto;

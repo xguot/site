@@ -1273,13 +1273,19 @@
   }
 
   function measure() {
-    width = document.documentElement.clientWidth;
+    const nextWidth = document.documentElement.clientWidth;
+    if (nextWidth !== width) snap = true;
+    width = nextWidth;
     height = innerHeight;
     const ratio = Math.min(2, devicePixelRatio || 1);
-    canvas.width = Math.round(width * ratio);
-    canvas.height = Math.round(height * ratio);
+    // Mobile Chrome's 100vh includes the space behind its retractable bars.
+    // Keep the drawing surface in the same CSS pixels as the text rectangles.
+    canvas.style.height = height + "px";
+    const pixelsX = Math.round(width * ratio);
+    const pixelsY = Math.round(height * ratio);
+    if (canvas.width !== pixelsX) canvas.width = pixelsX;
+    if (canvas.height !== pixelsY) canvas.height = pixelsY;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    snap = true;
     invalidate();
   }
 
@@ -1454,7 +1460,22 @@
 
     const end = Math.max(0, document.documentElement.scrollHeight - height);
     let closest = perch || "branch";
-    if (scrollY <= 8) {
+    if (!wide && slots.length) {
+      // A tall section can occupy the screen while its closing link is still
+      // below the fold. Follow the visible illustration nearest the middle.
+      closest = "branch";
+      let distance = Infinity;
+      slots.forEach((rect, index) => {
+        const center = rect.top + rect.height / 2;
+        if (rect.bottom < 0 || rect.top > height) return;
+        const form = sections[index].form;
+        const score = Math.abs(center - height / 2) - (form === perch ? 24 : 0);
+        if (score < distance) {
+          closest = form;
+          distance = score;
+        }
+      });
+    } else if (scrollY <= 8) {
       closest = "branch";
     } else {
       const ranked = [
@@ -1477,6 +1498,7 @@
     }
     for (const [index, {form, section}] of sections.entries()) {
       const rect = slots[index];
+      const ext = sceneExtents[form];
       if (wide) {
         const sr = section.getBoundingClientRect();
         const hr = section.querySelector("h2")?.getBoundingClientRect();
@@ -1488,13 +1510,20 @@
           continue;
         }
       }
-      const size = Math.min(rect.width * 0.49, rect.height * 0.68);
-      const y = rect.top + rect.height / 2;
+      // Account for asymmetric drawings and leave space for the motion button.
+      let x = rect.left + rect.width / 2;
+      let y = rect.top + rect.height / 2;
+      let size = Math.min(rect.width * 0.49, rect.height * 0.68);
+      if (!wide) {
+        const room = Math.max(1, rect.width - 22);
+        size = Math.min(room / (ext.left + ext.right), (rect.height - 8) / (ext.top + ext.bottom));
+        x = rect.right - 20 - size * ext.right;
+        y += size * (ext.top - ext.bottom) / 2;
+        openings.push(rect);
+      }
       anchors[form] = {
-        x: rect.left + rect.width / 2, y,
-        half: size, lift: size, grain: Math.max(0.70, size * 0.0113)
+        x, y, half: size, lift: size, grain: Math.max(0.70, size * 0.0113), slot: rect
       };
-      if (!wide) openings.push(rect);
     }
     if (focused) closest = focused;
 
@@ -1506,8 +1535,8 @@
       controlX = wave.x + wave.half * (width < 580 ? 0.80 : 0.76);
       controlY = wave.y + (width < 580 ? 18 : 26);
     } else if (besideLink) {
-      controlX = anchor.x + anchor.half * 0.90;
-      controlY = anchor.y - 16;
+      controlX = anchor.slot.right + 1;
+      controlY = anchor.slot.top + anchor.slot.height / 2 - 16;
     } else {
       const ext = sceneExtents[closest] || {right: 0.82, bottom: 0.60};
       controlX = anchor.x + anchor.half * ext.right + 18;
@@ -1589,12 +1618,12 @@
           for (let i = 0; i < TOTAL; i++) dots[i].y += shiftY;
           startAt -= 0.85;
         }
-        const after = shiftY !== 0 ? 0 : 0.14;
+        const after = shiftY !== 0 || !wide ? 0 : 0.14;
         if (closest === "branch") {
           heroPhase = dest;
           heroNextAt = startAt + after + (dest === "wave" ? 14.0 : BRANCH_DURATION);
         }
-        // Subtle 140ms breath so the reader registers the section heading before departure.
+        // Let the reader register the new section before departure.
         queueMoves([{form: dest, after}], startAt);
       }
     }
@@ -1648,6 +1677,11 @@
     ctx.clip();
     wake.strength *= Math.exp(-4.5 * dt);
     const isDark = theme.matches;
+    // On small screens successive rows can pass by in a single swipe.
+    // Shorten the flight, then resume the normal animation speed on arrival.
+    const lagScale = wide ? 1 : 0.30;
+    const travel = !wide && moves.length && !moves[0].ripple
+      ? 1 - smoothstep(0.9, 1.65, time - moveStarted) : 0;
     const tint = snap ? 1 : 1 - Math.exp(-3.2 * dt);
     const splashDecay = Math.exp(-2.1 * dt);
     for (let i = 0; i < TOTAL; i++) {
@@ -1655,7 +1689,7 @@
       let change = false;
       if (!snap && !held && moves.length) {
         while (dot.step + 1 < moves.length && time >= moveStarted + moves[dot.step + 1].after +
-            (moves[dot.step + 1].ripple ? dot.rippleLag : dot.lag)) {
+            (moves[dot.step + 1].ripple ? dot.rippleLag : dot.lag * lagScale)) {
           dot.step++;
           const destination = resolveForm(moves[dot.step].form, i, anchors);
           if (dot.form !== destination) {
@@ -1785,7 +1819,7 @@
         } else if (point.leaf) {
           advance(dot, x, y, z, dt, leafSpring);
         } else {
-          advance(dot, x, y, z, dt, spring);
+          advance(dot, x, y, z, dt * (1 + 0.85 * travel), spring);
         }
       }
       dot.anchorX = box.x;
