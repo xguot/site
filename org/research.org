@@ -10,6 +10,7 @@ I study how to recover information from noisy or incomplete measurements, using 
   :END:
 
 #+html: <p class="section-meta">Independent research · Jul 2026–present</p>
+#+html: <div class="raven-perch raven-margin" data-perch="quantum" aria-label="Entangled quantum ravens — click to transform"><span class="dot-raven" aria-hidden="true"></span></div>
 
 I develop optimization-based decoders for quantum LDPC codes and compare them with belief propagation and ordered statistics decoding. Penalty tuning improved results in one noise setting, with no consistent advantage across the broader benchmark.
 
@@ -21,6 +22,7 @@ I develop optimization-based decoders for quantum LDPC codes and compare them wi
   :END:
 
 #+html: <p class="section-meta">Yale · Prof. Mengxia Liu’s group · Feb 2026–present</p>
+#+html: <div class="raven-perch raven-margin" data-perch="imaging" aria-label="Spectral and Stokes polarization raven — click to transform"><span class="dot-raven" aria-hidden="true"></span></div>
 
 I work on recovering 81 wavelength bands and four polarization components from a single lensless image. The reconstruction uses physical constraints to keep the estimated polarization valid.
 
@@ -32,6 +34,7 @@ I work on recovering 81 wavelength bands and four polarization components from a
   :END:
 
 #+html: <p class="section-meta">UVA BAL Lab · Prof. Xin Cynthia Tong · Apr 2026–present</p>
+#+html: <div class="raven-perch raven-margin" data-perch="pitcher" aria-label="Raven dropping pebbles into a pitcher — click to transform"><span class="dot-raven" aria-hidden="true"></span></div>
 
 PRISM fills gaps in longitudinal data while preserving the covariance implied by a statistical model. I develop the solver and evaluate it against established imputation methods. This work is supported by a $5,000 Double Hoo Research Grant.
 

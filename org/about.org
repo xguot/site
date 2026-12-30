@@ -21,6 +21,7 @@ and life finds its way to my [[file:blog/index.org][blog]].
 #+end_verse
 
 #+html: </div></div>
+#+html: <div class="raven-perch raven-center" data-perch="pitcher" aria-label="The raven and the wellspring pitcher — click to drop a pebble or transform"><span class="dot-raven" aria-hidden="true"></span></div>
 
 * Beyond the Terminal
   :PROPERTIES:
@@ -49,5 +50,7 @@ For education, experience, and independent study, see my [[file:cv.org][curricul
   :PROPERTIES:
   :CUSTOM_ID: colophon
   :END:
+
+#+html: <div class="raven-perch raven-margin" data-perch="branch" aria-label="Raven perched on a dotted branch — click to transform"><span class="dot-raven" aria-hidden="true"></span></div>
 
 Written in Org mode and published with Emacs. [[https://github.com/xguot/site][Source]].

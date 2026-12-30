@@ -11,6 +11,9 @@
   <p class="subtitle">Computer science · University of Virginia</p>
   <p>I study quantum error correction and build software for scientific computing.</p>
   <p class="home-links"><a href="./Xiyuan_Guo_CV.pdf">Curriculum vitae</a> · <a href="mailto:mhn4xq@virginia.edu">Email</a> · <a href="https://github.com/xguot">GitHub</a></p>
+  <div class="raven-perch raven-center" data-perch="branch" aria-label="Interactive dot-matrix raven perched on a branch — click to transform">
+    <span class="dot-raven" aria-hidden="true"></span>
+  </div>
 </section>
 #+end_export
 
@@ -20,6 +23,7 @@
   :END:
 
 #+html: <span id="research-heading"></span>
+#+html: <div class="raven-perch raven-margin" data-perch="quantum" aria-label="Entangled quantum ravens — click to transform"><span class="dot-raven" aria-hidden="true"></span></div>
 
 - *[[file:research.org::#qudec][Quantum error correction]]* — Decoding quantum faults from noisy measurements.
 - *[[file:research.org::#lensless][Computational imaging]]* — Recovering wavelength and polarization from a single image.
@@ -35,6 +39,7 @@
   :END:
 
 #+html: <span id="software-heading"></span>
+#+html: <div class="raven-perch raven-margin" data-perch="craft" aria-label="Raven on a terminal diff window — click to transform"><span class="dot-raven" aria-hidden="true"></span></div>
 
 - *[[https://github.com/xguot/difi][difi]]* — Review Git changes from the keyboard. Available in Homebrew Core.
 - Contributions to [[https://github.com/quantumlib/Stim/pull/1099][Stim]] and [[https://github.com/neovim/neovim/pulls?q=is%3Apr+author%3Axguot][Neovim]].
