@@ -1,0 +1,1671 @@
+/* Dot-matrix marginal illustrations for the homepage, using the site palette. */
+(function () {
+  "use strict";
+
+  var TOTAL = 780;
+  const ECHO = 96;
+
+  /* Dot grids sampled from the site’s raven silhouette. */
+  var FALLBACK_PERCH_52 = [
+    "",
+    "",
+    ".........................................###",
+    ".......................................#######",
+    "......................................###########",
+    ".....................................#####.########",
+    "....................................#############",
+    "..................................############",
+    "................................############",
+    "..............................##############",
+    "............................###############",
+    "..........................#################",
+    ".........................##################",
+    ".......................########ooo#########",
+    ".....................########ooooo#########",
+    "...................#########oooooo########",
+    ".................#########ooooooo########",
+    "................########oooooooo########",
+    "...............#######oooooooo##########",
+    ".............########oooooooo##########",
+    "...........########ooooooo############",
+    ".........########oooooo#############",
+    ".......##########o#################",
+    ".....#############################",
+    "....############......###########",
+    "....########.............######",
+    "...#######...............######",
+    "..######.................#####",
+    "..####...................#####",
+    "..........................####",
+    "...........................####",
+    "............................#####",
+    "............................######",
+    "...........................#######",
+    "...............................####",
+    ".................................####",
+    "",
+    "",
+    ""
+  ];
+
+  var FALLBACK_MINI_36 = [
+    "", "",
+    "...........................#####",
+    "..........................###.#####",
+    ".........................#########",
+    ".......................########",
+    ".....................#########",
+    "...................###########",
+    ".................#############",
+    "................#####ooo######",
+    ".............######ooooo#####",
+    "............#####oooooo#####",
+    "...........#####oooooo######",
+    ".........#####oooooo#######",
+    ".......######ooooo########",
+    ".....#######oo##########",
+    "....###################",
+    "...######.........####",
+    "..#####..........####",
+    ".####............####",
+    "..................###",
+    "...................###",
+    "....................###",
+    ".....................###",
+    ".......................##",
+    "", ""
+  ];
+
+  var FALLBACK_SOAR_60 = [
+    "", "", "", "", "",
+    ".........#....###",
+    "..........##########",
+    ".......################",
+    ".........#################",
+    "......######################",
+    "........####################",
+    ".........####################",
+    ".......#######.###############........##",
+    "................###############....####",
+    "...............#################.#####",
+    "................ooo###################",
+    ".................ooooo###############",
+    "..................oooooo#############",
+    "...................oooooooo###########",
+    "....................#oooooooo###########",
+    ".....................#ooooooooo############",
+    ".......................#ooooooooo###########",
+    "..........................ooooooooo##########",
+    "..........................#ooooooooo##########",
+    "..........................###ooooooooo#########",
+    ".........................######oooooooo#########",
+    ".......................##########ooooooo#########",
+    "......................########..###ooooooo#######",
+    ".....................########....####oooooo#######",
+    "....................#########.....######oooo#######",
+    "....................#########.......#######oo#######",
+    "....................#########.........##############",
+    ".....................#######............###########",
+    ".....................#######...............#########",
+    ".......................####.................########",
+    "............................................#########",
+    "............................................#########",
+    ".............................................#####.#",
+    ".............................................###.#.##",
+    "...............................................#.##",
+    "...............................................#",
+    "", "", "", ""
+  ];
+
+  function clamp(v, lo, hi) {
+    return v < lo ? lo : v > hi ? hi : v;
+  }
+
+  function fract(v) {
+    return v - Math.floor(v);
+  }
+
+  function smoothstep(e0, e1, x) {
+    var t = clamp((x - e0) / (e1 - e0), 0, 1);
+    return t * t * (3 - 2 * t);
+  }
+
+  function parseHex(hex, fallback) {
+    var s = (hex || "").trim().replace(/^#/, "");
+    if (s.length === 3) s = s[0] + s[0] + s[1] + s[1] + s[2] + s[2];
+    if (s.length !== 6) return fallback;
+    var n = parseInt(s, 16);
+    return isNaN(n) ? fallback : [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+
+  function computeDepthMap(cells) {
+    var active = new Set();
+    for (var i = 0; i < cells.length; i++) {
+      active.add(cells[i].gx + "," + cells[i].gy);
+    }
+    var depth = new Map();
+    var frontier = active;
+    for (var d = 0; frontier.size > 0; d++) {
+      var next = new Set();
+      frontier.forEach(function (key) {
+        var p = key.split(",");
+        var x = +p[0];
+        var y = +p[1];
+        if (
+          frontier.has((x - 1) + "," + y) &&
+          frontier.has((x + 1) + "," + y) &&
+          frontier.has(x + "," + (y - 1)) &&
+          frontier.has(x + "," + (y + 1))
+        ) {
+          next.add(key);
+        } else {
+          depth.set(key, d);
+        }
+      });
+      frontier = next;
+    }
+    return depth;
+  }
+
+  function cellsToModel(cells, cols, rows, axisX, axisY) {
+    var depthMap = computeDepthMap(cells);
+    var halfC = cols / 2;
+    var halfR = rows / 2;
+    var aspect = rows / cols;
+    var list = [];
+
+    for (var i = 0; i < cells.length; i++) {
+      var c = cells[i];
+      var nx = ((c.gx + 0.5) / halfC) - 1;
+      var ny = (((c.gy + 0.5) / halfR) - 1) * aspect;
+      var dp = Math.min(depthMap.get(c.gx + "," + c.gy) || 0, 5) / 5;
+      var proj = (nx - 0.85) * axisX + (ny + 0.56) * axisY;
+      var along = clamp(proj / 1.95, 0, 1);
+      list.push({
+        nx: nx,
+        ny: ny,
+        sheen: c.sheen,
+        depth: dp,
+        along: along,
+        baseTone: c.sheen
+          ? 2.5 + 0.35 * dp
+          : clamp(1.72 - 0.82 * (ny / aspect) - 0.5 * dp + 0.36 * nx, 0.06, 2.05)
+      });
+    }
+    list.sort(function (a, b) { return a.along - b.along; });
+    return list;
+  }
+
+  function rowsToCells(rowsArr) {
+    var cells = [];
+    for (var gy = 0; gy < rowsArr.length; gy++) {
+      var r = rowsArr[gy];
+      for (var gx = 0; gx < r.length; gx++) {
+        var ch = r.charAt(gx);
+        if (ch === "#" || ch === "o") {
+          cells.push({ gx: gx, gy: gy, sheen: ch === "o" });
+        }
+      }
+    }
+    return cells;
+  }
+
+  /* Read theme palette from CSS custom properties */
+  function readPalette() {
+    var cs = getComputedStyle(document.documentElement);
+    return {
+      /* 0:deep, 1:mid, 2:light, 3:foam, 4:water/cyan, 5:rose/fault, 6:bark/pebble, 7:violet/stokes */
+      colors: [
+        parseHex(cs.getPropertyValue("--raven-deep"), [28, 47, 41]),
+        parseHex(cs.getPropertyValue("--raven-mid"), [53, 85, 74]),
+        parseHex(cs.getPropertyValue("--raven-light"), [90, 140, 123]),
+        parseHex(cs.getPropertyValue("--raven-foam"), [132, 184, 166]),
+        parseHex(cs.getPropertyValue("--raven-water"), [54, 142, 152]),
+        parseHex(cs.getPropertyValue("--raven-rose"), [186, 74, 98]),
+        parseHex(cs.getPropertyValue("--raven-bark"), [146, 116, 92]),
+        parseHex(cs.getPropertyValue("--raven-violet"), [122, 102, 176])
+      ],
+      glow: parseFloat(cs.getPropertyValue("--raven-glow")) || 0
+    };
+  }
+
+  // Draw the still parts as strings of dots. All coordinates are relative to
+  // the half-width of the scene, so the drawings keep their proportions.
+  function stroke(points, count, path, tone, size = 1, alpha = 1) {
+    for (let i = 0; i < count; i++) {
+      const u = i / (count - 1);
+      const [x, y] = path(u);
+      points.push({x, y, tone, size, alpha});
+    }
+  }
+
+  function ring(points, count, x, y, rx, ry, tone, size, alpha) {
+    stroke(points, count, u => {
+      const a = 2 * Math.PI * u * (count - 1) / count;
+      return [x + rx * Math.cos(a), y + ry * Math.sin(a)];
+    }, tone, size, alpha);
+  }
+
+  // Parametric portrait-cradling branch curve in branch-local coordinates.
+  // Follows the lower contour of the circular portrait with a consistent gap
+  // instead of slicing behind it, seating the raven on the left shoulder and
+  // sweeping lightly up into leaves on the right.
+  function cradleY(x, box) {
+    const cx = box.cx;
+    const R = box.R;
+    const rC = R + box.gap;
+    const dx = x - cx;
+    const adx = Math.abs(dx);
+    const join = 0.72 * R;
+    let y;
+    if (adx <= join) {
+      y = -R + Math.sqrt(Math.max(0.01, rC * rC - dx * dx));
+    } else {
+      const root = Math.sqrt(Math.max(0.01, rC * rC - join * join));
+      const yJoin = -R + root;
+      const slopeJoin = join / Math.max(0.1, root);
+      const beyond = adx - join;
+      // C1-continuous tangent from the circular arc, relaxing smoothly into a
+      // gentler perch shoulder on the left and a slightly higher leafy sweep on the right.
+      const damp = dx < 0 ? 0.56 : 0.22;
+      y = yJoin - slopeJoin * beyond / (1 + damp * beyond);
+    }
+    return y + 0.012 * Math.sin(4.2 * dx);
+  }
+
+  function branchDots(count) {
+    const branch = [];
+    // Store normalized roles so each dot conforms cleanly to the portrait
+    // radius at every viewport width (desktop, tablet, and mobile).
+    const twigs = [
+      // [sBase, dx, dy, n] relative to portrait cradle coordinates
+      [-0.80, -0.34, 0.15, 11],
+      [-0.44, 0.24, -0.17, 9],
+      [0.44, 0.34, -0.36, 13],
+      [0.80, 0.42, -0.09, 11]
+    ];
+    for (const [s, dx, dy, n] of twigs) {
+      for (let i = 0; i < n; i++) {
+        const u = i / (n - 1);
+        branch.push({kind: "twig", s, dx, dy, u, tone: 6, size: 0.96 - 0.18 * u, alpha: 0.94});
+      }
+    }
+    const leaves = [
+      // [sAnchor, ox, oy, dx, dy]
+      [-0.80, -0.34, 0.15, -0.22, -0.05],
+      [-0.80, -0.24, 0.10, -0.11, -0.18],
+      [-0.80, -0.32, 0.14, -0.20, 0.11],
+      [-0.44, 0.24, -0.17, 0.10, -0.18],
+      [0.44, 0.34, -0.36, 0.04, -0.27],
+      [0.44, 0.24, -0.25, -0.08, -0.22],
+      [0.80, 0.42, -0.09, 0.24, -0.13],
+      [0.80, 0.32, -0.06, 0.10, -0.24],
+      [0.80, 0.42, -0.09, 0.19, 0.09],
+      [0.58, 0.06, -0.04, 0.13, -0.20],
+      [-0.64, -0.08, -0.02, -0.16, -0.18]
+    ];
+    for (const [s, ox, oy, dx, dy] of leaves) {
+      for (let i = 0; i < 10; i++) {
+        const u = (Math.floor(i / 2) + 0.5) / 5;
+        const width = (i % 2 ? 0.19 : -0.08) * Math.sin(Math.PI * u);
+        branch.push({
+          kind: "leaf", s, ox, oy, dx, dy, u, width,
+          size: 0.88 + 0.50 * Math.sin(Math.PI * u),
+          tone: 1.2 + 0.95 * u + (i % 2) * 0.55,
+          alpha: 0.95, leaf: u
+        });
+      }
+    }
+    const stem = count - branch.length;
+    for (let i = 0; i < stem; i++) {
+      const u = i / (stem - 1);
+      // Taper delicately from the raven's sturdy left perch under the portrait
+      // and out into a lighter leafy tip on the right.
+      const weight = Math.sin(Math.PI * u) ** 0.72 * (1.28 - 0.62 * u);
+      const perchBoost = Math.exp(-(((u - 0.22) * 4.5) ** 2)) * 0.35;
+      branch.push({
+        kind: "stem", u, tone: 6, alpha: 0.98,
+        size: 0.78 + 1.12 * weight + perchBoost + 0.09 * Math.sin(71 * u),
+        shine: 0.08 + 0.07 * Math.cos(49 * u)
+      });
+    }
+    return branch;
+  }
+
+  const lip = -0.18;
+  const jugHeight = 0.35 - lip;
+
+  function pitcherDots() {
+    const ink = [];
+    // A low bank with a few more pebbles within reach.
+    stroke(ink, 64, u => [-0.89 + 1.73 * u, 0.353 + 0.013 * Math.sin(7 * u)], 1.2, 1, 0.66);
+    for (const [x, y, r] of [[-0.54, 0.324, 0.079], [-0.66, 0.342, 0.05], [-0.45, 0.344, 0.04]]) {
+      ring(ink, 12, x, y, r, r * 0.56, 6, 1.16);
+    }
+    ring(ink, 40, 0.28, 0.37, 0.33, 0.038, 1.4, 0.95, 0.47);
+    // A flared lip, narrow neck, round belly and loop handle.
+    for (const side of [-1, 1]) {
+      stroke(ink, 32, u => [0.28 + side * pitcherRadius(u), lip + jugHeight * u], 6, 1.18);
+    }
+    ring(ink, 34, 0.28, lip, 0.155, 0.036, 6, 1.08, 0.94);
+    stroke(ink, 25, u => [0.41 + 0.12 * u + 0.175 * Math.sin(Math.PI * u),
+      lip + 0.06 + 0.29 * u], 6, 1.12);
+    stroke(ink, 16, u => [0.10 + 0.36 * u, 0.35 + 0.012 * Math.sin(Math.PI * u)], 6);
+    return ink;
+  }
+
+  function pitcherRadius(u) {
+    return 0.155 - 0.048 * Math.sin(2 * Math.PI * u) + 0.083 * Math.sin(Math.PI * u) ** 4 + 0.025 * u;
+  }
+
+  function quillDots() {
+    const ink = [];
+    const tag = (startIdx, extra) => {
+      for (let i = startIdx; i < ink.length; i++) Object.assign(ink[i], extra);
+    };
+    // Elliptical glass rim, sloping shoulders and a dark pool of ink.
+    const neck = -0.36;
+    ring(ink, 30, neck, 0.08, 0.15, 0.042, 1.6, 1.16);
+    ring(ink, 26, neck, 0.14, 0.15, 0.035, 2, 0.96);
+    for (const side of [-1, 1]) {
+      stroke(ink, 7, u => [neck + side * 0.14, 0.09 + 0.12 * u], 1.2);
+      stroke(ink, 9, u => [neck + side * (0.14 + 0.15 * Math.sin(u * Math.PI / 2)),
+        0.21 + 0.12 * u], 1.5, 1.18);
+      stroke(ink, 9, u => [neck + side * (0.29 - 0.04 * u * u), 0.33 + 0.20 * u], 1.5, 1.18);
+    }
+    ring(ink, 46, neck, 0.53, 0.25, 0.048, 1, 1.12);
+    const surfaceStart = ink.length;
+    ring(ink, 38, neck, 0.35, 0.25, 0.038, 7, 1.04);
+    tag(surfaceStart, {part: "surface", row: 0, uPool: 0});
+    for (let i = surfaceStart; i < ink.length; i++) {
+      ink[i].uPool = (ink[i].x - neck) / 0.25;
+    }
+    for (let row = 0; row < 5; row++) {
+      const rowStart = ink.length;
+      stroke(ink, 17, u => [neck + (u - 0.5) * (0.49 - 0.012 * row),
+        0.37 + 0.029 * row + 0.035 * Math.sin(Math.PI * u)], 0.36, 1.22, 0.88);
+      for (let i = rowStart; i < ink.length; i++) {
+        ink[i].part = "pool";
+        ink[i].row = row + 1;
+        ink[i].uPool = (ink[i].x - neck) / 0.245;
+      }
+    }
+
+    // Sweep the barbs along a curved shaft. Shorter ones leave a few
+    // natural splits in the two unequal vanes of the feather.
+    const featherStart = ink.length;
+    const shaft = u => [neck + 0.61 * u + 0.50 * u * u, 0.08 - 1.04 * u + 0.38 * u * u];
+    stroke(ink, 54, shaft, 2.7, 1.15);
+    tag(featherStart, {part: "feather"});
+    for (let i = featherStart; i < ink.length; i++) {
+      ink[i].featherU = (i - featherStart) / 53;
+    }
+    const barbs = [];
+    let total = 0;
+    for (let j = 0; j < 34; j++) {
+      const u = (j + 0.5) / 34;
+      for (const side of [-1, 1]) {
+        const split = side < 0 ? j === 8 || j === 22 : j === 13 || j === 26;
+        const length = Math.sin(Math.PI * u) ** 0.72 * (split ? 0.38 : 1);
+        total += length * (side < 0 ? 0.82 : 1);
+        barbs.push({u, side, length, total});
+      }
+    }
+    const start = ink.length;
+    for (const barb of barbs) {
+      const {u, side, length} = barb;
+      const count = start + Math.round((TOTAL - start) * barb.total / total) - ink.length;
+      for (let i = 0; i < count; i++) {
+        const v = (i + 1) / count;
+        const t = 0.19 + 0.80 * u + length * v * 0.115;
+        const [x, y] = shaft(t);
+        const w = (side < 0 ? -0.15 : 0.205) * length * v;
+        ink.push({x: x + w * (0.79 - 0.63 * t), y: y + w * (0.60 + 0.39 * t),
+          z: side * w * 0.5, size: 0.94 + 0.24 * (1 - v),
+          tone: (side < 0 ? 1.3 : 0.28) + 0.84 * u + 0.41 * (1 - v),
+          part: "feather", featherU: t});
+      }
+    }
+    return ink;
+  }
+
+  function terminalDots(count) {
+    const ink = [];
+    // Window, title bar, and a shell prompt large enough for the margin.
+    for (const y of [-0.21, 0.55]) {
+      stroke(ink, 55, u => [-0.73 + 1.46 * u, y], 1.25);
+    }
+    for (const x of [-0.79, 0.79]) {
+      stroke(ink, 25, u => [x, -0.15 + 0.64 * u], 1.25);
+      for (const y of [-0.15, 0.49]) {
+        stroke(ink, 3, u => {
+          const angle = (1 + 2 * u) * Math.PI / 8;
+          return [x - Math.sign(x) * 0.06 * (1 - Math.cos(angle)),
+            y + Math.sign(y) * 0.06 * Math.sin(angle)];
+        }, 1.25);
+      }
+    }
+    stroke(ink, 55, u => [-0.76 + 1.52 * u, -0.03], 1.55, 0.86, 0.7);
+    [5, 6, 2].forEach((tone, i) => ring(ink, 7, -0.67 + i * 0.106, -0.12, 0.028, 0.028, tone));
+    for (const side of [-1, 1]) {
+      stroke(ink, 11, u => [-0.62 + 0.14 * u, 0.25 + side * 0.13 * (1 - u)], 1.5, 1.44);
+    }
+    stroke(ink, 11, u => [-0.44 + u * 0.16, 0.38], 2, 1.35);
+    // A change branches off and merges back into the main line.
+    const trackStart = ink.length;
+    const commits = [[-0.095, 0.33], [0.266, 0.33], [0.626, 0.33], [0.266, 0.11]];
+    for (const [x, y] of commits) {
+      ring(ink, 14, x, y, 0.055, 0.055, y < 0.2 ? 5 : 2.1, 1.14, 1);
+    }
+    const available = count - ink.length;
+    for (const upper of [true, false]) {
+      const n = upper ? Math.ceil(available / 2) : Math.floor(available / 2);
+      for (let i = 0; i < n; i++) {
+        const u = i / (n - 1);
+        const x = -0.095 + u * 0.721;
+        const split = smoothstep(0.04, 0.42, u) * (1 - smoothstep(0.58, 0.96, u));
+        const y = 0.33 - (upper ? 0.22 * split : 0);
+        const gap = commits.some(([cx, cy]) => Math.hypot(cx - x, cy - y) < 0.055);
+        ink.push({x, y, tone: upper ? 5 : 2, size: 0.93, alpha: gap ? 0.10 : 0.76});
+      }
+    }
+    return {ink, trackStart};
+  }
+
+  function createSceneEvaluator(perchModel, miniModel, soaring) {
+    const pLen = perchModel.length;
+    const mLen = miniModel.length;
+    const branch = branchDots(TOTAL - pLen);
+    const pitcher = pitcherDots();
+    const quill = quillDots();
+    const terminal = terminalDots(TOTAL - mLen);
+
+    // Articulate the head at the neck and leave the feet on the perch.
+    function bird(d, scale, x, y, facing, time, tilt, out) {
+      const head = smoothstep(0.06, 0.49, d.nx) * (1 - smoothstep(-0.41, -0.15, d.ny));
+      const turn = tilt * head;
+      const neckX = d.nx - 0.44;
+      const neckY = d.ny + 0.28;
+      const breath = 0.014 * Math.sin(1.8 * time) * (1 - smoothstep(0, 0.40, d.ny));
+      const tail = smoothstep(0.25, 0.94, -d.nx);
+      const sway = 0.042 * tail * Math.sin(1.27 * time - 1.8 * tail);
+      const shine = Math.exp(-(((d.along - 1.6 * fract(time / 8) + 0.25) * 7) ** 2));
+      out.x = x + facing * scale * (0.44 + neckX * Math.cos(turn) - neckY * Math.sin(turn) + breath * d.nx);
+      out.y = y + scale * (-0.28 + neckX * Math.sin(turn) + neckY * Math.cos(turn) - breath + sway);
+      out.z = (d.depth * 0.16 + sway) * scale;
+      out.size = 1 + 0.06 * d.depth + 0.10 * shine;
+      out.tone = d.baseTone;
+      out.shine = 0.44 * shine;
+    }
+
+    return function evalScene(form, i, t, out, box) {
+      out.z = 0;
+      out.shine = 0;
+      out.size = 1;
+      out.alpha = 0.95;
+      out.wink = 0;
+
+      switch (form) {
+        case "branch": {
+          if (i < pLen) {
+            // Seat the raven's claws cleanly on the left shoulder of the cradle arc.
+            const perchX = box.cx - box.R - 0.74;
+            const perchY = cradleY(perchX, box);
+            const lookIdle = 0.19 * Math.sin(t * 1.6) * Math.max(0, Math.sin(t * 0.78)) ** 4;
+            const look = lookIdle + (box.linkLook || 0);
+            bird(perchModel[i], 0.82, perchX - 0.22, perchY - 0.435, 1, t, look, out);
+            return;
+          }
+          const twig = branch[i - pLen];
+          const leftEnd = box.cx - box.R - 1.48;
+          const rightEnd = box.cx + box.R + 1.24;
+          const xAt = s => box.cx + (s < 0 ? -s * (leftEnd - box.cx) : s * (rightEnd - box.cx));
+          let bx, by;
+          if (twig.kind === "stem") {
+            bx = leftEnd + (rightEnd - leftEnd) * twig.u;
+            by = cradleY(bx, box);
+          } else if (twig.kind === "twig") {
+            const ax = xAt(twig.s);
+            const ay = cradleY(ax, box);
+            bx = ax + twig.dx * twig.u;
+            by = ay + twig.dy * twig.u + 0.022 * Math.sin(Math.PI * twig.u);
+          } else {
+            const ax = xAt(twig.s) + twig.ox;
+            const ay = cradleY(xAt(twig.s), box) + twig.oy;
+            bx = ax + twig.dx * twig.u - twig.dy * twig.width;
+            by = ay + twig.dy * twig.u + twig.dx * twig.width;
+          }
+          const breeze = Math.sin(1.35 * t - bx * 1.5);
+          out.x = bx;
+          out.y = by + (0.004 + 0.028 * (twig.leaf || 0)) * breeze;
+          out.tone = twig.tone;
+          out.alpha = twig.alpha;
+          out.size = twig.size;
+          out.shine = twig.shine || 0;
+          return;
+        }
+        case "soar": {
+          const feather = soaring[i];
+          const span = Math.abs(feather.nx * 0.78 + feather.ny * 0.62);
+          const lift = Math.sin(3.2 * t - 1.9 * span) * span ** 1.6;
+          out.x = feather.nx - 0.045 * lift;
+          out.y = feather.ny - 0.16 * lift + 0.035 * Math.sin(3.2 * t);
+          out.z = 0.27 * lift + 0.18 * feather.depth;
+          out.tone = feather.baseTone;
+          out.shine = 0.18 * (1 + lift);
+          return;
+        }
+
+        case "wave": {
+          // Mirror-symmetric 3D braided ribbon whose central V-pinch sits cleanly
+          // in the open air below the circular portrait, while its twin crests
+          // rise just outside the portrait's flanks with smooth radial clearance.
+          const pair = Math.floor(i / 2);
+          const lane = (pair % 6) / 5 - 0.5;
+          const x = (Math.floor(pair / 6) + 0.5 + 0.63 * lane) / box.columns;
+          // Open the lobes slightly further out on narrow screens to clear the portrait.
+          const u = x - box.bend * Math.sin(Math.PI * x);
+          const side = i % 2 ? 1 : -1;
+          const phase = 13 * u - 2.05 * t;
+          const crest = Math.sin(Math.PI * Math.min(1, u / 0.87)) ** 1.75;
+          const tail = smoothstep(0.74, 1, x);
+          const envelope = smoothstep(0, 0.28, u);
+          const turn = 7 * u + 0.47 * Math.sin(1.05 * t);
+          const pinch = envelope * Math.sin(turn);
+          const depth = Math.cos(turn + 2.6 * lane - 1.05 * t);
+          const scatter = fract(Math.sin(pair * 21.7) * 4117.3) - 0.5;
+          const pulse = 0.5 + 0.5 * Math.cos(phase + lane);
+          const wx = side * (x + 0.009 * lane * pinch + tail * scatter * 0.048);
+          let wy = -0.81 * crest + 0.39 * smoothstep(0.49, 0.9, u) - 0.31 * tail
+            + 0.52 * pinch * (lane + 0.14 * Math.sin(phase + 2.4 * lane))
+            + (0.016 + 0.10 * envelope) * Math.sin(phase + lane)
+            + tail * scatter * 0.44;
+          // Smooth radial push around the circular portrait so zero dots get bitten off.
+          const prX = box.photoR;
+          const prY = box.photoRY;
+          const cY = box.photoCY;
+          const nxP = wx / prX;
+          const nyP = (wy - cY) / prY;
+          const distP = Math.hypot(nxP, nyP);
+          if (distP < 1.0) {
+            const rimY = cY + prY * Math.sqrt(Math.max(0.01, 1 - Math.min(0.98, nxP * nxP)));
+            wy = rimY + 0.08 * (1 - Math.min(1, Math.abs(nxP)));
+          }
+          out.x = wx;
+          out.y = wy;
+          out.z = 0.39 * depth * envelope;
+          out.size = (0.77 + 0.24 * pulse + 0.17 * depth) * (0.66 + 0.34 * envelope);
+          out.alpha = (0.71 + 0.22 * depth) * (1 - 0.97 * tail) * (0.46 + 0.54 * envelope);
+          out.tone = 1.05 + 0.68 * depth + 0.78 * crest;
+          out.shine = 0.46 * pulse * crest;
+          return;
+        }
+
+        case "echo": {
+          // Two fine strands carry a glint along "quantum error correction".
+          const u = Math.floor((i - TOTAL + ECHO) / 2) / (ECHO / 2 - 1);
+          const speed = box.boost ? 2.6 : 1.85;
+          const phase = Math.PI * 5 * u - speed * t + (i % 2) * Math.PI;
+          const glow = Math.exp(-(((u - (t - 1.8) * 0.30) * 5) ** 2));
+          out.x = 2 * u - 1;
+          out.y = Math.sin(phase) * Math.sin(Math.PI * u);
+          out.z = 0.16 * Math.cos(phase);
+          out.size = 0.72 + 0.28 * glow + (box.boost ? 0.16 : 0);
+          out.alpha = (0.36 + 0.42 * glow + (box.boost ? 0.18 : 0)) * Math.sin(Math.PI * u) ** 0.55;
+          out.tone = i % 2 ? 4 : 1.6;
+          out.shine = box.boost ? 0.35 : 0;
+          return;
+        }
+
+        case "quill": {
+          const cell = quill[i];
+          Object.assign(out, cell);
+          // Periodically dip the quill tip into the inkwell, sending ripples across
+          // the meniscus and leaving fresh violet ink gleaming on the lower nib.
+          const phase = fract((t - 0.6) / 6.6);
+          const dip = smoothstep(0.08, 0.27, phase) * (1 - smoothstep(0.34, 0.58, phase));
+          const impact = phase - 0.25 - 0.055 * Math.abs(cell.uPool || 0);
+          const ripple = Math.exp(-((impact * 12) ** 2)) * Math.sin(impact * 44);
+          if (cell.part === "feather") {
+            const uF = cell.featherU || 0;
+            const plunge = dip * (1 - 0.42 * smoothstep(0.25, 1, uF));
+            out.x -= 0.082 * plunge;
+            out.y += 0.24 * plunge;
+            // Flex only above the inkwell rim. Light runs along the feather in waves.
+            const reach = Math.max(0, 0.08 - out.y);
+            const lean = 0.048 * reach * Math.sin(1.3 * t - 1.5 * reach);
+            out.x += lean * reach;
+            out.y += lean * (out.x + 0.36);
+            const glint = 0.5 + 0.5 * Math.cos(5 * (out.x - out.y) - 1.8 * t);
+            const wet = smoothstep(0.24, 0.36, phase) * (1 - smoothstep(0.76, 0.96, phase))
+              * (1 - smoothstep(0.04, 0.34, uF));
+            if (wet > 0.02) {
+              out.tone = out.tone + (7 - out.tone) * wet * 0.85;
+              out.size *= 1 + 0.14 * wet;
+            }
+            out.shine = 0.44 * glint ** 6 * reach + 0.36 * wet;
+            // Softly tuck the submerged nib tip inside the bottle meniscus.
+            if (out.y > 0.335) out.alpha *= Math.max(0.25, 1 - (out.y - 0.335) * 10);
+          } else if (cell.part === "surface" || cell.part === "pool") {
+            const depthScale = 1 / ((cell.row || 0) + 1);
+            const slosh = 0.008 * Math.sin(t * 2.1 - (cell.uPool || 0) * 3.8);
+            const rise = -0.022 * smoothstep(0.21, 0.36, phase) * (1 - smoothstep(0.46, 0.70, phase));
+            out.y += (slosh + 0.038 * ripple + rise) * depthScale;
+            out.shine = (0.12 + 0.58 * Math.abs(ripple)) * depthScale;
+            if (cell.part === "surface") {
+              out.size *= 1 + 0.20 * Math.abs(ripple);
+            }
+          }
+          return;
+        }
+
+        case "pitcher": {
+          // Aesop's raven drops one stone into the water, sending ripples outward.
+          const phase = fract((t - 1.1) / 6.4);
+          const dip = smoothstep(0.08, 0.25, phase) * (1 - smoothstep(0.28, 0.50, phase));
+          if (i < mLen) {
+            bird(miniModel[i], 0.59, -0.39, -0.033, 1, t, 0.13 * dip - 0.10, out);
+            return;
+          }
+          const k = i - mLen;
+          if (k < pitcher.length) {
+            Object.assign(out, pitcher[k]);
+            return;
+          }
+          const stone = k - pitcher.length;
+          if (stone < 7) {
+            const fall = clamp((phase - 0.25) / 0.26, 0, 1);
+            const angle = stone * Math.PI / 3;
+            const radius = stone === 6 ? 0 : 0.025;
+            out.x = 0.155 + 0.018 * dip + 0.125 * Math.min(1, fall * 2) + radius * Math.cos(angle);
+            out.y = -0.33 + 0.04 * dip + 0.59 * fall * fall + radius * Math.sin(angle);
+            out.tone = 6;
+            out.size = 1.48;
+            out.alpha = 1 - smoothstep(0.50, 0.63, phase) + smoothstep(0.91, 1, phase);
+            return;
+          }
+          const water = stone - 7;
+          const count = TOTAL - mLen - pitcher.length - 7;
+          const row = Math.floor(water * 11 / count);
+          const start = Math.ceil(row * count / 11);
+          const end = Math.ceil((row + 1) * count / 11);
+          const u = 2 * (water - start) / (end - start - 1) - 1;
+          const impact = phase - 0.44 - 0.07 * Math.abs(u);
+          const ripple = Math.exp(-((impact * 12) ** 2)) * Math.sin(impact * 48);
+          const rise = smoothstep(0.43, 0.56, phase) * (1 - smoothstep(0.78, 1, phase));
+          const y = 0.044 + 0.027 * row - 0.043 * rise * (1 - row / 10);
+          out.x = 0.28 + (pitcherRadius((y - lip) / jugHeight) - 0.028) * u;
+          out.y = y + (0.009 * Math.sin(t * 2 - u * 4) + 0.042 * ripple) / (row + 1);
+          out.tone = 4;
+          out.size = 1.03 - 0.02 * row;
+          out.alpha = 0.95 - 0.055 * row;
+          out.shine = (0.24 + 0.5 * Math.abs(ripple)) / (row + 1);
+          return;
+        }
+
+        case "craft": {
+          if (i < mLen) {
+            const watch = 0.16 + 0.14 * Math.sin(1.2 * t);
+            bird(miniModel[i], 0.405, 0.42, -0.46, -1, t, watch, out);
+            return;
+          }
+          const k = i - mLen;
+          const cell = terminal.ink[k];
+          Object.assign(out, cell);
+          if (k >= terminal.trackStart) {
+            const front = 1.24 * fract(t / 4.8) - 0.33;
+            const pulse = Math.exp(-(((cell.x - front) * 12) ** 2));
+            out.shine = 0.76 * pulse;
+            out.size *= 1 + 0.36 * pulse;
+          } else if (k >= terminal.trackStart - 11) {
+            out.alpha = 0.58 + 0.42 * Math.cos(3.1 * t);
+          } else if (k >= terminal.trackStart - 33) {
+            // Occasional eye-wink: smoothly fold `>` flat into `-`, pause, then open back up.
+            const wt = fract((t - 1.4) / 3.4);
+            const wink = smoothstep(0.10, 0.16, wt) * (1 - smoothstep(0.28, 0.36, wt));
+            out.y = 0.25 + (cell.y - 0.25) * (1 - wink);
+            out.shine = 0.34 * wink;
+            out.size *= 1 + 0.10 * wink;
+            out.wink = 1;
+          }
+          return;
+        }
+      }
+    };
+  }
+
+  const canvas = document.querySelector("canvas.living-raven");
+  const ctx = canvas?.getContext("2d");
+  if (!ctx) return;
+
+  // Sample both SVGs into the same canvas before sizing it to the viewport.
+  // Local file previews can block pixel reads, so keep the pre-sampled grids.
+  async function loadImage(path) {
+    const image = new Image();
+    image.src = path;
+    try {
+      await image.decode();
+      return image;
+    } catch {
+      return null;
+    }
+  }
+
+  function sample(image, cols, rows, fallback) {
+    if (!image) return rowsToCells(fallback);
+    canvas.width = cols;
+    canvas.height = rows;
+    ctx.drawImage(image, 0, 0, cols, rows);
+    let pixels;
+    try {
+      pixels = ctx.getImageData(0, 0, cols, rows).data;
+    } catch {
+      return rowsToCells(fallback);
+    }
+    const cells = [];
+    for (let gy = 0; gy < rows; gy++) {
+      for (let gx = 0; gx < cols; gx++) {
+        const offset = (gy * cols + gx) * 4;
+        if (pixels[offset + 3] < 112) continue;
+        if (cols === 36 && gx === 29 && gy === 3) continue;
+        cells.push({gx, gy, sheen: pixels[offset + 1] > 100});
+      }
+    }
+    return cells.length > 80 ? cells : rowsToCells(fallback);
+  }
+
+  const content = document.getElementById("content");
+  const intro = document.querySelector(".home-intro");
+  const portrait = document.querySelector(".hero-portrait");
+  const threadBand = document.querySelector(".home-thread");
+  const heading = document.createRange();
+  heading.selectNodeContents(document.getElementById("about-heading"));
+  const topic = document.querySelector(".hero-topic");
+  const button = document.querySelector(".raven-motion");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const theme = matchMedia("(prefers-color-scheme: dark)");
+  const sections = [];
+  const dots = [];
+  const wake = {x: 0, y: 0, vx: 0, vy: 0, strength: 0, timestamp: 0};
+  const point = {};
+  const thread = {
+    count: 0,
+    posX: null,
+    posY: null,
+    offsets: null,
+    focusX: null,
+    focusAmt: 0,
+    focusKind: "",
+    ripple: 0,
+    wakeUp: null
+  };
+  let palette = readPalette().colors;
+  let evaluate, width, height, boxes, active, perch, focused;
+  let last = 0, time = 0, frame = 0, moveStarted = 0, breachTimer = 0;
+  let lastScrollY = scrollY, scrollImpulse = 0;
+  let flockTop = 0, flockBottom = 0;
+  let moves = [];
+  let dirty = true, held = false, snap = true, topicHovered = false;
+  let linkLook = 0;
+
+  function clearBreach() {
+    if (breachTimer) {
+      clearTimeout(breachTimer);
+      breachTimer = 0;
+    }
+  }
+
+  function queueMoves(nextMoves, startAt = time) {
+    moves = nextMoves;
+    moveStarted = startAt;
+    for (let i = 0; i < TOTAL; i++) dots[i].step = -1;
+  }
+
+  function resolveForm(form, i, anchors) {
+    return form === "wave" && anchors.echo && i >= TOTAL - ECHO ? "echo" : form;
+  }
+
+  function measure() {
+    width = document.documentElement.clientWidth;
+    height = innerHeight;
+    const ratio = Math.min(2, devicePixelRatio || 1);
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    snap = true;
+    invalidate();
+  }
+
+  function layout() {
+    const photo = portrait.getBoundingClientRect();
+    const name = heading.getBoundingClientRect();
+    const subtitle = document.querySelector(".home-intro .subtitle")?.getBoundingClientRect();
+    const nav = document.querySelector("nav#main")?.getBoundingClientRect();
+    const lines = topic.getClientRects();
+    const column = content.getBoundingClientRect();
+    const slots = sections.map(({slot}) => slot.getBoundingClientRect());
+    const wide = slots[0]?.left >= column.right;
+    const half = clamp((photo.left - 10) / 2.33, 1, photo.width / 2);
+    const middle = photo.top + photo.height / 2;
+    const portraitR = photo.width / (2 * half);
+    const branch = {
+      x: photo.left, y: photo.bottom,
+      R: portraitR, cx: portraitR, gap: clamp(10.5 / half, 0.11, 0.22),
+      half, lift: half, grain: Math.max(0.58, half * 0.0145),
+      linkLook
+    };
+    // Use the actual line boxes so the drawing follows font size and wrapping.
+    const gap = lines.length === 1 ? parseFloat(getComputedStyle(topic).lineHeight) - lines[0].height : 0;
+    const echo = gap > 8 ? {
+      x: lines[0].left + lines[0].width / 2, y: lines[0].bottom + gap / 2,
+      half: lines[0].width / 2, lift: Math.min(2.6, gap * 0.21),
+      grain: 0.80, boost: topicHovered
+    } : null;
+    const spread = Math.min(width * 0.46, column.width * 0.60);
+    const waveGap = Math.max(10, name.top - photo.bottom);
+    const waveY = photo.bottom + Math.min(18, waveGap * 0.44);
+    const lift = Math.min(photo.height * 0.48, spread * 0.30);
+    const wavePad = 11;
+    const wave = {
+      x: photo.left + photo.width / 2, y: waveY,
+      half: spread, lift,
+      photoR: (photo.width / 2 + wavePad) / spread,
+      photoRY: (photo.height / 2 + wavePad) / lift,
+      photoCY: (middle - waveY) / lift,
+      bend: 0.025 + 0.135 * (1 - smoothstep(1.2, 2.1, spread / photo.width)),
+      grain: clamp(spread / 200, 0.73, 1.95), columns: (TOTAL - (echo ? ECHO : 0)) / 12
+    };
+    const wing = wide ? Math.min(half, slots[0].width * 0.46) : half;
+    const soar = {
+      x: wide ? slots[0].left + slots[0].width / 2 : photo.right + half * 0.6,
+      y: clamp(middle + 124, 70, height * 0.30),
+      half: wing, lift: wing, grain: wing * 0.012
+    };
+    const anchors = {branch, wave, echo, soar};
+    const top = Math.max(0, (nav ? nav.bottom + 2 : photo.top - 24));
+    const sideBottom = subtitle ? subtitle.top - 4 : name.bottom + 6;
+    const openings = [
+      {left: 0, top, width, height: Math.max(0, name.top - top)},
+      {left: 0, top: name.top, width: Math.max(0, name.left - 10), height: Math.max(0, sideBottom - name.top)},
+      {left: name.right + 10, top: name.top, width: Math.max(0, width - name.right - 10), height: Math.max(0, sideBottom - name.top)}
+    ];
+    if (echo) openings.push({left: lines[0].left - 2, top: lines[0].bottom + 2,
+      width: lines[0].width + 4, height: Math.max(0, gap - 4)});
+    if (threadBand) {
+      const tr = threadBand.getBoundingClientRect();
+      if (tr.width > 0 && tr.height > 0) {
+        // Open the quiet space below the links so the single raven's flock
+        // visibly pierces straight through the dotted hairline on scroll.
+        const openLeft = Math.max(0, tr.left - 32);
+        const openRight = wide ? width : Math.min(width, tr.right + 32);
+        openings.push({
+          left: openLeft,
+          top: tr.top - 4,
+          width: Math.max(0, openRight - openLeft),
+          height: tr.height + 16
+        });
+      }
+    }
+    if (wide) openings.push({left: column.right + 3, top: 0, width: Math.max(0, width - column.right - 3), height});
+
+    const sceneExtents = {
+      pitcher: {left: 0.92, right: 0.85, top: 0.45, bottom: 0.365},
+      quill: {left: 0.62, right: 0.76, top: 0.72, bottom: 0.58},
+      craft: {left: 0.80, right: 0.80, top: 0.73, bottom: 0.555}
+    };
+
+    // Measure pure text glyph lines inside a section (ignoring the margin slot)
+    // so illustrations sit right in the empty bay beside short text instead of
+    // leaving a wide gap out in the margin.
+    function findTextBay(section, nextSection, h2Rect, secRect, form) {
+      const ext = sceneExtents[form];
+      const walker = document.createTreeWalker(section, NodeFilter.SHOW_TEXT);
+      const range = document.createRange();
+      const lines = [];
+      while (walker.nextNode()) {
+        const node = walker.currentNode;
+        if (!node.textContent.trim() || node.parentElement.closest(".raven-margin, h2, script, style")) continue;
+        range.selectNodeContents(node);
+        for (const r of range.getClientRects()) {
+          if (r.width > 1 && r.height > 1) {
+            lines.push({right: r.right, top: r.top, bottom: r.bottom});
+          }
+        }
+      }
+      // Include the next section's heading text so a scene resting on its bottom rule
+      // never clips or overlaps the heading label on the left.
+      const nextH2 = nextSection ? nextSection.querySelector("h2") : null;
+      if (nextH2) {
+        range.selectNodeContents(nextH2);
+        for (const r of range.getClientRects()) {
+          if (r.width > 1 && r.height > 1) {
+            lines.push({right: r.right, top: r.top, bottom: r.bottom});
+          }
+        }
+      }
+      const startY = h2Rect ? h2Rect.bottom + 8 : secRect.top + 8;
+      // Rest every scene flush on an existing site hairline rule:
+      // the next section's h2 border-bottom (research/writing), or .name-note border-top (software).
+      const note = section.querySelector(".name-note");
+      const nextH2Rect = nextH2 ? nextH2.getBoundingClientRect() : null;
+      const shelfY = note ? note.getBoundingClientRect().top : (nextH2Rect ? nextH2Rect.bottom : secRect.bottom);
+      // Leave a clean 6px breathing gap above the hairline rule so scenes never bleed over it on scroll.
+      const endY = shelfY - 6;
+      // Try starting right under the heading rule, then right below each line
+      // that extends far across the column (e.g. a long bullet above shorter ones).
+      const candidates = [startY];
+      for (const l of lines) {
+        if (l.right > column.left + column.width * 0.55 && l.bottom + 6 < endY - 76) {
+          candidates.push(l.bottom + 6);
+        }
+      }
+      const spanX = ext.left + ext.right;
+      const spanY = ext.top + ext.bottom;
+      let best = null;
+      for (const bayTop of candidates) {
+        const bayH = endY - bayTop;
+        if (bayH < 82) continue;
+        let textRight = column.left;
+        for (const l of lines) {
+          if (l.bottom > bayTop - 2 && l.top < endY + 2 && l.right > textRight) {
+            textRight = l.right;
+          }
+        }
+        const availW = column.right - textRight;
+        if (availW < 170) continue;
+        const size = Math.min(104, (bayH * 0.94) / spanY, (availW - 40) / spanX);
+        if (size < 68) continue;
+        if (!best || size > best.size || (size === best.size && bayTop < best.bayTop)) {
+          // Align the scene's right edge flush with the section hairline rule (column.right),
+          // and sit its bottom edge flush on shelfY so every object feels grounded on the rule.
+          const x = column.right - size * ext.right;
+          const y = endY - size * ext.bottom - size * 0.012;
+          best = {
+            x, y, half: size, lift: size,
+            grain: Math.max(0.70, size * 0.0113),
+            size, bayTop, textRight,
+            opening: {
+              left: Math.max(column.left, textRight + 14),
+              top: bayTop - 6,
+              width: Math.max(0, width - Math.max(column.left, textRight + 14)),
+              height: bayH + 12
+            }
+          };
+        }
+      }
+      return best;
+    }
+
+    // Codewhale-style visibility-share + center-pull ranking with 0.12 hysteresis:
+    // never jump to the next section before the reader actually sees it enter view.
+    function visibilityShare(el) {
+      if (!el) return 0;
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) return 0;
+      return Math.max(0, Math.min(r.bottom, height) - Math.max(r.top, 0)) / Math.min(r.height, height);
+    }
+
+    const end = Math.max(0, document.documentElement.scrollHeight - height);
+    let closest = perch || "branch";
+    if (scrollY <= 8) {
+      closest = "branch";
+    } else {
+      const ranked = [
+        {form: "branch", el: intro},
+        ...sections.map(({form, section}) => ({form, el: section}))
+      ].map(({form, el}) => {
+        const share = visibilityShare(el);
+        const r = el.getBoundingClientRect();
+        const centerDist = Math.abs((r.top + r.bottom) * 0.5 / height - 0.5);
+        return {form, share, pull: share - 1.15 * centerDist};
+      }).sort((a, b) => b.pull - a.pull);
+
+      const best = ranked[0];
+      const current = ranked.find(item => item.form === perch);
+      if (scrollY >= end - 6 && sections.length && visibilityShare(sections[sections.length - 1].section) > 0.42) {
+        closest = sections[sections.length - 1].form;
+      } else if (best && best.share > 0.40 && (!current || current.share < 0.25 || best.pull > current.pull + 0.12)) {
+        closest = best.form;
+      }
+    }
+    for (const [index, {form, section}] of sections.entries()) {
+      const rect = slots[index];
+      if (wide) {
+        const sr = section.getBoundingClientRect();
+        const hr = section.querySelector("h2")?.getBoundingClientRect();
+        const nextSection = sections[index + 1]?.section || null;
+        const bay = findTextBay(section, nextSection, hr, sr, form);
+        if (bay) {
+          anchors[form] = bay;
+          openings.push(bay.opening);
+          continue;
+        }
+      }
+      const size = Math.min(rect.width * 0.49, rect.height * 0.68);
+      const y = rect.top + rect.height / 2;
+      anchors[form] = {
+        x: rect.left + rect.width / 2, y,
+        half: size, lift: size, grain: Math.max(0.70, size * 0.0113)
+      };
+      if (!wide) openings.push(rect);
+    }
+    if (focused) closest = focused;
+
+    const anchor = anchors[closest];
+    const besideLink = !wide && closest !== "branch";
+    let controlX, controlY;
+    if (closest === "branch") {
+      // Quietly tucked below-right of the outer wave flank, never beside the name.
+      controlX = wave.x + wave.half * (width < 580 ? 0.80 : 0.76);
+      controlY = wave.y + (width < 580 ? 18 : 26);
+    } else if (besideLink) {
+      controlX = anchor.x + anchor.half * 0.90;
+      controlY = anchor.y - 16;
+    } else {
+      const ext = sceneExtents[closest] || {right: 0.82, bottom: 0.60};
+      controlX = anchor.x + anchor.half * ext.right + 18;
+      controlY = anchor.y + anchor.lift * ext.bottom - 24;
+    }
+    button.style.transform = 'translate(' + Math.round(clamp(controlX - 16, 4, width - 36)) +
+      'px,' + Math.round(clamp(controlY, (nav ? nav.bottom + 4 : 4), height - 36)) + 'px)';
+    boxes = {anchors, closest, wide, openings};
+    dirty = false;
+  }
+
+  const motion = {
+    branch: {pull: 2.55, damping: 0.89},
+    wave: {pull: 2.75, damping: 0.92},
+    echo: {pull: 3.1, damping: 0.95},
+    soar: {pull: 2.9, damping: 0.89},
+    quill: {pull: 2.8, damping: 0.90},
+    pitcher: {pull: 2.95, damping: 0.91},
+    craft: {pull: 2.95, damping: 0.91}
+  };
+
+  // Exact damped oscillator over a frame. The same coefficients apply to all
+  // three axes, with independent velocity and natural frequency for every dot.
+  function advance(dot, x, y, z, dt, {pull, damping}) {
+    const frequency = pull * (dot.form === "wave" ? dot.waveRate : dot.rate);
+    const decay = damping * frequency;
+    const oscillation = frequency * Math.sqrt(1 - damping * damping);
+    const envelope = Math.exp(-decay * dt);
+    const sine = envelope * Math.sin(oscillation * dt) / oscillation;
+    const cosine = envelope * Math.cos(oscillation * dt);
+    const position = cosine + decay * sine;
+    const velocity = cosine - decay * sine;
+    const force = frequency * frequency * sine;
+    const dx = dot.x - x;
+    const dy = dot.y - y;
+    const dz = dot.z - z;
+    dot.x = x + position * dx + sine * dot.vx;
+    dot.y = y + position * dy + sine * dot.vy;
+    dot.z = z + position * dz + sine * dot.vz;
+    dot.vx = velocity * dot.vx - force * dx;
+    dot.vy = velocity * dot.vy - force * dy;
+    dot.vz = velocity * dot.vz - force * dz;
+  }
+
+  function draw(now) {
+    frame = 0;
+    if (document.hidden) return;
+    const dt = last && !held ? clamp((now - last) / 1000, 0, 0.05) : 0;
+    last = now;
+    const reduceMotion = reduced.matches;
+    const still = reduceMotion || held;
+    if (button.hidden !== reduceMotion) button.hidden = reduceMotion;
+    if (!still) time += dt;
+    if (dirty) layout();
+    const {anchors, closest, wide, openings} = boxes;
+    if (perch == null) {
+      perch = closest;
+      active = closest === "branch" && topicHovered && !reduceMotion ? "wave" : closest;
+      moves = [];
+      snap = true;
+    } else if (perch !== closest) {
+      perch = closest;
+      if (closest !== "branch") clearBreach();
+      const dest = closest === "branch" && topicHovered && !reduceMotion ? "wave" : closest;
+      active = dest;
+      if (still) {
+        moves = [];
+        snap = true;
+      } else {
+        // Codewhale offscreen entry clamp: if the entire flock is outside the viewport,
+        // bring it just past the edge so you always watch it glide into the new section.
+        let startAt = time;
+        const above = -120 - flockBottom;
+        const below = height + 120 - flockTop;
+        const shiftY = above > 0 ? above : (below < 0 ? below : 0);
+        if (shiftY !== 0) {
+          for (let i = 0; i < TOTAL; i++) dots[i].y += shiftY;
+          startAt -= 0.85;
+        }
+        // Subtle 140ms breath so the reader registers the section heading before departure.
+        queueMoves([{form: dest, after: shiftY !== 0 ? 0 : 0.14}], startAt);
+      }
+    }
+    const scrollDy = scrollY - lastScrollY;
+    lastScrollY = scrollY;
+    if (!still && Math.abs(scrollDy) > 0.5 && Math.abs(scrollDy) < height) {
+      // Gentle buoyant scroll push biased upward so scenes never sink below their hairline.
+      scrollImpulse = clamp(scrollDy * 0.16, -16, 8);
+    } else {
+      scrollImpulse = 0;
+    }
+    if (reduceMotion) {
+      clearBreach();
+      moves = [];
+      active = closest;
+      snap = true;
+    } else if (moves.length) {
+      for (let s = 0; s < moves.length; s++) {
+        if (time >= moveStarted + moves[s].after) active = moves[s].form;
+      }
+    }
+    const lookGoal = thread.focusX !== null && perch === "branch" ? 0.11 + 0.09 * thread.focusX : 0;
+    linkLook += (lookGoal - linkLook) * (still ? 1 : 1 - Math.exp(-5 * dt));
+    if (anchors.branch) anchors.branch.linkLook = linkLook;
+    const tRect = threadBand ? threadBand.getBoundingClientRect() : null;
+    const tActive = !still && tRect && tRect.width > 0 && tRect.bottom > -60 && tRect.top < height + 60 &&
+      thread.count > 0 && thread.posX && thread.offsets;
+    const tCY = tRect ? tRect.top + tRect.height * 0.5 : 0;
+    let threadDisturbed = false;
+    let nextTop = Infinity, nextBottom = -Infinity;
+    ctx.clearRect(0, 0, width, height);
+    ctx.save();
+    // Keep every flight path and pointer wake clear of the text.
+    ctx.beginPath();
+    for (const rect of openings) ctx.rect(rect.left, rect.top, rect.width, rect.height);
+    ctx.clip();
+    wake.strength *= Math.exp(-4.5 * dt);
+    const tint = snap ? 1 : 1 - Math.exp(-4.2 * dt);
+    const splashDecay = Math.exp(-2.1 * dt);
+    for (let i = 0; i < TOTAL; i++) {
+      const dot = dots[i];
+      let change = false;
+      if (!snap && !held && moves.length) {
+        while (dot.step + 1 < moves.length && time >= moveStarted + moves[dot.step + 1].after + dot.lag) {
+          dot.step++;
+          const destination = resolveForm(moves[dot.step].form, i, anchors);
+          if (dot.form !== destination) {
+            dot.form = destination;
+            dot.since = moveStarted + moves[dot.step].after;
+            change = true;
+          }
+        }
+      }
+      if (!dot.form || !anchors[dot.form] || (snap && (still || !moves.length))) {
+        const destination = resolveForm(active, i, anchors);
+        if (dot.form !== destination) {
+          dot.form = destination;
+          dot.since = time;
+        }
+      } else if (dot.form === "wave" && anchors.echo && i >= TOTAL - ECHO) {
+        dot.form = "echo";
+      } else if (dot.form === "echo" && !anchors.echo) {
+        dot.form = "wave";
+      }
+      const form = dot.form;
+      const box = anchors[form];
+      evaluate(form, i, reduceMotion ? 2.1 : time - dot.since, point, box);
+      const ribbon = form === "wave" || form === "echo";
+      const perspective = ribbon ? 1 : 1 / (1 - point.z * 0.16);
+      const x = box.x + point.x * box.half * perspective;
+      const y = box.y + point.y * box.lift * perspective;
+      const z = point.z * box.half;
+      if (snap) {
+        dot.x = x;
+        dot.y = y;
+        dot.z = z;
+        dot.vx = dot.vy = dot.vz = 0;
+        dot.splash = 0;
+      } else if (held) {
+        dot.x += box.x - dot.anchorX;
+        dot.y += box.y - dot.anchorY;
+      } else {
+        if (change) {
+          const dx = x - dot.x;
+          const dy = y - dot.y;
+          const arc = Math.min(1, 260 / (Math.hypot(dx, dy) || 1)) * dot.curve;
+          dot.vx -= dy * arc;
+          dot.vy += dx * arc;
+        } else {
+          // Lock settled formations 1:1 with their hairline rule (matching Codewhale carry()).
+          dot.x += box.x - dot.anchorX;
+          dot.y += box.y - dot.anchorY;
+          if (scrollImpulse) dot.vy += scrollImpulse * (0.3 + 0.7 * dot.curve);
+        }
+        if (wake.strength > 0.01) {
+          const dx = dot.x - wake.x;
+          const dy = dot.y - wake.y;
+          const distance = Math.hypot(dx, dy);
+          const radius = Math.min(96, box.half * 0.58);
+          if (distance < radius) {
+            const impulse = (1 - distance / radius) ** 2 * wake.strength * dt;
+            const repel = 14 * radius / Math.max(1, distance);
+            dot.vx += (dx * repel + 1.2 * wake.vx) * impulse;
+            dot.vy += (dy * repel + 1.2 * wake.vy) * impulse;
+          }
+        }
+        // Two-way breakthrough coupling when the raven's flock pierces the
+        // dotted hairline: thread dots split, recoil like a plucked string,
+        // and glint briefly in sea-teal while misting the crossing bird dots.
+        dot.splash *= splashDecay;
+        if (tActive) {
+          const vDist = Math.abs(dot.y - tCY);
+          if (vDist < 36 && dot.x > tRect.left - 30 && dot.x < tRect.right + 30) {
+            const spd = Math.hypot(dot.vx, dot.vy);
+            if (spd > 12 || change) {
+              const lx = dot.x - tRect.left;
+              const ly = dot.y - tRect.top;
+              const uNorm = clamp(lx / tRect.width, 0, 1);
+              const centerIdx = Math.round(uNorm * (thread.count - 1));
+              const loIdx = Math.max(0, centerIdx - 10);
+              const hiIdx = Math.min(thread.count - 1, centerIdx + 10);
+              const pushStr = clamp(spd / 170, 0.24, 1.5);
+              const rHit = 34;
+              let touched = false;
+              for (let j = loIdx; j <= hiIdx; j++) {
+                const dxT = thread.posX[j] - lx;
+                const dyT = thread.posY[j] - ly;
+                const dT = Math.hypot(dxT, dyT);
+                if (dT < rHit) {
+                  const fall = (1 - dT / rHit) ** 2;
+                  const invT = dT > 1 ? 1 / dT : 0;
+                  const off = thread.offsets[j];
+                  const imp = fall * pushStr * Math.min(dt * 14, 0.68);
+                  off.vx += clamp(dxT * invT * 240 + dot.vx * 0.35, -340, 340) * imp;
+                  off.vy += clamp(dyT * invT * 140 + dot.vy * 0.80, -340, 340) * imp;
+                  off.glint = Math.min(1, off.glint + fall * pushStr * 0.68);
+                  touched = true;
+                }
+              }
+              if (touched) {
+                threadDisturbed = true;
+                dot.splash = Math.min(1, dot.splash + clamp(pushStr * 0.38, 0.12, 0.52));
+                dot.vy += -dot.vy * 0.36 * dt;
+              }
+            }
+          }
+        }
+        const spring = point.wink && Math.hypot(dot.x - x, dot.y - y) < box.half * 0.28
+          ? {pull: 11, damping: 0.90}
+          : motion[form];
+        advance(dot, x, y, z, dt, spring);
+      }
+      dot.anchorX = box.x;
+      dot.anchorY = box.y;
+      if (dot.y < nextTop) nextTop = dot.y;
+      if (dot.y > nextBottom) nextBottom = dot.y;
+      const depth = clamp(dot.z / box.half, -1, 1);
+      const tone = clamp(point.tone, 0, palette.length - 1);
+      const low = Math.floor(tone);
+      const high = Math.ceil(tone);
+      const fraction = tone - low;
+      for (let channel = 0; channel < 3; channel++) {
+        const base = palette[low][channel];
+        let ink = base + (palette[high][channel] - base) * fraction;
+        if (form === "wave") {
+          // Reflected blue on the near face, violet in the receding folds.
+          const reflection = palette[depth > 0 ? 4 : 7][channel];
+          ink += (reflection - ink) * Math.min(1, Math.abs(depth) * (depth > 0 ? 1.12 : 0.68));
+        }
+        let light = ink + (palette[3][channel] - ink) * point.shine;
+        if (dot.splash > 0.01) {
+          const mist = palette[dot.splash > 0.55 ? 3 : 4][channel];
+          light += (mist - light) * dot.splash * 0.72;
+        }
+        dot.rgb[channel] += (light - dot.rgb[channel]) * tint;
+      }
+      dot.radius += (point.size * box.grain * perspective - dot.radius) * tint;
+      dot.alpha += (point.alpha - dot.alpha) * tint;
+      ctx.globalAlpha = clamp(dot.alpha * (1 + depth * 0.28 + dot.splash * 0.16), 0, 1);
+      ctx.fillStyle = 'rgb(' + Math.round(dot.rgb[0]) + ',' + Math.round(dot.rgb[1]) + ',' + Math.round(dot.rgb[2]) + ')';
+      ctx.beginPath();
+      ctx.arc(dot.x, dot.y, dot.radius * (1 + 0.32 * depth + 0.18 * dot.splash), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (nextTop <= nextBottom) { flockTop = nextTop; flockBottom = nextBottom; }
+    if (threadDisturbed && thread.wakeUp) thread.wakeUp();
+    ctx.restore();
+    snap = false;
+    if (!still) schedule();
+  }
+
+  function schedule() {
+    if (!frame && !document.hidden) frame = requestAnimationFrame(draw);
+  }
+
+  function invalidate() {
+    dirty = true;
+    schedule();
+  }
+
+  function init([perched, flying]) {
+    const bird = cellsToModel(sample(perched, 52, 39, FALLBACK_PERCH_52), 52, 39, -0.82, 0.57);
+    const mini = cellsToModel(sample(perched, 36, 27, FALLBACK_MINI_36), 36, 27, -0.82, 0.57);
+    const wing = cellsToModel(sample(flying, 60, 45, FALLBACK_SOAR_60), 60, 45, -0.78, -0.45);
+    const flight = [];
+    for (let i = 0; i < TOTAL; i++) {
+      const seed = fract(Math.sin(37.719 + (i + 1) * 91.173) * 24634.6345);
+      const feather = wing[Math.floor(i * wing.length / TOTAL)];
+      flight.push(feather);
+      dots.push({
+        x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, radius: 0, alpha: 0,
+        rgb: [0, 0, 0], rate: 0.8 + 0.42 * seed, curve: 0.24 + 0.32 * seed,
+        waveRate: 1 + 0.08 * Math.sin(Math.floor(i / 2) * 0.065),
+        lag: 1.05 * (bird[i] || feather).along + 0.35 * seed,
+        step: -1, since: 0, splash: 0
+      });
+    }
+    evaluate = createSceneEvaluator(bird, mini, flight);
+    for (const [id, form] of [["research", "pitcher"], ["blog", "quill"], ["projects", "craft"]]) {
+      const section = document.getElementById(id)?.closest(".outline-2");
+      const closing = section?.querySelector(".outline-text-2 > p:last-of-type");
+      if (!closing) continue;
+      const slot = document.createElement("span");
+      slot.className = "raven-perch raven-margin";
+      slot.setAttribute("aria-hidden", "true");
+      closing.classList.add("raven-landing");
+      closing.appendChild(slot);
+      sections.push({section, slot, form});
+    }
+    document.documentElement.dataset.ravenLiving = "true";
+    button.addEventListener("click", () => {
+      held = !held;
+      if (held) clearBreach();
+      button.setAttribute("aria-pressed", String(held));
+      button.title = held ? "Resume motion" : "Hold still";
+      last = 0;
+      schedule();
+    });
+    topic.addEventListener("pointerenter", event => {
+      if (event.pointerType === "touch" || reduced.matches) return;
+      topicHovered = true;
+      clearBreach();
+      if (perch === "branch" && !held) queueMoves([{form: "wave", after: 0}], time);
+      invalidate();
+    });
+    topic.addEventListener("pointerleave", () => {
+      if (!topicHovered) return;
+      topicHovered = false;
+      if (perch === "branch" && !held && !reduced.matches) queueMoves([{form: "branch", after: 0}], time);
+      invalidate();
+    });
+    window.addEventListener("pointermove", event => {
+      if (held || reduced.matches || event.pointerType === "touch" || button.contains(event.target)) return;
+      const dt = Math.max(0.008, (event.timeStamp - wake.timestamp) / 1000);
+      wake.timestamp = event.timeStamp;
+      wake.x = event.clientX;
+      wake.y = event.clientY;
+      wake.vx = clamp(event.movementX / dt, -1400, 1400);
+      wake.vy = clamp(event.movementY / dt, -1400, 1400);
+      wake.strength = 1;
+    });
+    // A keyboard reader can visit all three scenes even on a screen tall
+    // enough to show the whole page.
+    content.addEventListener("focusin", event => {
+      if (event.target === button) return;
+      focused = sections.find(({section}) => section.contains(event.target))?.form || "branch";
+      invalidate();
+    });
+    new ResizeObserver(invalidate).observe(content);
+    document.fonts.ready.then(invalidate);
+    window.addEventListener("resize", measure);
+    window.addEventListener("scroll", () => {
+      focused = null;
+      invalidate();
+    }, {passive: true});
+    document.addEventListener("visibilitychange", () => { last = 0; invalidate(); });
+    reduced.addEventListener("change", () => {
+      if (reduced.matches) {
+        clearBreach();
+        moves = [];
+      }
+      snap = true;
+      schedule();
+    });
+    theme.addEventListener("change", () => {
+      palette = readPalette().colors;
+      snap = true;
+      schedule();
+    });
+    measure();
+    mountDividerThread();
+    // Match codewhale.net's one-shot hero breach chain with calmer pacing:
+    // rest on the branch for 2.4s, glide through the wave, then cascade gently back.
+    if (!reduced.matches && !held && scrollY < height / 3) {
+      breachTimer = window.setTimeout(() => {
+        breachTimer = 0;
+        if (document.hidden || held || reduced.matches || topicHovered || perch !== "branch") return;
+        thread.ripple = 1;
+        if (thread.wakeUp) thread.wakeUp();
+        queueMoves([
+          {form: "wave", after: 0},
+          {form: "branch", after: 4.4}
+        ], time);
+        schedule();
+      }, 2400);
+    }
+  }
+
+  // Quiet single-row dotted hairline echoing Org-mode rules between the bio and
+  // links. Rests calm and monochrome-sage at idle, lifts gently beneath hovered
+  // links, and elastically parts/glints when the raven dives through it on scroll.
+  function mountDividerThread() {
+    const host = document.querySelector(".home-thread");
+    const linksWrap = document.querySelector(".home-links-wrap");
+    if (!host || host.querySelector("canvas")) return;
+    const threadCanvas = document.createElement("canvas");
+    host.appendChild(threadCanvas);
+    const tCtx = threadCanvas.getContext("2d");
+    if (!tCtx) return;
+
+    const MAX_COUNT = 68;
+    const wakeT = {x: 0, y: 0, vx: 0, vy: 0, strength: 0, ts: 0};
+    const offsets = Array.from({length: MAX_COUNT}, () => ({dx: 0, dy: 0, vx: 0, vy: 0, glint: 0}));
+    const posX = new Float32Array(MAX_COUNT);
+    const posY = new Float32Array(MAX_COUNT);
+    thread.posX = posX;
+    thread.posY = posY;
+    thread.offsets = offsets;
+
+    const LINK_TINTS = {
+      cv: [84, 134, 118],
+      email: [64, 152, 166],
+      github: [130, 150, 148]
+    };
+
+    let tw = 0, th = 0, tdpr = 1, tVisible = true, tFrame = 0, tLast = 0;
+
+    function resizeThread() {
+      const r = host.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      tw = r.width;
+      th = r.height;
+      tdpr = Math.min(2, devicePixelRatio || 1);
+      threadCanvas.width = Math.round(tw * tdpr);
+      threadCanvas.height = Math.round(th * tdpr);
+      tCtx.setTransform(tdpr, 0, 0, tdpr, 0, 0);
+      drawThread(performance.now());
+    }
+
+    const colMix = [0, 0, 0];
+
+    function drawThread(now) {
+      tFrame = 0;
+      if (!tw || !th || document.hidden) return;
+      const still = reduced.matches || held;
+      const dt = tLast && !still ? clamp((now - tLast) / 1000, 0.001, 0.05) : 0;
+      tLast = now;
+      wakeT.strength *= Math.exp(-5 * dt);
+      thread.ripple *= Math.exp(-1.1 * dt);
+
+      const focusGoal = thread.focusX !== null ? 1 : 0;
+      thread.focusAmt += (focusGoal - thread.focusAmt) * (still ? 1 : 1 - Math.exp(-7 * dt));
+
+      const dark = theme.matches;
+      const restColor = dark ? [108, 144, 132] : [94, 124, 114];
+      const glintColor = dark ? [208, 240, 236] : [44, 132, 144];
+      const linkTint = LINK_TINTS[thread.focusKind] || palette[4];
+      const t = reduced.matches ? 0 : time;
+      const COUNT = tw < 300 ? 54 : MAX_COUNT;
+      thread.count = COUNT;
+      const midY = th * 0.5;
+      tCtx.clearRect(0, 0, tw, th);
+
+      for (let idx = 0; idx < COUNT; idx++) {
+        const u = idx / (COUNT - 1);
+        const a = u * 2 - 1;
+        const edge = Math.sin(Math.PI * u) ** 0.72;
+        const focusBell = thread.focusX !== null && thread.focusAmt > 0.01
+          ? thread.focusAmt * Math.exp(-(((a - thread.focusX) / 0.22) ** 2))
+          : 0;
+        const breachPulse = thread.ripple > 0.01
+          ? thread.ripple * 2.8 * Math.exp(-((a * 1.6) ** 2))
+            * Math.sin(10 * Math.abs(a) - 6.8 * (1 - thread.ripple))
+          : 0;
+        const breathe = still ? 0 : 0.45 * edge * Math.sin(0.95 * t - Math.abs(a) * 4.2);
+
+        const targetX = u * tw;
+        const targetY = midY + breathe + breachPulse - 3.0 * focusBell;
+        const off = offsets[idx];
+        if (!still) {
+          if (wakeT.strength > 0.01) {
+            const dx = (targetX + off.dx) - wakeT.x;
+            const dy = (targetY + off.dy) - wakeT.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < 42) {
+              const imp = (1 - dist / 42) ** 2 * wakeT.strength * dt;
+              const inv = dist > 1 ? 1 / dist : 0;
+              off.vx += (dx * inv * 420 + 1.2 * wakeT.vx) * imp;
+              off.vy += (dy * inv * 420 + 1.2 * wakeT.vy) * imp;
+              off.glint = Math.min(1, off.glint + (1 - dist / 42) * 0.22);
+            }
+          }
+          const k = 34;
+          const damp = 5.4;
+          off.vx += (-k * off.dx - damp * off.vx) * dt;
+          off.vy += (-k * off.dy - damp * off.vy) * dt;
+          off.dx += off.vx * dt;
+          off.dy += off.vy * dt;
+          off.glint *= Math.exp(-2.3 * dt);
+        } else {
+          off.dx = off.dy = off.vx = off.vy = off.glint = 0;
+        }
+
+        const px = targetX + off.dx;
+        const py = targetY + off.dy;
+        posX[idx] = px;
+        posY[idx] = py;
+
+        const rad = Math.max(0.75, (1.06 + 0.44 * edge) * (1 + 0.50 * off.glint + 0.14 * focusBell));
+        const alpha = clamp(
+          (dark ? 0.62 : 0.66) * (0.20 + 0.80 * edge)
+          + off.glint * 0.46
+          + focusBell * 0.24,
+          0,
+          1
+        );
+
+        for (let ch = 0; ch < 3; ch++) {
+          let c = restColor[ch];
+          if (focusBell > 0.01) c += (linkTint[ch] - c) * focusBell * 0.68;
+          if (off.glint > 0.01) c += (glintColor[ch] - c) * off.glint * 0.90;
+          colMix[ch] = Math.round(clamp(c, 0, 255));
+        }
+        const rgbStr = "rgb(" + colMix[0] + "," + colMix[1] + "," + colMix[2] + ")";
+        if (dark && off.glint > 0.05) {
+          tCtx.globalAlpha = alpha * off.glint * 0.18;
+          tCtx.fillStyle = rgbStr;
+          tCtx.beginPath();
+          tCtx.arc(px, py, rad * 2.5, 0, Math.PI * 2);
+          tCtx.fill();
+        }
+        tCtx.globalAlpha = alpha;
+        tCtx.fillStyle = rgbStr;
+        tCtx.beginPath();
+        tCtx.arc(px, py, rad, 0, Math.PI * 2);
+        tCtx.fill();
+      }
+
+      tCtx.globalAlpha = 1;
+      if (!still && (tVisible || thread.ripple > 0.02)) {
+        tFrame = requestAnimationFrame(drawThread);
+      }
+    }
+
+    function scheduleThread() {
+      if (!tFrame && (tVisible || thread.ripple > 0.02) && !document.hidden) {
+        tFrame = requestAnimationFrame(drawThread);
+      }
+    }
+    thread.wakeUp = scheduleThread;
+
+    // Hovering CV / Email / GitHub gently lifts the hairline beneath that link and turns the bird's gaze.
+    if (linksWrap) {
+      for (const [selector, kind] of [
+        [".home-link--cv", "cv"],
+        [".home-link--email", "email"],
+        [".home-link--github", "github"]
+      ]) {
+        const el = linksWrap.querySelector(selector);
+        if (!el) continue;
+        const setFocus = () => {
+          const br = host.getBoundingClientRect();
+          const er = el.getBoundingClientRect();
+          if (br.width > 0) {
+            thread.focusX = clamp(((er.left + er.right) * 0.5 - br.left) / (br.width * 0.5) - 1, -0.92, 0.92);
+          }
+          thread.focusKind = kind;
+          scheduleThread();
+          schedule();
+        };
+        const clearFocus = () => {
+          if (thread.focusKind === kind) {
+            thread.focusX = null;
+            thread.focusKind = "";
+            scheduleThread();
+            schedule();
+          }
+        };
+        el.addEventListener("pointerenter", event => {
+          if (event.pointerType === "touch" || reduced.matches) return;
+          setFocus();
+        });
+        el.addEventListener("pointerleave", clearFocus);
+        el.addEventListener("focus", () => { if (!reduced.matches) setFocus(); });
+        el.addEventListener("blur", clearFocus);
+      }
+    }
+
+    host.addEventListener("pointermove", event => {
+      if (held || reduced.matches || event.pointerType === "touch") return;
+      const rect = host.getBoundingClientRect();
+      const dt = Math.max(0.008, (event.timeStamp - wakeT.ts) / 1000);
+      wakeT.ts = event.timeStamp;
+      wakeT.x = event.clientX - rect.left;
+      wakeT.y = event.clientY - rect.top;
+      wakeT.vx = clamp(event.movementX / dt, -700, 700);
+      wakeT.vy = clamp(event.movementY / dt, -700, 700);
+      wakeT.strength = 1;
+      scheduleThread();
+    });
+    if (window.IntersectionObserver) {
+      new IntersectionObserver(([entry]) => {
+        tVisible = entry.isIntersecting;
+        tLast = 0;
+        if (tVisible) scheduleThread();
+        else { cancelAnimationFrame(tFrame); tFrame = 0; }
+      }).observe(host);
+    }
+    if (window.ResizeObserver) new ResizeObserver(resizeThread).observe(host);
+    button.addEventListener("click", () => { tLast = 0; scheduleThread(); });
+    document.addEventListener("visibilitychange", () => { tLast = 0; scheduleThread(); });
+    reduced.addEventListener("change", () => { tLast = 0; scheduleThread(); });
+    theme.addEventListener("change", () => { tLast = 0; scheduleThread(); });
+    resizeThread();
+  }
+
+  Promise.all([loadImage("./raven.svg"), loadImage("./raven-soar.svg")]).then(init);
+})();

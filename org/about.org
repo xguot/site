@@ -21,7 +21,6 @@ and life finds its way to my [[file:blog/index.org][blog]].
 #+end_verse
 
 #+html: </div></div>
-
 * Beyond the Terminal
   :PROPERTIES:
   :CUSTOM_ID: personal

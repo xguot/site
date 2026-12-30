@@ -447,7 +447,10 @@
                     root (site-asset-version "resources/style/org.css"))
             (when home
               (format "<link rel=\"stylesheet\" href=\"%s/resources/style/index.css?v=%s\" type=\"text/css\" />"
-                      root (site-asset-version "resources/style/index.css")))))
+                      root (site-asset-version "resources/style/index.css")))
+            (when home
+              (format "<script defer src=\"%s/resources/js/raven.js?v=%s\"></script>"
+                      root (site-asset-version "resources/js/raven.js")))))
      "\n")))
 
 (defun site-build-post-byline-html (meta)
@@ -641,6 +644,7 @@
                      "sitemap.xml" "robots.txt" "Xiyuan_Guo_CV.pdf" "profile.jpg"
                      "picture.jpg" "button.jpg" "difi-demo.gif" "zsweep-demo.gif"
                      "sanjaya.png" "social-preview.png" "social-preview.svg"
+                     "raven.svg" "raven-soar.svg" "raven-dots.svg" "resources/js/raven.js"
                      "favicon.svg" "resources/style/org.css" "resources/style/index.css"
                      "resources/fonts/droid-serif.woff2"
                      "resources/fonts/droid-serif-italic.woff2"

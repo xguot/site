@@ -1,16 +1,16 @@
-/* A quiet masthead, aligned with the site's reading column. */
+/* A quiet masthead with portrait and living dot-matrix raven branch. */
 .home-intro {
-  padding: 3rem 0 1.5rem;
+  padding: 2.75rem 0 0.5rem;
   text-align: center;
 }
 
 .hero-portrait {
   display: block;
-  width: 10rem;
-  height: 10rem;
+  width: 9.5rem;
+  height: 9.5rem;
   object-fit: cover;
   border-radius: 50%;
-  margin: 0 auto 1.4rem;
+  margin: 0 auto 1.35rem;
 }
 
 .home-intro h1 {
@@ -47,23 +47,249 @@
   margin: 0.75rem auto 1.25rem;
 }
 
-#content .home-links {
-  font: 0.9rem/1.8 var(--sans);
-  margin-top: 1.35rem;
+#content .home-links-wrap {
+  position: relative;
+  width: min(92vw, 24rem);
+  margin: 0.45rem auto 0;
 }
 
-.home-links a {
-  display: inline-block;
-  padding: 0.15rem 0.25rem;
+#content .home-links {
+  position: relative;
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem 1.85rem;
+  font: 500 0.91rem/1.5 var(--sans);
+  letter-spacing: 0.005em;
+  max-width: none;
+  margin: 0;
+}
+
+.home-links a.home-link {
+  --home-icon-color: var(--link);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0.25rem;
+  color: var(--link);
+  text-decoration: none;
+  transition: color 0.18s ease, transform 0.18s ease, text-decoration-color 0.18s ease;
+}
+
+.home-links a.home-link--cv {
+  --home-icon-color: var(--link);
+  color: var(--heading);
+}
+
+.home-links a.home-link--email {
+  --home-icon-color: var(--raven-water);
+  color: var(--heading);
+}
+
+.home-links a.home-link--github {
+  --home-icon-color: var(--text-soft);
+  color: var(--heading);
+}
+
+.home-links a.home-link svg {
+  flex: 0 0 auto;
+  fill: none;
+  stroke: var(--home-icon-color);
+  stroke-width: 1.45;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.88;
+  transition: transform 0.18s ease, stroke 0.18s ease, opacity 0.18s ease;
+}
+
+.home-links a.home-link svg path.icon-fill {
+  fill: var(--home-icon-color);
+  stroke: none;
+}
+
+#content .home-links a.home-link:hover,
+#content .home-links a.home-link:focus-visible {
+  color: var(--home-icon-color);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--home-icon-color) 62%, transparent);
+  text-underline-offset: 0.28em;
+  transform: translateY(-1px);
+  filter: none;
+}
+
+#content .home-links a.home-link:hover svg {
+  opacity: 1;
+  transform: scale(1.06);
+}
+
+/* Quiet single-row dotted hairline echoing Org-mode rules between the bio and
+   links; lifts gently on link hover and parts elastically when the raven dives
+   through it on scroll. */
+.home-thread {
+  position: relative;
+  width: min(82vw, 22rem);
+  height: 2rem;
+  margin: 0.1rem auto 0.25rem;
+  pointer-events: auto;
+  z-index: 2;
+}
+
+.home-thread canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.home-intro + .outline-2 {
+  margin-top: 2.4rem;
+}
+
+@media (max-width: 36rem) {
+  #content .home-links-wrap {
+    width: min(94vw, 21rem);
+    margin: 0.35rem auto 0;
+  }
+
+  #content .home-links {
+    gap: 0.3rem 1.3rem;
+    font-size: 0.88rem;
+  }
+
+  .home-thread {
+    width: min(82vw, 18rem);
+    height: 2.15rem;
+  }
+}
+
+@media print {
+  .home-thread {
+    display: none;
+  }
+  .home-links a.home-link {
+    color: var(--link);
+  }
+}
+
+.hero-roost {
+  position: relative;
+  width: fit-content;
+  margin: 0 auto 2.5rem;
+}
+
+.hero-roost .hero-portrait {
+  position: relative;
+  z-index: 5;
+  margin: 0;
+  box-shadow: 0 0 0 1px var(--border-subtle), 0 0 0 6px var(--background);
+}
+
+#content .home-intro p:not(.subtitle):not(.home-links) {
+  line-height: 2.08;
+}
+
+.hero-topic {
+  text-decoration: none;
+}
+
+.hero-roost .dot-raven {
+  position: absolute;
+  right: 100%;
+  bottom: 0;
+  width: min(8.25rem, 23vw);
+  height: 60%;
+  pointer-events: none;
 }
 
 @media (max-width: 36rem) {
   .hero-portrait {
-    width: 9rem;
-    height: 9rem;
+    width: 8.5rem;
+    height: 8.5rem;
+  }
+
+  .hero-roost {
+    margin-bottom: 2.2rem;
   }
 
   .home-intro {
     padding-top: 2rem;
   }
+}
+
+.raven-motion {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  z-index: 5;
+  opacity: 0.65;
+}
+
+.raven-motion:hover, .raven-motion:focus-visible {
+  color: var(--heading);
+  background: var(--border-subtle);
+  opacity: 1;
+}
+
+.raven-motion svg {
+  display: block;
+  margin: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.raven-motion[aria-pressed="false"] .play,
+.raven-motion[aria-pressed="true"] .pause {
+  display: none;
+}
+
+/* Tuck the small drawings on the right side beside the closing links when the margin is narrow. */
+.raven-landing {
+  position: relative;
+}
+
+#content .raven-landing .raven-margin {
+  position: absolute;
+  display: block;
+  margin: 0;
+  left: auto;
+  right: 0;
+  top: -1.45rem;
+  width: min(46%, 9.25rem);
+  height: 6rem;
+  pointer-events: none;
+  cursor: default;
+}
+
+@media (min-width: 62rem) {
+  .raven-landing {
+    position: static;
+  }
+
+  #content .raven-landing .raven-margin {
+    top: 0.15rem;
+    left: calc(100% + 1.15rem);
+    right: auto;
+    width: min(15.25rem, calc((100vw - 44rem) / 2 - 2rem));
+    height: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce), print {
+  .raven-motion { display: none; }
+}
+
+@media print {
+  .hero-roost .dot-raven { display: none; }
 }
