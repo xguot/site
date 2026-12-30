@@ -1,70 +1,51 @@
-/* Living dot-matrix raven companion for xguo.info.
- * Pure vanilla HTML5 2D <canvas> + requestAnimationFrame (zero libraries).
- *
- * Samples static/raven.svg and static/raven-soar.svg via an offscreen 2D canvas,
- * conserves 780 dots across six site-storyline scenes, flies between perches as
- * you scroll or switch tabs, responds to cursor wake and clicks, and includes
- * keyboard Easter eggs ("raven", "nevermore", "quantum", "xiyuan").
- */
+/* Dot-matrix marginal illustrations for the homepage, using the site palette. */
 (function () {
   "use strict";
 
   var TOTAL = 780;
+  const ECHO = 96;
 
-  var SCENE_ORDER = ["branch", "soar", "quantum", "pitcher", "imaging", "craft"];
-  var SCENE_CAPTIONS = {
-    branch: "Perched · Charlottesville",
-    soar: "In flight",
-    quantum: "Huginn & Muninn · |Φ⁺⟩ parity",
-    pitcher: "希源 · pebble by pebble",
-    imaging: "Stokes cone · 81 bands",
-    craft: "difi · main..HEAD"
-  };
-
-  /* Exact fallback grids matching static/raven.svg (60x45 & 36x27) and
-   * static/raven-soar.svg (60x45) in case file:// blocks getImageData. */
-  var FALLBACK_PERCH_60 = [
-    "", "", "",
-    "..............................................######",
-    "............................................##########",
-    "...........................................##############",
-    "..........................................#######.#########",
-    ".........................................################",
-    "........................................#############",
-    "......................................#############",
-    "....................................##############",
-    ".................................#################",
-    "...............................###################",
-    "..............................####################",
-    "............................#####################",
-    "...........................#########ooo##########",
-    ".........................#########oooooo#########",
-    "......................##########oooooooo########",
-    "....................##########ooooooooo#########",
-    "...................##########ooooooooo#########",
-    "..................#########oooooooooo#########",
-    ".................########oooooooooo##########",
-    "...............#########ooooooooo###########",
-    ".............#########ooooooooo############",
-    "...........##########ooooooo##############",
-    ".........##########ooooo#################",
-    ".......################################",
-    "......################################",
-    ".....###########.............########",
-    "....#########................#######",
-    "....########.................######",
-    "..########...................######",
-    "..######.....................#####",
-    ".............................#####",
+  /* Dot grids sampled from the site’s raven silhouette. */
+  var FALLBACK_PERCH_52 = [
+    "",
+    "",
+    ".........................................###",
+    ".......................................#######",
+    "......................................###########",
+    ".....................................#####.########",
+    "....................................#############",
+    "..................................############",
+    "................................############",
+    "..............................##############",
+    "............................###############",
+    "..........................#################",
+    ".........................##################",
+    ".......................########ooo#########",
+    ".....................########ooooo#########",
+    "...................#########oooooo########",
+    ".................#########ooooooo########",
+    "................########oooooooo########",
+    "...............#######oooooooo##########",
+    ".............########oooooooo##########",
+    "...........########ooooooo############",
+    ".........########oooooo#############",
+    ".......##########o#################",
+    ".....#############################",
+    "....############......###########",
+    "....########.............######",
+    "...#######...............######",
+    "..######.................#####",
+    "..####...................#####",
+    "..........................####",
+    "...........................####",
+    "............................#####",
+    "............................######",
+    "...........................#######",
     "...............................####",
-    "................................####",
     ".................................####",
-    ".................................######",
-    "................................#######",
-    "....................................####",
-    "......................................####",
-    "........................................###",
-    "", "", ""
+    "",
+    "",
+    ""
   ];
 
   var FALLBACK_MINI_36 = [
@@ -136,13 +117,6 @@
     "", "", "", ""
   ];
 
-  /* Discover site root URL from script src (.../resources/js/raven.js -> .../) */
-  var scriptEl = document.currentScript || document.querySelector('script[src*="resources/js/raven.js"]');
-  var ROOT_URL = ".";
-  if (scriptEl && scriptEl.src) {
-    ROOT_URL = scriptEl.src.replace(/\/resources\/js\/raven\.js(?:\?.*)?$/, "");
-  }
-
   function clamp(v, lo, hi) {
     return v < lo ? lo : v > hi ? hi : v;
   }
@@ -162,18 +136,6 @@
     if (s.length !== 6) return fallback;
     var n = parseInt(s, 16);
     return isNaN(n) ? fallback : [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-  }
-
-  /* Exact analytical step for an underdamped harmonic oscillator */
-  function stepSpring(offset, speed, omega, zeta, dt, out) {
-    var decay = omega * zeta;
-    var wd = omega * Math.sqrt(Math.max(1e-4, 1 - zeta * zeta));
-    var e = Math.exp(-decay * dt);
-    var c = Math.cos(wd * dt);
-    var s = Math.sin(wd * dt);
-    var b = (speed + decay * offset) / wd;
-    out.offset = e * (offset * c + b * s);
-    out.speed = e * (speed * c - (wd * offset + decay * b) * s);
   }
 
   function computeDepthMap(cells) {
@@ -234,29 +196,6 @@
     return list;
   }
 
-  function sampleCanvasGrid(img, cols, rows, eyeSkipX, eyeSkipY) {
-    var off = document.createElement("canvas");
-    off.width = cols;
-    off.height = rows;
-    var ctx = off.getContext("2d", { willReadFrequently: true });
-    if (!ctx) return null;
-    ctx.clearRect(0, 0, cols, rows);
-    ctx.drawImage(img, 0, 0, cols, rows);
-    var data = ctx.getImageData(0, 0, cols, rows).data;
-    var cells = [];
-    for (var gy = 0; gy < rows; gy++) {
-      for (var gx = 0; gx < cols; gx++) {
-        if (gx === eyeSkipX && gy === eyeSkipY) continue;
-        var idx = (gy * cols + gx) * 4;
-        if (data[idx + 3] >= 112) {
-          var lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
-          cells.push({ gx: gx, gy: gy, sheen: lum > 95 });
-        }
-      }
-    }
-    return cells.length > 80 ? cells : null;
-  }
-
   function rowsToCells(rowsArr) {
     var cells = [];
     for (var gy = 0; gy < rowsArr.length; gy++) {
@@ -269,39 +208,6 @@
       }
     }
     return cells;
-  }
-
-  function loadImage(url) {
-    return new Promise(function (resolve) {
-      var img = new Image();
-      img.decoding = "async";
-      img.onload = function () { resolve(img); };
-      img.onerror = function () { resolve(null); };
-      img.src = url;
-    });
-  }
-
-  /* Deterministic per-dot seed & flight ordering */
-  var SEEDS = Float32Array.from({ length: TOTAL }, function (_, i) {
-    return fract(24634.6345 * Math.sin(91.173 * (i + 1) + 37.719));
-  });
-
-  function branchY(u) {
-    return 0.425 - 0.055 * Math.sin(2.4 * (u + 0.35)) + 0.03 * u;
-  }
-
-  /* Classical slender wellspring amphora profile r(y) for y in [-0.26, +0.52] */
-  function vesselRadius(y) {
-    var u = clamp((y + 0.26) / 0.78, 0, 1);
-    if (u < 0.12) {
-      return 0.135 - 0.045 * Math.sin((u / 0.12) * Math.PI * 0.5);
-    }
-    if (u < 0.26) {
-      var s1 = (u - 0.12) / 0.14;
-      return 0.09 + 0.05 * s1 * s1;
-    }
-    var s2 = (u - 0.26) / 0.74;
-    return 0.14 + 0.155 * Math.sin(s2 * Math.PI * 0.86) - 0.04 * s2 * s2 * s2;
   }
 
   /* Read theme palette from CSS custom properties */
@@ -323,1200 +229,1443 @@
     };
   }
 
-  /* Prebuild static scene tables once models are sampled so frame evaluation is O(1) */
-  function createSceneEvaluator(perchModel, miniModel, soarModel) {
-    var pLen = perchModel.length;
-    var mLen = miniModel.length;
-    var sLen = soarModel.length;
+  // Draw the still parts as strings of dots. All coordinates are relative to
+  // the half-width of the scene, so the drawings keep their proportions.
+  function stroke(points, count, path, tone, size = 1, alpha = 1) {
+    for (let i = 0; i < count; i++) {
+      const u = i / (count - 1);
+      const [x, y] = path(u);
+      points.push({x, y, tone, size, alpha});
+    }
+  }
 
-    /* Precompute branch dots for "branch" scene (TOTAL - pLen dots) */
-    var branchExtras = [];
-    var bRem = TOTAL - pLen;
-    var bMain = Math.min(82, Math.floor(bRem * 0.7));
-    for (var k = 0; k < bMain; k++) {
-      var frac = k / Math.max(1, bMain - 1);
-      var u = -0.94 + 1.88 * frac;
-      var strand = (k % 2 - 0.5) * 0.026 * (1.25 - 0.7 * frac);
-      branchExtras.push({ x: u, y: branchY(u) + strand, tone: 6, size: 0.88, leaf: false, phase: frac });
+  function ring(points, count, x, y, rx, ry, tone, size, alpha) {
+    stroke(points, count, u => {
+      const a = 2 * Math.PI * u * (count - 1) / count;
+      return [x + rx * Math.cos(a), y + ry * Math.sin(a)];
+    }, tone, size, alpha);
+  }
+
+  // Parametric portrait-cradling branch curve in branch-local coordinates.
+  // Follows the lower contour of the circular portrait with a consistent gap
+  // instead of slicing behind it, seating the raven on the left shoulder and
+  // sweeping lightly up into leaves on the right.
+  function cradleY(x, box) {
+    const cx = box.cx;
+    const R = box.R;
+    const rC = R + box.gap;
+    const dx = x - cx;
+    const adx = Math.abs(dx);
+    const join = 0.72 * R;
+    let y;
+    if (adx <= join) {
+      y = -R + Math.sqrt(Math.max(0.01, rC * rC - dx * dx));
+    } else {
+      const root = Math.sqrt(Math.max(0.01, rC * rC - join * join));
+      const yJoin = -R + root;
+      const slopeJoin = join / Math.max(0.1, root);
+      const beyond = adx - join;
+      // C1-continuous tangent from the circular arc, relaxing smoothly into a
+      // gentler perch shoulder on the left and a slightly higher leafy sweep on the right.
+      const damp = dx < 0 ? 0.56 : 0.22;
+      y = yJoin - slopeJoin * beyond / (1 + damp * beyond);
     }
-    for (var t1 = 0; t1 < 12 && branchExtras.length < bRem; t1++) {
-      var f1 = (t1 + 1) / 12;
-      branchExtras.push({ x: 0.48 + 0.34 * f1, y: branchY(0.48) - 0.16 * Math.pow(f1, 1.25), tone: 6, size: 0.82, leaf: false, phase: 0.8 + 0.2 * f1 });
-    }
-    for (var t2 = 0; t2 < 9 && branchExtras.length < bRem; t2++) {
-      var f2 = (t2 + 1) / 9;
-      branchExtras.push({ x: -0.45 - 0.25 * f2, y: branchY(-0.45) + 0.14 * Math.pow(f2, 1.2), tone: 6, size: 0.82, leaf: false, phase: 0.2 });
-    }
-    var leafHubs = [
-      [0.84, branchY(0.48) - 0.17],
-      [0.95, branchY(0.94) - 0.01],
-      [-0.72, branchY(-0.45) + 0.15]
+    return y + 0.012 * Math.sin(4.2 * dx);
+  }
+
+  function branchDots(count) {
+    const branch = [];
+    // Store normalized roles so each dot conforms cleanly to the portrait
+    // radius at every viewport width (desktop, tablet, and mobile).
+    const twigs = [
+      // [sBase, dx, dy, n] relative to portrait cradle coordinates
+      [-0.80, -0.34, 0.15, 11],
+      [-0.44, 0.24, -0.17, 9],
+      [0.44, 0.34, -0.36, 13],
+      [0.80, 0.42, -0.09, 11]
     ];
-    var li = 0;
-    while (branchExtras.length < bRem) {
-      var hub = leafHubs[li % 3];
-      var lj = Math.floor(li / 3);
-      var lang = lj * 1.05;
-      var lrad = 0.022 + 0.012 * (lj % 3);
-      branchExtras.push({
-        x: hub[0] + lrad * Math.cos(lang) * 1.35,
-        y: hub[1] + lrad * Math.sin(lang) * 0.82,
-        tone: 2.75,
-        size: 0.92,
-        leaf: true,
-        phase: (li % 3) * 1.7
-      });
-      li++;
-    }
-
-    /* Precompute pitcher static parts: stone ledge (44), amphora walls+handle (184), settled pebbles (44) */
-    var pitcherStatic = [];
-    var pxC = 0.36;
-    for (var sl = 0; sl < 44; sl++) {
-      var sRow = Math.floor(sl / 15);
-      var sCol = sl % 15;
-      pitcherStatic.push({
-        x: -0.59 + sCol * 0.038 + (sRow % 2) * 0.018,
-        y: 0.28 + sRow * 0.036 + 0.011 * Math.sin(sCol * 0.7),
-        tone: sRow === 0 ? 2.2 : 6,
-        alpha: 0.9
-      });
-    }
-    for (var vw = 0; vw < 60; vw++) {
-      var vf = vw / 59;
-      var vy = -0.26 + 0.78 * vf;
-      var vr = vesselRadius(vy);
-      pitcherStatic.push({ x: pxC - vr, y: vy, tone: 6, alpha: 0.95 });
-      pitcherStatic.push({ x: pxC + vr, y: vy, tone: 6, alpha: 0.95 });
-    }
-    for (var vb = 0; vb < 12; vb++) {
-      var bf = (vb / 11) * 2 - 1;
-      pitcherStatic.push({ x: pxC + bf * vesselRadius(0.52), y: 0.52, tone: 6, alpha: 0.95 });
-      pitcherStatic.push({ x: pxC + bf * vesselRadius(-0.26), y: -0.26, tone: 3, alpha: 0.86 });
-    }
-    for (var vh = 0; vh < 20; vh++) {
-      var hf = vh / 19;
-      var hang = -1.2 + 2.5 * hf;
-      pitcherStatic.push({
-        x: pxC + 0.11 + 0.19 * Math.cos(hang) * 0.85,
-        y: -0.05 + 0.18 * Math.sin(hang),
-        tone: 6,
-        alpha: 0.88
-      });
-    }
-    for (var sp = 0; sp < 44; sp++) {
-      var pRow = Math.floor(sp / 9);
-      var pCol = sp % 9;
-      var py = 0.49 - pRow * 0.035;
-      var maxPr = Math.max(0.03, vesselRadius(py) - 0.028);
-      pitcherStatic.push({
-        x: pxC + ((pCol / 8) * 2 - 1) * maxPr * 0.88,
-        y: py,
-        tone: 6,
-        alpha: 0.95
-      });
-    }
-
-    /* Precompute craft terminal frame + discrete diff character cells */
-    var craftStatic = [];
-    var xL = -0.84, xR = 0.64, yT = -0.21, yB = 0.57;
-    for (var tx = 0; tx < 38; tx++) {
-      var tfx = tx / 37;
-      var xx = xL + (xR - xL) * tfx;
-      craftStatic.push({ x: xx, y: yT, tone: 1.5, alpha: 0.86, line: -1 });
-      craftStatic.push({ x: xx, y: yB, tone: 1.5, alpha: 0.86, line: -1 });
-      if (tx % 2 === 0) {
-        craftStatic.push({ x: xx, y: yT + 0.13, tone: 1.1, alpha: 0.55, line: -1 });
+    for (const [s, dx, dy, n] of twigs) {
+      for (let i = 0; i < n; i++) {
+        const u = i / (n - 1);
+        branch.push({kind: "twig", s, dx, dy, u, tone: 6, size: 0.96 - 0.18 * u, alpha: 0.94});
       }
     }
-    for (var ty = 1; ty < 22; ty++) {
-      var tfy = ty / 22;
-      var yy = yT + (yB - yT) * tfy;
-      craftStatic.push({ x: xL, y: yy, tone: 1.5, alpha: 0.86, line: -1 });
-      craftStatic.push({ x: xR, y: yy, tone: 1.5, alpha: 0.86, line: -1 });
-    }
-    craftStatic.push({ x: -0.75, y: yT + 0.065, tone: 5, alpha: 0.96, line: -1 });
-    craftStatic.push({ x: -0.68, y: yT + 0.065, tone: 6, alpha: 0.96, line: -1 });
-    craftStatic.push({ x: -0.61, y: yT + 0.065, tone: 2.8, alpha: 0.96, line: -1 });
-
-    var diffSpecs = [
-      [-0.01, 0.58, 1.2],
-      [0.08, 0.74, 5],
-      [0.17, 0.64, 5],
-      [0.26, 0.86, 2.85],
-      [0.35, 0.78, 2.85],
-      [0.44, 0.54, 1.2]
+    const leaves = [
+      // [sAnchor, ox, oy, dx, dy]
+      [-0.80, -0.34, 0.15, -0.22, -0.05],
+      [-0.80, -0.24, 0.10, -0.11, -0.18],
+      [-0.80, -0.32, 0.14, -0.20, 0.11],
+      [-0.44, 0.24, -0.17, 0.10, -0.18],
+      [0.44, 0.34, -0.36, 0.04, -0.27],
+      [0.44, 0.24, -0.25, -0.08, -0.22],
+      [0.80, 0.42, -0.09, 0.24, -0.13],
+      [0.80, 0.32, -0.06, 0.10, -0.24],
+      [0.80, 0.42, -0.09, 0.19, 0.09],
+      [0.58, 0.06, -0.04, 0.13, -0.20],
+      [-0.64, -0.08, -0.02, -0.16, -0.18]
     ];
-    var diffRem = TOTAL - mLen - craftStatic.length;
-    var perDiff = Math.floor(diffRem / diffSpecs.length);
-    for (var di = 0; di < diffRem; di++) {
-      var lIdx = Math.min(diffSpecs.length - 1, Math.floor(di / perDiff));
-      var cIdx = di - lIdx * perDiff;
-      var lMax = lIdx === diffSpecs.length - 1 ? diffRem - lIdx * perDiff : perDiff;
-      var spec = diffSpecs[lIdx];
-      var dfx = cIdx / Math.max(1, lMax - 1);
-      /* Leave a small gap after the +/- gutter sign at column 2 */
-      var gutterGap = cIdx >= 2 ? 0.035 : 0;
-      craftStatic.push({
-        x: xL + 0.08 + gutterGap + dfx * (xR - xL - 0.20) * spec[1],
-        y: spec[0],
-        tone: spec[2],
-        alpha: spec[2] > 2 ? 0.94 : 0.56,
-        line: lIdx
+    for (const [s, ox, oy, dx, dy] of leaves) {
+      for (let i = 0; i < 10; i++) {
+        const u = (Math.floor(i / 2) + 0.5) / 5;
+        const width = (i % 2 ? 0.19 : -0.08) * Math.sin(Math.PI * u);
+        branch.push({
+          kind: "leaf", s, ox, oy, dx, dy, u, width,
+          size: 0.88 + 0.50 * Math.sin(Math.PI * u),
+          tone: 1.2 + 0.95 * u + (i % 2) * 0.55,
+          alpha: 0.95, leaf: u
+        });
+      }
+    }
+    const stem = count - branch.length;
+    for (let i = 0; i < stem; i++) {
+      const u = i / (stem - 1);
+      // Taper delicately from the raven's sturdy left perch under the portrait
+      // and out into a lighter leafy tip on the right.
+      const weight = Math.sin(Math.PI * u) ** 0.72 * (1.28 - 0.62 * u);
+      const perchBoost = Math.exp(-(((u - 0.22) * 4.5) ** 2)) * 0.35;
+      branch.push({
+        kind: "stem", u, tone: 6, alpha: 0.98,
+        size: 0.78 + 1.12 * weight + perchBoost + 0.09 * Math.sin(71 * u),
+        shine: 0.08 + 0.07 * Math.cos(49 * u)
       });
     }
+    return branch;
+  }
 
-    /* Helper to evaluate an animated perched raven dot (full or mini) */
-    function evalPerchedDot(d, sc, ox, oy, flipX, t, live, dipAngle, out) {
-      var tailFlex = d.along * d.along;
-      var wave = Math.sin(1.45 * t - 2.6 * d.along);
-      var breath = 1 + (0.012 + 0.022 * tailFlex) * wave * live;
-      var sway = (0.028 * tailFlex * Math.cos(1.45 * t - 2.4 * d.along) * live) + dipAngle;
-      var cs = Math.cos(sway);
-      var sn = Math.sin(sway);
+  const lip = -0.18;
+  const jugHeight = 0.35 - lip;
 
-      var lx = d.nx * breath;
-      var ly = d.ny * breath;
-      var rx = (lx * cs - ly * sn) * (flipX ? -1 : 1);
-      var ry = lx * sn + ly * cs - 0.011 * Math.sin(1.1 * t) * (1 - 0.5 * d.along) * live;
+  function pitcherDots() {
+    const ink = [];
+    // A low bank with a few more pebbles within reach.
+    stroke(ink, 64, u => [-0.89 + 1.73 * u, 0.353 + 0.013 * Math.sin(7 * u)], 1.2, 1, 0.66);
+    for (const [x, y, r] of [[-0.54, 0.324, 0.079], [-0.66, 0.342, 0.05], [-0.45, 0.344, 0.04]]) {
+      ring(ink, 12, x, y, r, r * 0.56, 6, 1.16);
+    }
+    ring(ink, 40, 0.28, 0.37, 0.33, 0.038, 1.4, 0.95, 0.47);
+    // A flared lip, narrow neck, round belly and loop handle.
+    for (const side of [-1, 1]) {
+      stroke(ink, 32, u => [0.28 + side * pitcherRadius(u), lip + jugHeight * u], 6, 1.18);
+    }
+    ring(ink, 34, 0.28, lip, 0.155, 0.036, 6, 1.08, 0.94);
+    stroke(ink, 25, u => [0.41 + 0.12 * u + 0.175 * Math.sin(Math.PI * u),
+      lip + 0.06 + 0.29 * u], 6, 1.12);
+    stroke(ink, 16, u => [0.10 + 0.36 * u, 0.35 + 0.012 * Math.sin(Math.PI * u)], 6);
+    return ink;
+  }
 
-      var crestPos = 1.65 * fract(0.125 * t + 0.08) - 0.25;
-      var distCrest = (d.along - crestPos) * 6.4;
-      var shimmer = Math.exp(-distCrest * distCrest) * live;
-      if (d.sheen) {
-        shimmer = Math.min(1, shimmer * 1.25 + 0.14 * (0.5 + 0.5 * Math.sin(1.9 * t)) * live);
+  function pitcherRadius(u) {
+    return 0.155 - 0.048 * Math.sin(2 * Math.PI * u) + 0.083 * Math.sin(Math.PI * u) ** 4 + 0.025 * u;
+  }
+
+  function quillDots() {
+    const ink = [];
+    const tag = (startIdx, extra) => {
+      for (let i = startIdx; i < ink.length; i++) Object.assign(ink[i], extra);
+    };
+    // Elliptical glass rim, sloping shoulders and a dark pool of ink.
+    const neck = -0.36;
+    ring(ink, 30, neck, 0.08, 0.15, 0.042, 1.6, 1.16);
+    ring(ink, 26, neck, 0.14, 0.15, 0.035, 2, 0.96);
+    for (const side of [-1, 1]) {
+      stroke(ink, 7, u => [neck + side * 0.14, 0.09 + 0.12 * u], 1.2);
+      stroke(ink, 9, u => [neck + side * (0.14 + 0.15 * Math.sin(u * Math.PI / 2)),
+        0.21 + 0.12 * u], 1.5, 1.18);
+      stroke(ink, 9, u => [neck + side * (0.29 - 0.04 * u * u), 0.33 + 0.20 * u], 1.5, 1.18);
+    }
+    ring(ink, 46, neck, 0.53, 0.25, 0.048, 1, 1.12);
+    const surfaceStart = ink.length;
+    ring(ink, 38, neck, 0.35, 0.25, 0.038, 7, 1.04);
+    tag(surfaceStart, {part: "surface", row: 0, uPool: 0});
+    for (let i = surfaceStart; i < ink.length; i++) {
+      ink[i].uPool = (ink[i].x - neck) / 0.25;
+    }
+    for (let row = 0; row < 5; row++) {
+      const rowStart = ink.length;
+      stroke(ink, 17, u => [neck + (u - 0.5) * (0.49 - 0.012 * row),
+        0.37 + 0.029 * row + 0.035 * Math.sin(Math.PI * u)], 0.36, 1.22, 0.88);
+      for (let i = rowStart; i < ink.length; i++) {
+        ink[i].part = "pool";
+        ink[i].row = row + 1;
+        ink[i].uPool = (ink[i].x - neck) / 0.245;
       }
+    }
 
-      out.x = ox + rx * sc;
-      out.y = oy + ry * sc;
-      out.z = (0.22 * d.depth + 0.05 * tailFlex * wave * live) * sc;
-      out.size = (1 + 0.04 * d.depth + 0.16 * shimmer) * (sc < 0.6 ? 0.86 : 1);
+    // Sweep the barbs along a curved shaft. Shorter ones leave a few
+    // natural splits in the two unequal vanes of the feather.
+    const featherStart = ink.length;
+    const shaft = u => [neck + 0.61 * u + 0.50 * u * u, 0.08 - 1.04 * u + 0.38 * u * u];
+    stroke(ink, 54, shaft, 2.7, 1.15);
+    tag(featherStart, {part: "feather"});
+    for (let i = featherStart; i < ink.length; i++) {
+      ink[i].featherU = (i - featherStart) / 53;
+    }
+    const barbs = [];
+    let total = 0;
+    for (let j = 0; j < 34; j++) {
+      const u = (j + 0.5) / 34;
+      for (const side of [-1, 1]) {
+        const split = side < 0 ? j === 8 || j === 22 : j === 13 || j === 26;
+        const length = Math.sin(Math.PI * u) ** 0.72 * (split ? 0.38 : 1);
+        total += length * (side < 0 ? 0.82 : 1);
+        barbs.push({u, side, length, total});
+      }
+    }
+    const start = ink.length;
+    for (const barb of barbs) {
+      const {u, side, length} = barb;
+      const count = start + Math.round((TOTAL - start) * barb.total / total) - ink.length;
+      for (let i = 0; i < count; i++) {
+        const v = (i + 1) / count;
+        const t = 0.19 + 0.80 * u + length * v * 0.115;
+        const [x, y] = shaft(t);
+        const w = (side < 0 ? -0.15 : 0.205) * length * v;
+        ink.push({x: x + w * (0.79 - 0.63 * t), y: y + w * (0.60 + 0.39 * t),
+          z: side * w * 0.5, size: 0.94 + 0.24 * (1 - v),
+          tone: (side < 0 ? 1.3 : 0.28) + 0.84 * u + 0.41 * (1 - v),
+          part: "feather", featherU: t});
+      }
+    }
+    return ink;
+  }
+
+  function terminalDots(count) {
+    const ink = [];
+    // Window, title bar, and a shell prompt large enough for the margin.
+    for (const y of [-0.21, 0.55]) {
+      stroke(ink, 55, u => [-0.73 + 1.46 * u, y], 1.25);
+    }
+    for (const x of [-0.79, 0.79]) {
+      stroke(ink, 25, u => [x, -0.15 + 0.64 * u], 1.25);
+      for (const y of [-0.15, 0.49]) {
+        stroke(ink, 3, u => {
+          const angle = (1 + 2 * u) * Math.PI / 8;
+          return [x - Math.sign(x) * 0.06 * (1 - Math.cos(angle)),
+            y + Math.sign(y) * 0.06 * Math.sin(angle)];
+        }, 1.25);
+      }
+    }
+    stroke(ink, 55, u => [-0.76 + 1.52 * u, -0.03], 1.55, 0.86, 0.7);
+    [5, 6, 2].forEach((tone, i) => ring(ink, 7, -0.67 + i * 0.106, -0.12, 0.028, 0.028, tone));
+    for (const side of [-1, 1]) {
+      stroke(ink, 11, u => [-0.62 + 0.14 * u, 0.25 + side * 0.13 * (1 - u)], 1.5, 1.44);
+    }
+    stroke(ink, 11, u => [-0.44 + u * 0.16, 0.38], 2, 1.35);
+    // A change branches off and merges back into the main line.
+    const trackStart = ink.length;
+    const commits = [[-0.095, 0.33], [0.266, 0.33], [0.626, 0.33], [0.266, 0.11]];
+    for (const [x, y] of commits) {
+      ring(ink, 14, x, y, 0.055, 0.055, y < 0.2 ? 5 : 2.1, 1.14, 1);
+    }
+    const available = count - ink.length;
+    for (const upper of [true, false]) {
+      const n = upper ? Math.ceil(available / 2) : Math.floor(available / 2);
+      for (let i = 0; i < n; i++) {
+        const u = i / (n - 1);
+        const x = -0.095 + u * 0.721;
+        const split = smoothstep(0.04, 0.42, u) * (1 - smoothstep(0.58, 0.96, u));
+        const y = 0.33 - (upper ? 0.22 * split : 0);
+        const gap = commits.some(([cx, cy]) => Math.hypot(cx - x, cy - y) < 0.055);
+        ink.push({x, y, tone: upper ? 5 : 2, size: 0.93, alpha: gap ? 0.10 : 0.76});
+      }
+    }
+    return {ink, trackStart};
+  }
+
+  function createSceneEvaluator(perchModel, miniModel, soaring) {
+    const pLen = perchModel.length;
+    const mLen = miniModel.length;
+    const branch = branchDots(TOTAL - pLen);
+    const pitcher = pitcherDots();
+    const quill = quillDots();
+    const terminal = terminalDots(TOTAL - mLen);
+
+    // Articulate the head at the neck and leave the feet on the perch.
+    function bird(d, scale, x, y, facing, time, tilt, out) {
+      const head = smoothstep(0.06, 0.49, d.nx) * (1 - smoothstep(-0.41, -0.15, d.ny));
+      const turn = tilt * head;
+      const neckX = d.nx - 0.44;
+      const neckY = d.ny + 0.28;
+      const breath = 0.014 * Math.sin(1.8 * time) * (1 - smoothstep(0, 0.40, d.ny));
+      const tail = smoothstep(0.25, 0.94, -d.nx);
+      const sway = 0.042 * tail * Math.sin(1.27 * time - 1.8 * tail);
+      const shine = Math.exp(-(((d.along - 1.6 * fract(time / 8) + 0.25) * 7) ** 2));
+      out.x = x + facing * scale * (0.44 + neckX * Math.cos(turn) - neckY * Math.sin(turn) + breath * d.nx);
+      out.y = y + scale * (-0.28 + neckX * Math.sin(turn) + neckY * Math.cos(turn) - breath + sway);
+      out.z = (d.depth * 0.16 + sway) * scale;
+      out.size = 1 + 0.06 * d.depth + 0.10 * shine;
       out.tone = d.baseTone;
-      out.shine = 0.6 * shimmer;
-      out.alpha = d.sheen ? 0.96 : 0.92;
+      out.shine = 0.44 * shine;
     }
 
-    return function evalScene(form, i, t, live, extra, out) {
+    return function evalScene(form, i, t, out, box) {
       out.z = 0;
       out.shine = 0;
       out.size = 1;
-      out.alpha = 0.92;
+      out.alpha = 0.95;
+      out.wink = 0;
 
       switch (form) {
-        case "soar": {
-          if (i < sLen) {
-            var sd = soarModel[i];
-            /* Wingspan coordinate perpendicular to body axis */
-            var span = Math.abs(sd.nx * 0.78 - sd.ny * 0.42);
-            var flap = Math.pow(span, 1.55) * Math.sin(1.85 * t - 1.15 * span) * live;
-            var glideBob = 0.024 * Math.sin(1.85 * t + 0.9) * live;
-            var crest = 1.6 * fract(0.15 * t + 0.1) - 0.25;
-            var dc = (sd.along - crest) * 6.0;
-            var sh = Math.exp(-dc * dc) * live;
-            out.x = sd.nx * 0.92;
-            out.y = sd.ny * 0.92 - 0.095 * flap + glideBob;
-            out.z = 0.22 * sd.depth + 0.24 * flap;
-            out.size = 1 + 0.16 * sh;
-            out.tone = sd.baseTone;
-            out.shine = 0.58 * sh;
-            out.alpha = sd.sheen ? 0.96 : 0.93;
+        case "branch": {
+          if (i < pLen) {
+            // Seat the raven's claws cleanly on the left shoulder of the cradle arc.
+            const perchX = box.cx - box.R - 0.74;
+            const perchY = cradleY(perchX, box);
+            const lookIdle = 0.19 * Math.sin(t * 1.6) * Math.max(0, Math.sin(t * 0.78)) ** 4;
+            const look = lookIdle + (box.linkLook || 0);
+            bird(perchModel[i], 0.82, perchX - 0.22, perchY - 0.435, 1, t, look, out);
             return;
           }
-          /* Subtle trailing feather-wake motes outside/behind wings */
-          var wi = i - sLen;
-          var wTot = TOTAL - sLen;
-          var lane = wi % 4;
-          var wf = fract((wi / wTot) + 0.22 * t * (0.4 + 0.6 * live) + 0.17 * lane);
-          /* Stream curves around top-left and bottom-right wingtips without crossing center body */
-          var topStream = lane < 2;
-          var wx = topStream ? (-0.28 - 0.66 * wf) : (0.36 - 0.72 * wf);
-          var wy = topStream
-            ? (-0.34 - 0.16 * lane + 0.06 * Math.sin(5 * wf + lane))
-            : (0.42 + 0.08 * (lane - 2) + 0.05 * Math.cos(5 * wf + lane));
-          out.x = wx;
-          out.y = wy;
-          out.z = -0.12;
-          out.size = 0.72 * (1 - 0.35 * wf);
-          out.tone = lane % 2 === 0 ? 3 : 2;
-          out.alpha = 0.46 * Math.sin(Math.PI * wf) * (0.35 + 0.65 * live);
+          const twig = branch[i - pLen];
+          const leftEnd = box.cx - box.R - 1.48;
+          const rightEnd = box.cx + box.R + 1.24;
+          const xAt = s => box.cx + (s < 0 ? -s * (leftEnd - box.cx) : s * (rightEnd - box.cx));
+          let bx, by;
+          if (twig.kind === "stem") {
+            bx = leftEnd + (rightEnd - leftEnd) * twig.u;
+            by = cradleY(bx, box);
+          } else if (twig.kind === "twig") {
+            const ax = xAt(twig.s);
+            const ay = cradleY(ax, box);
+            bx = ax + twig.dx * twig.u;
+            by = ay + twig.dy * twig.u + 0.022 * Math.sin(Math.PI * twig.u);
+          } else {
+            const ax = xAt(twig.s) + twig.ox;
+            const ay = cradleY(xAt(twig.s), box) + twig.oy;
+            bx = ax + twig.dx * twig.u - twig.dy * twig.width;
+            by = ay + twig.dy * twig.u + twig.dx * twig.width;
+          }
+          const breeze = Math.sin(1.35 * t - bx * 1.5);
+          out.x = bx;
+          out.y = by + (0.004 + 0.028 * (twig.leaf || 0)) * breeze;
+          out.tone = twig.tone;
+          out.alpha = twig.alpha;
+          out.size = twig.size;
+          out.shine = twig.shine || 0;
+          return;
+        }
+        case "soar": {
+          const feather = soaring[i];
+          const span = Math.abs(feather.nx * 0.78 + feather.ny * 0.62);
+          const lift = Math.sin(3.2 * t - 1.9 * span) * span ** 1.6;
+          out.x = feather.nx - 0.045 * lift;
+          out.y = feather.ny - 0.16 * lift + 0.035 * Math.sin(3.2 * t);
+          out.z = 0.27 * lift + 0.18 * feather.depth;
+          out.tone = feather.baseTone;
+          out.shine = 0.18 * (1 + lift);
           return;
         }
 
-        case "quantum": {
-          /* Huginn (left) & Muninn (right) entangled pair + Bell/LDPC parity channel */
-          var qBob = 0.026 * Math.sin(1.25 * t) * live;
-          if (i < mLen) {
-            evalPerchedDot(miniModel[i], 0.41, -0.47, 0.05 + qBob, false, t, live, 0, out);
-            out.z += 0.15 * Math.sin(0.9 * t) * live;
-            return;
+        case "wave": {
+          // Mirror-symmetric 3D braided ribbon whose central V-pinch sits cleanly
+          // in the open air below the circular portrait, while its twin crests
+          // rise just outside the portrait's flanks with smooth radial clearance.
+          const pair = Math.floor(i / 2);
+          const lane = (pair % 6) / 5 - 0.5;
+          const x = (Math.floor(pair / 6) + 0.5 + 0.63 * lane) / box.columns;
+          // Open the lobes slightly further out on narrow screens to clear the portrait.
+          const u = x - box.bend * Math.sin(Math.PI * x);
+          const side = i % 2 ? 1 : -1;
+          const phase = 13 * u - 2.05 * t;
+          const crest = Math.sin(Math.PI * Math.min(1, u / 0.87)) ** 1.75;
+          const tail = smoothstep(0.74, 1, x);
+          const envelope = smoothstep(0, 0.28, u);
+          const turn = 7 * u + 0.47 * Math.sin(1.05 * t);
+          const pinch = envelope * Math.sin(turn);
+          const depth = Math.cos(turn + 2.6 * lane - 1.05 * t);
+          const scatter = fract(Math.sin(pair * 21.7) * 4117.3) - 0.5;
+          const pulse = 0.5 + 0.5 * Math.cos(phase + lane);
+          const wx = side * (x + 0.009 * lane * pinch + tail * scatter * 0.048);
+          let wy = -0.81 * crest + 0.39 * smoothstep(0.49, 0.9, u) - 0.31 * tail
+            + 0.52 * pinch * (lane + 0.14 * Math.sin(phase + 2.4 * lane))
+            + (0.016 + 0.10 * envelope) * Math.sin(phase + lane)
+            + tail * scatter * 0.44;
+          // Smooth radial push around the circular portrait so zero dots get bitten off.
+          const prX = box.photoR;
+          const prY = box.photoRY;
+          const cY = box.photoCY;
+          const nxP = wx / prX;
+          const nyP = (wy - cY) / prY;
+          const distP = Math.hypot(nxP, nyP);
+          if (distP < 1.0) {
+            const rimY = cY + prY * Math.sqrt(Math.max(0.01, 1 - Math.min(0.98, nxP * nxP)));
+            wy = rimY + 0.08 * (1 - Math.min(1, Math.abs(nxP)));
           }
-          if (i < 2 * mLen) {
-            evalPerchedDot(miniModel[i - mLen], 0.41, 0.47, -0.05 - qBob, true, t + 1.4, live, 0, out);
-            out.z -= 0.15 * Math.sin(0.9 * t) * live;
-            return;
+          out.x = wx;
+          out.y = wy;
+          out.z = 0.39 * depth * envelope;
+          out.size = (0.77 + 0.24 * pulse + 0.17 * depth) * (0.66 + 0.34 * envelope);
+          out.alpha = (0.71 + 0.22 * depth) * (1 - 0.97 * tail) * (0.46 + 0.54 * envelope);
+          out.tone = 1.05 + 0.68 * depth + 0.78 * crest;
+          out.shine = 0.46 * pulse * crest;
+          return;
+        }
+
+        case "echo": {
+          // Two fine strands carry a glint along "quantum error correction".
+          const u = Math.floor((i - TOTAL + ECHO) / 2) / (ECHO / 2 - 1);
+          const speed = box.boost ? 2.6 : 1.85;
+          const phase = Math.PI * 5 * u - speed * t + (i % 2) * Math.PI;
+          const glow = Math.exp(-(((u - (t - 1.8) * 0.30) * 5) ** 2));
+          out.x = 2 * u - 1;
+          out.y = Math.sin(phase) * Math.sin(Math.PI * u);
+          out.z = 0.16 * Math.cos(phase);
+          out.size = 0.72 + 0.28 * glow + (box.boost ? 0.16 : 0);
+          out.alpha = (0.36 + 0.42 * glow + (box.boost ? 0.18 : 0)) * Math.sin(Math.PI * u) ** 0.55;
+          out.tone = i % 2 ? 4 : 1.6;
+          out.shine = box.boost ? 0.35 : 0;
+          return;
+        }
+
+        case "quill": {
+          const cell = quill[i];
+          Object.assign(out, cell);
+          // Periodically dip the quill tip into the inkwell, sending ripples across
+          // the meniscus and leaving fresh violet ink gleaming on the lower nib.
+          const phase = fract((t - 0.6) / 6.6);
+          const dip = smoothstep(0.08, 0.27, phase) * (1 - smoothstep(0.34, 0.58, phase));
+          const impact = phase - 0.25 - 0.055 * Math.abs(cell.uPool || 0);
+          const ripple = Math.exp(-((impact * 12) ** 2)) * Math.sin(impact * 44);
+          if (cell.part === "feather") {
+            const uF = cell.featherU || 0;
+            const plunge = dip * (1 - 0.42 * smoothstep(0.25, 1, uF));
+            out.x -= 0.082 * plunge;
+            out.y += 0.24 * plunge;
+            // Flex only above the inkwell rim. Light runs along the feather in waves.
+            const reach = Math.max(0, 0.08 - out.y);
+            const lean = 0.048 * reach * Math.sin(1.3 * t - 1.5 * reach);
+            out.x += lean * reach;
+            out.y += lean * (out.x + 0.36);
+            const glint = 0.5 + 0.5 * Math.cos(5 * (out.x - out.y) - 1.8 * t);
+            const wet = smoothstep(0.24, 0.36, phase) * (1 - smoothstep(0.76, 0.96, phase))
+              * (1 - smoothstep(0.04, 0.34, uF));
+            if (wet > 0.02) {
+              out.tone = out.tone + (7 - out.tone) * wet * 0.85;
+              out.size *= 1 + 0.14 * wet;
+            }
+            out.shine = 0.44 * glint ** 6 * reach + 0.36 * wet;
+            // Softly tuck the submerged nib tip inside the bottle meniscus.
+            if (out.y > 0.335) out.alpha *= Math.max(0.25, 1 - (out.y - 0.335) * 10);
+          } else if (cell.part === "surface" || cell.part === "pool") {
+            const depthScale = 1 / ((cell.row || 0) + 1);
+            const slosh = 0.008 * Math.sin(t * 2.1 - (cell.uPool || 0) * 3.8);
+            const rise = -0.022 * smoothstep(0.21, 0.36, phase) * (1 - smoothstep(0.46, 0.70, phase));
+            out.y += (slosh + 0.038 * ripple + rise) * depthScale;
+            out.shine = (0.12 + 0.58 * Math.abs(ripple)) * depthScale;
+            if (cell.part === "surface") {
+              out.size *= 1 + 0.20 * Math.abs(ripple);
+            }
           }
-          var qi = i - 2 * mLen;
-          var braidCnt = 128;
-          if (qi < braidCnt) {
-            var qStrand = qi % 2;
-            var qf = Math.floor(qi / 2) / (braidCnt / 2 - 1);
-            var qx = -0.23 + 0.46 * qf;
-            var env = Math.sin(Math.PI * qf);
-            var ph = 7.2 * qf - 2.3 * t * (0.3 + 0.7 * live) + qStrand * Math.PI;
-            out.x = qx;
-            out.y = 0.155 * env * Math.sin(ph);
-            out.z = 0.155 * env * Math.cos(ph);
-            /* Periodic bit-flip syndrome fault at qf~0.48 healed by parity sweep */
-            var cyc = fract(0.18 * t);
-            var sweepFront = clamp((cyc - 0.32) / 0.38, -0.2, 1.3);
-            var faultActive = cyc > 0.12 && qf > sweepFront && Math.abs(qf - 0.48) < 0.055 && qStrand === 0;
-            var healing = Math.exp(-Math.pow((qf - sweepFront) * 10, 2)) * (cyc > 0.3 && cyc < 0.75 ? 1 : 0) * live;
-            out.tone = faultActive ? 5 : (qStrand === 0 ? 4 : 3);
-            out.shine = healing * 0.85;
-            out.size = 0.86 + 0.32 * healing + (faultActive ? 0.22 : 0);
-            out.alpha = 0.9;
-            return;
-          }
-          var ri = qi - braidCnt;
-          var rTot = TOTAL - 2 * mLen - braidCnt;
-          var rang = (ri / rTot) * Math.PI * 2 + 0.16 * t * (0.25 + 0.75 * live);
-          var isCheck = (ri % 14 === 0);
-          out.x = 0.91 * Math.cos(rang);
-          out.y = 0.56 * Math.sin(rang);
-          out.z = 0.14 * Math.sin(2 * rang + t * 0.6) * live;
-          out.tone = isCheck ? 3 : 1.3;
-          out.size = isCheck ? 1.05 : 0.68;
-          out.shine = isCheck ? 0.35 * live : 0;
-          out.alpha = isCheck ? 0.92 : 0.42;
           return;
         }
 
         case "pitcher": {
-          /* Aesop's Raven & the Wellspring Pitcher (希源 · pebble by pebble) */
-          var pClock = t / 7.2 + extra.pebbles * 0.95;
-          var pStage = Math.floor(pClock) % 5; /* 0..4 rising water levels */
-          var pPhase = fract(pClock);
-          /* Raven dips head forward to drink at stage 4, or tilts slightly to drop pebble */
-          var drinkDip = pStage === 4 ? 0.32 * smoothstep(0.18, 0.45, pPhase) * (1 - smoothstep(0.75, 0.96, pPhase)) : 0;
-          var dropDip = pStage < 4 ? 0.11 * smoothstep(0.05, 0.22, pPhase) * (1 - smoothstep(0.24, 0.42, pPhase)) : 0;
-          var dip = (drinkDip + dropDip) * live;
-
+          // Aesop's raven drops one stone into the water, sending ripples outward.
+          const phase = fract((t - 1.1) / 6.4);
+          const dip = smoothstep(0.08, 0.25, phase) * (1 - smoothstep(0.28, 0.50, phase));
           if (i < mLen) {
-            evalPerchedDot(miniModel[i], 0.47, -0.35 + 0.05 * drinkDip, -0.04 + 0.04 * drinkDip, false, t, live, dip, out);
+            bird(miniModel[i], 0.59, -0.39, -0.033, 1, t, 0.13 * dip - 0.10, out);
             return;
           }
-          var pi = i - mLen;
-          if (pi < pitcherStatic.length) {
-            var ps = pitcherStatic[pi];
-            out.x = ps.x;
-            out.y = ps.y;
-            out.tone = ps.tone;
-            out.size = 0.86;
-            out.alpha = ps.alpha;
+          const k = i - mLen;
+          if (k < pitcher.length) {
+            Object.assign(out, pitcher[k]);
             return;
           }
-          var wi2 = pi - pitcherStatic.length;
-          /* 6-dot active pebble arcing from beak (+0.09, -0.27) into pitcher mouth (+0.36, -0.26) & splashing */
-          if (wi2 < 6) {
-            var offsets = [[0, 0], [0.014, 0], [-0.014, 0], [0, 0.014], [0, -0.014], [0.01, 0.01]];
-            var off = offsets[wi2];
-            var waterTopNow = 0.18 - 0.072 * pStage;
-            var pebX, pebY;
-            if (pStage === 4 || !live) {
-              pebX = 0.36 + (wi2 - 2.5) * 0.022;
-              pebY = 0.34;
-            } else if (pPhase < 0.22) {
-              var holdT = smoothstep(0, 0.22, pPhase);
-              pebX = 0.09 + 0.05 * holdT;
-              pebY = -0.27 + 0.02 * holdT;
-            } else if (pPhase < 0.52) {
-              var fallT = (pPhase - 0.22) / 0.30;
-              pebX = 0.14 + (0.36 - 0.14) * smoothstep(0, 0.45, fallT);
-              pebY = -0.25 - 0.07 * Math.sin(Math.min(1, fallT * 2.1) * Math.PI) + (waterTopNow + 0.25) * fallT * fallT;
-            } else {
-              var sinkT = clamp((pPhase - 0.52) / 0.35, 0, 1);
-              pebX = 0.36 + Math.sin(sinkT * 5) * 0.015;
-              pebY = waterTopNow + (0.34 - waterTopNow) * sinkT;
-            }
-            out.x = pebX + off[0];
-            out.y = pebY + off[1];
-            out.z = 0.08;
-            out.tone = pPhase < 0.55 && pStage < 4 ? 3 : 6;
-            out.shine = pPhase < 0.55 && pStage < 4 ? 0.7 * live : 0;
-            out.size = 0.88;
-            out.alpha = 0.96;
+          const stone = k - pitcher.length;
+          if (stone < 7) {
+            const fall = clamp((phase - 0.25) / 0.26, 0, 1);
+            const angle = stone * Math.PI / 3;
+            const radius = stone === 6 ? 0 : 0.025;
+            out.x = 0.155 + 0.018 * dip + 0.125 * Math.min(1, fall * 2) + radius * Math.cos(angle);
+            out.y = -0.33 + 0.04 * dip + 0.59 * fall * fall + radius * Math.sin(angle);
+            out.tone = 6;
+            out.size = 1.48;
+            out.alpha = 1 - smoothstep(0.50, 0.63, phase) + smoothstep(0.91, 1, phase);
             return;
           }
-          /* Shimmering rising water filling the amphora interior */
-          var wIdx = wi2 - 6;
-          var wRem = TOTAL - mLen - pitcherStatic.length - 6;
-          var levelFrac = live ? (pStage + (pStage < 4 ? smoothstep(0.50, 0.72, pPhase) : 0)) / 4 : 0.65;
-          var wTop = 0.18 - 0.29 * levelFrac; /* rises from +0.18 up to -0.11 near rim! */
-          var wBot = 0.34;
-          var wRows = 12;
-          var perWRow = Math.max(1, Math.ceil(wRem / wRows));
-          var rIdx = Math.min(wRows - 1, Math.floor(wIdx / perWRow));
-          var cIdx = wIdx - rIdx * perWRow;
-          var rowCnt = rIdx === wRows - 1 ? Math.max(1, wRem - rIdx * perWRow) : perWRow;
-          var fy = rIdx / (wRows - 1);
-          var wy2 = wTop + (wBot - wTop) * fy;
-          var maxWr = Math.max(0.025, vesselRadius(wy2) - 0.026);
-          var fx = rowCnt <= 1 ? 0 : ((cIdx / (rowCnt - 1)) * 2 - 1);
-          var splashImpact = pStage < 4 ? Math.exp(-Math.pow((pPhase - 0.52) * 14, 2)) * live : 0;
-          var surfWave = (rIdx <= 1 ? (0.012 + 0.028 * splashImpact) * Math.sin(fx * 7 - 5 * t) * live : 0);
-          out.x = 0.36 + fx * maxWr;
-          out.y = wy2 + surfWave;
-          out.tone = rIdx === 0 ? 3 : 4;
-          out.shine = (rIdx === 0 ? 0.45 : 0.15) * live + 0.5 * splashImpact;
-          out.size = 0.84;
-          out.alpha = rIdx === 0 ? 0.95 : 0.8;
-          return;
-        }
-
-        case "imaging": {
-          /* Lensless spectral & Stokes polarization fan */
-          if (i < mLen) {
-            evalPerchedDot(miniModel[i], 0.42, -0.56, 0.02, false, t, live, 0, out);
-            return;
-          }
-          var ii = i - mLen;
-          /* 54-dot equilateral optical prism */
-          if (ii < 54) {
-            var verts = [[-0.08, -0.23], [-0.21, 0.16], [0.05, 0.16]];
-            var edge = Math.floor(ii / 18);
-            var ef = (ii % 18) / 18;
-            var v0 = verts[edge];
-            var v1 = verts[(edge + 1) % 3];
-            out.x = v0[0] + (v1[0] - v0[0]) * ef;
-            out.y = v0[1] + (v1[1] - v0[1]) * ef;
-            out.z = 0.08;
-            out.tone = 3;
-            out.shine = 0.35 * live;
-            out.size = 0.86;
-            out.alpha = 0.92;
-            return;
-          }
-          /* 5 dispersive polarized wavelength bands (discrete dot columns, 2 sub-strands) */
-          var si = ii - 54;
-          var sTot = TOTAL - mLen - 54;
-          var band = si % 5;
-          var sub = Math.floor(si / 5) % 2;
-          var colIdx = Math.floor(si / 10);
-          var colMax = Math.max(1, Math.floor(sTot / 10) - 1);
-          var sf = clamp(colIdx / colMax, 0, 1);
-          var bandTones = [5, 6, 3, 4, 7];
-          var ph2 = 8.2 * sf - 2.6 * t * (0.25 + 0.75 * live) + band * 0.85;
-          var amp = (0.018 + 0.036 * sf) * (0.35 + 0.65 * live);
-          out.x = 0.03 + 0.90 * sf;
-          out.y = -0.02 + (band - 2) * (0.028 + 0.115 * sf) + (sub - 0.5) * 0.022 + amp * Math.sin(ph2);
-          out.z = amp * 2.2 * Math.cos(ph2 + band * 0.6);
-          out.tone = bandTones[band];
-          out.shine = 0.25 * (0.5 + 0.5 * Math.cos(ph2)) * live;
-          out.size = 0.82;
-          out.alpha = 0.9;
+          const water = stone - 7;
+          const count = TOTAL - mLen - pitcher.length - 7;
+          const row = Math.floor(water * 11 / count);
+          const start = Math.ceil(row * count / 11);
+          const end = Math.ceil((row + 1) * count / 11);
+          const u = 2 * (water - start) / (end - start - 1) - 1;
+          const impact = phase - 0.44 - 0.07 * Math.abs(u);
+          const ripple = Math.exp(-((impact * 12) ** 2)) * Math.sin(impact * 48);
+          const rise = smoothstep(0.43, 0.56, phase) * (1 - smoothstep(0.78, 1, phase));
+          const y = 0.044 + 0.027 * row - 0.043 * rise * (1 - row / 10);
+          out.x = 0.28 + (pitcherRadius((y - lip) / jugHeight) - 0.028) * u;
+          out.y = y + (0.009 * Math.sin(t * 2 - u * 4) + 0.042 * ripple) / (row + 1);
+          out.tone = 4;
+          out.size = 1.03 - 0.02 * row;
+          out.alpha = 0.95 - 0.055 * row;
+          out.shine = (0.24 + 0.5 * Math.abs(ripple)) / (row + 1);
           return;
         }
 
         case "craft": {
-          /* Mini-raven perched atop difi Git diff terminal */
           if (i < mLen) {
-            evalPerchedDot(miniModel[i], 0.37, 0.36, -0.445, false, t, live, 0, out);
+            const watch = 0.16 + 0.14 * Math.sin(1.2 * t);
+            bird(miniModel[i], 0.405, 0.42, -0.46, -1, t, watch, out);
             return;
           }
-          var ci = i - mLen;
-          var cs = craftStatic[Math.min(ci, craftStatic.length - 1)];
-          var scanLine = Math.floor(fract(0.22 * t) * 6);
-          var activeLine = live > 0.1 && cs.line === scanLine;
-          out.x = cs.x;
-          out.y = cs.y;
-          out.z = activeLine ? 0.08 : 0;
-          out.tone = cs.tone;
-          out.shine = activeLine ? 0.55 * live : 0;
-          out.size = activeLine ? 0.96 : 0.8;
-          out.alpha = activeLine ? 1 : cs.alpha;
-          return;
-        }
-
-        case "branch":
-        default: {
-          if (i < pLen) {
-            evalPerchedDot(perchModel[i], 0.84, -0.02, -0.115, false, t, live, 0, out);
-            return;
+          const k = i - mLen;
+          const cell = terminal.ink[k];
+          Object.assign(out, cell);
+          if (k >= terminal.trackStart) {
+            const front = 1.24 * fract(t / 4.8) - 0.33;
+            const pulse = Math.exp(-(((cell.x - front) * 12) ** 2));
+            out.shine = 0.76 * pulse;
+            out.size *= 1 + 0.36 * pulse;
+          } else if (k >= terminal.trackStart - 11) {
+            out.alpha = 0.58 + 0.42 * Math.cos(3.1 * t);
+          } else if (k >= terminal.trackStart - 33) {
+            // Occasional eye-wink: smoothly fold `>` flat into `-`, pause, then open back up.
+            const wt = fract((t - 1.4) / 3.4);
+            const wink = smoothstep(0.10, 0.16, wt) * (1 - smoothstep(0.28, 0.36, wt));
+            out.y = 0.25 + (cell.y - 0.25) * (1 - wink);
+            out.shine = 0.34 * wink;
+            out.size *= 1 + 0.10 * wink;
+            out.wink = 1;
           }
-          var bi = branchExtras[Math.min(i - pLen, branchExtras.length - 1)];
-          var breeze = Math.sin(1.25 * t - 1.8 * bi.phase) * live;
-          out.x = bi.x + (bi.leaf ? 0.008 * breeze : 0);
-          out.y = bi.y + (bi.leaf ? 0.014 : 0.006) * breeze;
-          out.z = bi.leaf ? 0.07 * breeze : -0.03;
-          out.tone = bi.tone;
-          out.size = bi.size;
-          out.shine = bi.leaf ? 0.22 * (0.5 + 0.5 * breeze) : 0;
-          out.alpha = bi.leaf ? 0.95 : 0.9;
           return;
         }
       }
     };
   }
 
-  function bootWithModels(evalScene, perchModel) {
-    var perchEls = Array.prototype.slice.call(document.querySelectorAll("[data-perch]"));
-    if (!perchEls.length) return;
-
-    /* Create viewport-spanning transparent 2D <canvas> */
-    var canvas = document.createElement("canvas");
-    canvas.className = "living-raven";
-    canvas.setAttribute("aria-hidden", "true");
-    document.body.appendChild(canvas);
-    var ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    var reducedQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    var themeQuery = window.matchMedia("(prefers-color-scheme: dark)");
-    var palette = readPalette();
-    var held = false;
-
-    /* Shared quiet "Hold still" pause button docked to whichever perch is active */
-    var holdBtn = document.createElement("button");
-    holdBtn.type = "button";
-    holdBtn.className = "raven-hold";
-    holdBtn.setAttribute("aria-pressed", "false");
-    holdBtn.setAttribute("aria-label", "Hold still");
-    holdBtn.setAttribute("title", "Hold still");
-    holdBtn.innerHTML =
-      '<svg class="hold-icon hold-pause" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5v14"/><path d="M16 5v14"/></svg>' +
-      '<svg class="hold-icon hold-play" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5l12 7-12 7V5z"/></svg>';
-
-    var perches = perchEls.map(function (el) {
-      var homeForm = el.getAttribute("data-perch") || "branch";
-      var captionEl = el.querySelector(".raven-caption");
-      if (!captionEl) {
-        captionEl = document.createElement("span");
-        captionEl.className = "raven-caption";
-        captionEl.setAttribute("aria-hidden", "true");
-        el.appendChild(captionEl);
-      }
-      if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "0");
-      if (!el.hasAttribute("role")) el.setAttribute("role", "button");
-      if (!el.hasAttribute("aria-label")) {
-        el.setAttribute("aria-label", "Interactive dot-matrix raven — click to transform");
-      }
-      return {
-        el: el,
-        homeForm: homeForm,
-        form: el.getAttribute("data-form") || homeForm,
-        captionEl: captionEl,
-        captionTimer: 0,
-        cx: 0,
-        cy: 0,
-        halfW: 120
-      };
-    });
-
-    function isPaused() {
-      return held || reducedQuery.matches;
-    }
-
-    var viewW = 0;
-    var viewH = 0;
-    var dpr = 1;
-
-    function resizeViewport() {
-      var w = window.innerWidth;
-      var h = window.innerHeight;
-      var nextDpr = Math.min(window.devicePixelRatio || 1, 2);
-      if (w === viewW && h === viewH && nextDpr === dpr) return;
-      viewW = w;
-      viewH = h;
-      dpr = nextDpr;
-      canvas.width = Math.round(w * nextDpr);
-      canvas.height = Math.round(h * nextDpr);
-      canvas.style.width = w + "px";
-      canvas.style.height = h + "px";
-    }
-
-    function measurePerches() {
-      for (var i = 0; i < perches.length; i++) {
-        var p = perches[i];
-        var r = p.el.getBoundingClientRect();
-        if (r.width > 0 && r.height > 0) {
-          p.cx = r.left + r.width * 0.5;
-          p.cy = r.top + r.height * 0.5;
-          p.halfW = Math.min(r.width * 0.46, (r.height / 0.75) * 0.46);
-        } else {
-          p.halfW = 0;
-        }
-      }
-    }
-
-    function chooseBestPerch(current) {
-      var best = null;
-      var bestScore = -1e9;
-      var currentScore = -1e9;
-      for (var i = 0; i < perches.length; i++) {
-        var p = perches[i];
-        var r = p.el.getBoundingClientRect();
-        if (r.width <= 0 || r.height <= 0) continue;
-        var vis = Math.max(0, Math.min(r.bottom, viewH) - Math.max(r.top, 0)) / Math.min(r.height, viewH);
-        if (vis <= 0.12) continue;
-        var centerNorm = ((r.top + r.bottom) * 0.5) / Math.max(1, viewH);
-        var score = vis - 0.72 * Math.abs(centerNorm - 0.44);
-        if (p === current) currentScore = score;
-        if (score > bestScore) {
-          bestScore = score;
-          best = p;
-        }
-      }
-      if (current && currentScore > -1e8 && best && best !== current && bestScore < currentScore + 0.13) {
-        return current;
-      }
-      return best || current || perches[0];
-    }
-
-    function showCaption(perch, text, durationMs) {
-      if (!perch || !perch.captionEl) return;
-      clearTimeout(perch.captionTimer);
-      perch.captionEl.textContent = text;
-      perch.captionEl.classList.add("is-visible");
-      perch.captionTimer = setTimeout(function () {
-        perch.captionEl.classList.remove("is-visible");
-      }, durationMs || 2600);
-    }
-
-    /* Per-dot buffers:
-     * motion: [x, y, z, vx, vy, vz]
-     * style:  [r, g, b, alpha, radius, glow]
-     * assignedPerch index & stagger launch state */
-    var motion = new Float32Array(6 * TOTAL);
-    var style = new Float32Array(6 * TOTAL);
-    var goalXY = new Float32Array(2 * TOTAL);
-    var dotPerch = new Array(TOTAL);
-    var dotOrder = new Int32Array(TOTAL);
-    var dotAlong = Float32Array.from({ length: TOTAL }, function (_, i) {
-      return i < perchModel.length ? perchModel[i].along : (i - perchModel.length) / Math.max(1, TOTAL - perchModel.length);
-    });
-    for (var di = 0; di < TOTAL; di++) dotOrder[di] = di;
-
-    var activePerch = null;
-    var flight = null; /* { to: Perch, startedAt: sec } */
-    var extraState = { pebbles: 0 };
-
-    var rafId = 0;
-    var lastMs = 0;
-    var simTime = 0;
-    var activity = 1;
-    var lastActiveSec = performance.now() / 1000;
-
-    var tilt = { yaw: 0, pitch: 0, targetYaw: 0, targetPitch: 0 };
-    var wake = { x: -9999, y: -9999, vx: 0, vy: 0, strength: 0, lastX: 0, lastY: 0, lastAt: 0 };
-    var ripple = { x: 0, y: 0, at: -99 };
-    var lastScrollY = window.scrollY;
-
-    var evalOut = { x: 0, y: 0, z: 0, size: 1, tone: 1, shine: 0, alpha: 0.92 };
-    var springOut = { offset: 0, speed: 0 };
-
-    function dockHoldButton(perch) {
-      if (!perch) return;
-      if (holdBtn.parentElement !== perch.el) {
-        perch.el.appendChild(holdBtn);
-      }
-      for (var i = 0; i < perches.length; i++) {
-        perches[i].el.classList.toggle("is-active-perch", perches[i] === perch);
-      }
-    }
-
-    function computeWorldTarget(perch, i, t, live, cosY, sinY, cosP, sinP, out) {
-      evalScene(perch.form, i, t, live, extraState, evalOut);
-      var x1 = evalOut.x * cosY + evalOut.z * sinY;
-      var z1 = evalOut.z * cosY - evalOut.x * sinY;
-      var y2 = evalOut.y * cosP - z1 * sinP;
-      var z2 = evalOut.y * sinP + z1 * cosP;
-      var persp = 1 / (1 - 0.16 * z2);
-      var hw = Math.max(40, perch.halfW);
-
-      out.wx = perch.cx + x1 * hw * persp;
-      out.wy = perch.cy + y2 * hw * persp;
-      out.wz = z2 * hw;
-      out.radius = ((hw * 2) / 60) * 0.365 * evalOut.size * persp;
-      out.tone = evalOut.tone;
-      out.shine = evalOut.shine;
-      out.alpha = evalOut.alpha;
-    }
-
-    var worldBuf = { wx: 0, wy: 0, wz: 0, radius: 2, tone: 1, shine: 0, alpha: 0.92 };
-
-    function resolveToneColor(tone, shine, outRGB) {
-      var cols = palette.colors;
-      var c0, c1, tf;
-      if (tone >= 3.5) {
-        var idx = clamp(Math.round(tone), 4, cols.length - 1);
-        c0 = cols[idx];
-        c1 = c0;
-        tf = 0;
-      } else {
-        var clamped = clamp(tone, 0, 2.999);
-        var ti = Math.floor(clamped);
-        tf = clamped - ti;
-        c0 = cols[ti];
-        c1 = cols[Math.min(ti + 1, 3)];
-      }
-      var foam = cols[3];
-      var r = c0[0] + (c1[0] - c0[0]) * tf;
-      var g = c0[1] + (c1[1] - c0[1]) * tf;
-      var b = c0[2] + (c1[2] - c0[2]) * tf;
-      outRGB[0] = r + (foam[0] - r) * shine;
-      outRGB[1] = g + (foam[1] - g) * shine;
-      outRGB[2] = b + (foam[2] - b) * shine;
-    }
-
-    var rgbBuf = [0, 0, 0];
-
-    function snapAllTo(perch, fromOrigin) {
-      for (var i = 0; i < TOTAL; i++) {
-        dotPerch[i] = perch;
-        computeWorldTarget(perch, i, simTime, 0, 1, 0, 1, 0, worldBuf);
-        var m = 6 * i;
-        if (fromOrigin) {
-          var ang = SEEDS[i] * Math.PI * 2;
-          var spread = 22 * Math.sqrt(SEEDS[(i + 97) % TOTAL]);
-          motion[m] = fromOrigin.x + Math.cos(ang) * spread;
-          motion[m + 1] = fromOrigin.y + Math.sin(ang) * spread;
-          motion[m + 2] = 0;
-          /* Curved entry arc velocity */
-          var dx = worldBuf.wx - motion[m];
-          var dy = worldBuf.wy - motion[m + 1];
-          var dist = Math.hypot(dx, dy) || 1;
-          var swirl = Math.min(dist, 240) * (0.28 + 0.42 * SEEDS[i]);
-          motion[m + 3] = (-dy / dist) * swirl;
-          motion[m + 4] = (dx / dist) * swirl;
-          motion[m + 5] = 0;
-        } else {
-          motion[m] = worldBuf.wx;
-          motion[m + 1] = worldBuf.wy;
-          motion[m + 2] = worldBuf.wz;
-          motion[m + 3] = 0;
-          motion[m + 4] = 0;
-          motion[m + 5] = 0;
-        }
-        goalXY[2 * i] = worldBuf.wx;
-        goalXY[2 * i + 1] = worldBuf.wy;
-
-        resolveToneColor(worldBuf.tone, worldBuf.shine, rgbBuf);
-        style[m] = rgbBuf[0];
-        style[m + 1] = rgbBuf[1];
-        style[m + 2] = rgbBuf[2];
-        style[m + 3] = worldBuf.alpha;
-        style[m + 4] = worldBuf.radius;
-        style[m + 5] = palette.glow * Math.max(worldBuf.shine, worldBuf.tone > 2.2 ? 0.32 : 0);
-      }
-    }
-
-    function flyToPerch(targetPerch, nowSec, forceSwirl) {
-      if (!targetPerch) return;
-      activePerch = targetPerch;
-      dockHoldButton(targetPerch);
-      flight = {
-        to: targetPerch,
-        startedAt: nowSec,
-        forceSwirl: !!forceSwirl
-      };
-      lastActiveSec = nowSec;
-      schedule();
-    }
-
-    function stepAndDraw(nowSec, dt, staticSnap) {
-      resizeViewport();
-      measurePerches();
-
-      var recentPtr = (nowSec - wake.lastAt) < 5;
-      var goalYaw = (!staticSnap && recentPtr) ? tilt.targetYaw : 0;
-      var goalPitch = (!staticSnap && recentPtr) ? tilt.targetPitch : 0;
-      var tiltEase = staticSnap ? 1 : (1 - Math.exp(-3.4 * dt));
-      tilt.yaw += (goalYaw - tilt.yaw) * tiltEase;
-      tilt.pitch += (goalPitch - tilt.pitch) * tiltEase;
-
-      var awakeGoal = (nowSec - lastActiveSec) < 26 ? 1 : 0.3;
-      activity += (awakeGoal - activity) * (staticSnap ? 1 : (1 - Math.exp(-1.4 * dt)));
-      if (!staticSnap) simTime += dt * (0.35 + 0.65 * activity);
-
-      var live = staticSnap ? 0 : activity;
-      var cosY = Math.cos(staticSnap ? 0 : tilt.yaw);
-      var sinY = Math.sin(staticSnap ? 0 : tilt.yaw);
-      var cosP = Math.cos(staticSnap ? 0 : tilt.pitch);
-      var sinP = Math.sin(staticSnap ? 0 : tilt.pitch);
-
-      var styleEase = staticSnap ? 1 : (1 - Math.exp(-7.2 * dt));
-      var forceDt = Math.min(dt, 0.045);
-      var hasWake = !staticSnap && wake.strength > 0.01;
-      var wakeRad = 86;
-
-      var ripAge = nowSec - ripple.at;
-      var hasRipple = !staticSnap && ripAge >= 0 && ripAge < 0.85;
-      var ripFront = ripAge * 320;
-      var ripBand = 46;
-
-      var maxSpeedSq = 0;
-      var inFlight = false;
-
-      for (var i = 0; i < TOTAL; i++) {
-        var m = 6 * i;
-        var justLaunched = false;
-
-        if (flight && dotPerch[i] !== flight.to) {
-          var delay = 0.48 * dotAlong[i] + 0.18 * SEEDS[i];
-          if (staticSnap || nowSec >= flight.startedAt + delay) {
-            dotPerch[i] = flight.to;
-            justLaunched = !staticSnap;
-          } else {
-            inFlight = true;
-          }
-        } else if (flight && flight.forceSwirl && nowSec >= flight.startedAt + 0.34 * dotAlong[i] + 0.14 * SEEDS[i]) {
-          if (!flight["swirled_" + i]) {
-            flight["swirled_" + i] = true;
-            justLaunched = !staticSnap;
-          }
-        }
-
-        var p = dotPerch[i] || activePerch;
-        computeWorldTarget(p, i, simTime, live, cosY, sinY, cosP, sinP, worldBuf);
-
-        if (staticSnap) {
-          motion[m] = worldBuf.wx;
-          motion[m + 1] = worldBuf.wy;
-          motion[m + 2] = worldBuf.wz;
-          motion[m + 3] = motion[m + 4] = motion[m + 5] = 0;
-        } else {
-          /* Follow page scroll cleanly when perch moves without launching a cross-perch flight */
-          var prevGx = goalXY[2 * i];
-          var prevGy = goalXY[2 * i + 1];
-          if (!justLaunched && Math.hypot(worldBuf.wx - prevGx, worldBuf.wy - prevGy) > 0.25 * p.halfW) {
-            /* Track large scroll delta directly so settled perch stays anchored */
-            if (!flight || (nowSec - flight.startedAt) > 1.6) {
-              motion[m] += worldBuf.wx - prevGx;
-              motion[m + 1] += worldBuf.wy - prevGy;
-            }
-          }
-
-          if (justLaunched) {
-            var ldx = worldBuf.wx - motion[m];
-            var ldy = worldBuf.wy - motion[m + 1];
-            var ldist = Math.hypot(ldx, ldy);
-            if (ldist > 8) {
-              var swirl = Math.min(ldist, 280) * (0.32 + 0.42 * SEEDS[i]);
-              motion[m + 3] += (-ldy / ldist) * swirl;
-              motion[m + 4] += (ldx / ldist) * swirl;
-            } else {
-              /* Same-perch morph swirl */
-              var mang = SEEDS[i] * Math.PI * 2;
-              var burst = (65 + 95 * SEEDS[(i + 31) % TOTAL]);
-              motion[m + 3] += Math.cos(mang) * burst;
-              motion[m + 4] += Math.sin(mang) * burst;
-            }
-          }
-
-          if (hasWake) {
-            var wdx = motion[m] - wake.x;
-            var wdy = motion[m + 1] - wake.y;
-            var wdist = Math.hypot(wdx, wdy);
-            if (wdist < wakeRad) {
-              var wf = 1 - wdist / wakeRad;
-              wf = wf * wf * wake.strength;
-              var winv = wdist > 1 ? 1 / wdist : 0;
-              motion[m + 3] += (wdx * winv * 2800 + 6.2 * wake.vx) * wf * forceDt;
-              motion[m + 4] += (wdy * winv * 2800 + 6.2 * wake.vy) * wf * forceDt;
-              motion[m + 5] += 240 * wf * forceDt;
-            }
-          }
-
-          if (hasRipple) {
-            var rdx = motion[m] - ripple.x;
-            var rdy = motion[m + 1] - ripple.y;
-            var rdist = Math.hypot(rdx, rdy);
-            var rdelta = rdist - ripFront;
-            if (Math.abs(rdelta) < ripBand) {
-              var pulse = Math.exp(-(rdelta * rdelta) / (ripBand * ripBand * 0.45)) * (1 - ripAge / 0.85);
-              var rinv = rdist > 1 ? 1 / rdist : 0;
-              motion[m + 3] += rdx * rinv * 2100 * pulse * forceDt;
-              motion[m + 4] += rdy * rinv * 2100 * pulse * forceDt;
-            }
-          }
-
-          var omega = 4.9 * (0.82 + 0.4 * SEEDS[i]);
-          var zeta = 0.86;
-
-          stepSpring(motion[m] - worldBuf.wx, motion[m + 3], omega, zeta, dt, springOut);
-          motion[m] = worldBuf.wx + springOut.offset;
-          motion[m + 3] = springOut.speed;
-
-          stepSpring(motion[m + 1] - worldBuf.wy, motion[m + 4], omega, zeta, dt, springOut);
-          motion[m + 1] = worldBuf.wy + springOut.offset;
-          motion[m + 4] = springOut.speed;
-
-          stepSpring(motion[m + 2] - worldBuf.wz, motion[m + 5], omega, zeta, dt, springOut);
-          motion[m + 2] = worldBuf.wz + springOut.offset;
-          motion[m + 5] = springOut.speed;
-
-          var spSq = motion[m + 3] * motion[m + 3] + motion[m + 4] * motion[m + 4];
-          if (spSq > maxSpeedSq) maxSpeedSq = spSq;
-        }
-
-        goalXY[2 * i] = worldBuf.wx;
-        goalXY[2 * i + 1] = worldBuf.wy;
-
-        var stretch = staticSnap ? 0 : Math.min(0.4, Math.hypot(motion[m] - worldBuf.wx, motion[m + 1] - worldBuf.wy) / 55);
-        var shine = clamp(worldBuf.shine + stretch * 0.5, 0, 1);
-        resolveToneColor(worldBuf.tone, shine, rgbBuf);
-
-        style[m] += (rgbBuf[0] - style[m]) * styleEase;
-        style[m + 1] += (rgbBuf[1] - style[m + 1]) * styleEase;
-        style[m + 2] += (rgbBuf[2] - style[m + 2]) * styleEase;
-        style[m + 3] += (worldBuf.alpha - style[m + 3]) * styleEase;
-        style[m + 4] += (worldBuf.radius * (1 + 0.14 * stretch) - style[m + 4]) * styleEase;
-        var targetGlow = palette.glow * Math.max(shine * 0.85, worldBuf.tone >= 2.4 ? 0.34 : 0);
-        style[m + 5] += (targetGlow - style[m + 5]) * styleEase;
-      }
-
-      if (!staticSnap) {
-        wake.strength *= Math.exp(-6.2 * dt);
-      }
-
-      /* Draw all visible dots onto viewport canvas */
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, viewW, viewH);
-
-      if (!staticSnap && (Math.abs(tilt.yaw) > 0.02 || Math.abs(tilt.pitch) > 0.02)) {
-        Array.prototype.sort.call(dotOrder, function (a, b) {
-          return motion[6 * a + 2] - motion[6 * b + 2];
-        });
-      }
-
-      for (var k = 0; k < TOTAL; k++) {
-        var idx = dotOrder[k];
-        var s = 6 * idx;
-        var px = motion[s];
-        var py = motion[s + 1];
-        var rad = style[s + 4];
-        var al = style[s + 3];
-        if (rad < 0.3 || al < 0.02 || px < -30 || px > viewW + 30 || py < -30 || py > viewH + 30) {
-          continue;
-        }
-        var cr = Math.round(style[s]);
-        var cg = Math.round(style[s + 1]);
-        var cb = Math.round(style[s + 2]);
-        var gl = style[s + 5];
-
-        if (gl > 0.06) {
-          ctx.beginPath();
-          ctx.arc(px, py, rad * 2.45, 0, Math.PI * 2);
-          ctx.fillStyle = "rgba(" + cr + "," + cg + "," + cb + "," + (0.14 * gl).toFixed(3) + ")";
-          ctx.fill();
-        }
-        ctx.beginPath();
-        ctx.arc(px, py, rad, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(" + cr + "," + cg + "," + cb + "," + al.toFixed(3) + ")";
-        ctx.fill();
-      }
-
-      return inFlight || maxSpeedSq > 0.45 || activity > 0.24 || hasRipple;
-    }
-
-    function tick(nowMs) {
-      rafId = 0;
-      if (document.hidden || isPaused()) return;
-      var dt = lastMs ? clamp((nowMs - lastMs) / 1000, 0.001, 0.1) : 0.016;
-      lastMs = nowMs;
-      var keepGoing = stepAndDraw(nowMs / 1000, dt, false);
-      if (keepGoing) {
-        rafId = requestAnimationFrame(tick);
-      }
-    }
-
-    function schedule() {
-      if (rafId || document.hidden) return;
-      if (isPaused()) {
-        stepAndDraw(performance.now() / 1000, 0, true);
-        return;
-      }
-      lastMs = performance.now();
-      rafId = requestAnimationFrame(tick);
-    }
-
-    /* Interactive click / keyboard activation on any perch */
-    function cyclePerchScene(perch, ev, forcedForm, customCaption) {
-      if (!perch) return;
-      var now = performance.now() / 1000;
-      if (forcedForm) {
-        perch.form = forcedForm;
-      } else if (perch.form === "pitcher" && !perch._pebbleClickedOnce) {
-        /* First click on pitcher drops an immediate pebble & ripples water! */
-        perch._pebbleClickedOnce = true;
-        extraState.pebbles += 1;
-        showCaption(perch, "希源 · another pebble in the pitcher", 2400);
-        ripple.x = perch.cx;
-        ripple.y = perch.cy;
-        ripple.at = now;
-        lastActiveSec = now;
-        schedule();
-        return;
-      } else {
-        perch._pebbleClickedOnce = false;
-        var curIdx = SCENE_ORDER.indexOf(perch.form);
-        perch.form = SCENE_ORDER[(curIdx + 1) % SCENE_ORDER.length];
-      }
-      perch.el.setAttribute("data-form", perch.form);
-      if (perch.form === "pitcher") extraState.pebbles += 1;
-
-      if (ev && typeof ev.clientX === "number" && ev.clientX > 0) {
-        ripple.x = ev.clientX;
-        ripple.y = ev.clientY;
-        ripple.at = now;
-      }
-      showCaption(perch, customCaption || SCENE_CAPTIONS[perch.form] || "", 2700);
-
-      if (isPaused()) {
-        activePerch = perch;
-        dockHoldButton(perch);
-        snapAllTo(perch, null);
-        stepAndDraw(now, 0, true);
-      } else {
-        flyToPerch(perch, now, true);
-      }
-    }
-
-    perches.forEach(function (p) {
-      p.el.addEventListener("click", function (e) {
-        if (e.target && e.target.closest && e.target.closest(".raven-hold")) return;
-        cyclePerchScene(p, e);
-      });
-      p.el.addEventListener("keydown", function (e) {
-        if (e.target !== p.el) return;
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          cyclePerchScene(p, null);
-        }
-      });
-    });
-
-    holdBtn.addEventListener("click", function (e) {
-      e.stopPropagation();
-      held = !held;
-      holdBtn.setAttribute("aria-pressed", held ? "true" : "false");
-      var label = held ? "Resume motion" : "Hold still";
-      holdBtn.setAttribute("aria-label", label);
-      holdBtn.setAttribute("title", label);
-      document.documentElement.dataset.ravenHeld = held ? "true" : "false";
-      if (held) {
-        if (rafId) {
-          cancelAnimationFrame(rafId);
-          rafId = 0;
-        }
-        snapAllTo(activePerch, null);
-        stepAndDraw(performance.now() / 1000, 0, true);
-      } else {
-        lastActiveSec = performance.now() / 1000;
-        schedule();
-      }
-    });
-
-    /* Pointer wake & 3D parallax */
-    window.addEventListener("pointermove", function (e) {
-      if (e.pointerType === "touch" || isPaused() || !activePerch) return;
-      var now = performance.now() / 1000;
-      var x = e.clientX;
-      var y = e.clientY;
-
-      tilt.targetYaw = 0.28 * clamp((x - activePerch.cx) / (Math.max(1, viewW) * 0.5), -1, 1);
-      tilt.targetPitch = -0.19 * clamp((y - activePerch.cy) / (Math.max(1, viewH) * 0.5), -1, 1);
-
-      if (wake.lastAt && (now - wake.lastAt) < 0.12) {
-        var dt = Math.max(now - wake.lastAt, 0.004);
-        wake.vx = clamp((x - wake.lastX) / dt, -1400, 1400);
-        wake.vy = clamp((y - wake.lastY) / dt, -1400, 1400);
-        if (Math.hypot(x - activePerch.cx, y - activePerch.cy) < activePerch.halfW * 2.1) {
-          wake.strength = Math.min(1, wake.strength + Math.hypot(x - wake.lastX, y - wake.lastY) / 82);
-        }
-      }
-      wake.x = x;
-      wake.y = y;
-      wake.lastX = x;
-      wake.lastY = y;
-      wake.lastAt = now;
-      lastActiveSec = now;
-      schedule();
-    }, { passive: true });
-
-    /* Scroll perch handoff + gentle air-current push */
-    window.addEventListener("scroll", function () {
-      var sy = window.scrollY;
-      var dy = sy - lastScrollY;
-      lastScrollY = sy;
-      var now = performance.now() / 1000;
-
-      resizeViewport();
-      measurePerches();
-      var nextPerch = chooseBestPerch(activePerch);
-
-      if (isPaused()) {
-        if (nextPerch && nextPerch !== activePerch) {
-          activePerch = nextPerch;
-          dockHoldButton(nextPerch);
-          snapAllTo(nextPerch, null);
-        }
-        if (!rafId) {
-          rafId = requestAnimationFrame(function () {
-            rafId = 0;
-            stepAndDraw(performance.now() / 1000, 0, true);
-          });
-        }
-        return;
-      }
-
-      if (nextPerch && nextPerch !== activePerch) {
-        flyToPerch(nextPerch, now, false);
-        showCaption(nextPerch, SCENE_CAPTIONS[nextPerch.form] || "", 2200);
-      } else if (Math.abs(dy) > 0.5 && Math.abs(dy) < viewH) {
-        var push = clamp(-dy * 0.42, -26, 26);
-        for (var i = 0; i < TOTAL; i++) {
-          motion[6 * i + 4] += push * (0.35 + 0.85 * SEEDS[i]);
-        }
-      }
-      lastActiveSec = now;
-      schedule();
-    }, { passive: true });
-
-    /* Secret keyboard Easter eggs: "raven", "nevermore", "poe", "quantum", "xiyuan", "water" */
-    var keyBuf = "";
-    window.addEventListener("keydown", function (e) {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      var tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
-      if (tag === "input" || tag === "textarea" || (e.target && e.target.isContentEditable)) return;
-      if (!e.key || e.key.length !== 1) return;
-      keyBuf = (keyBuf + e.key.toLowerCase()).slice(-12);
-
-      if (/(raven|nevermore|poe)$/.test(keyBuf)) {
-        keyBuf = "";
-        /* Viewport-wide midnight flock burst + morph to soaring / quantum */
-        if (activePerch && !isPaused()) {
-          for (var i = 0; i < TOTAL; i++) {
-            var ang = SEEDS[i] * Math.PI * 2;
-            var speed = 260 + 420 * SEEDS[(i + 53) % TOTAL];
-            motion[6 * i + 3] += Math.cos(ang) * speed;
-            motion[6 * i + 4] += Math.sin(ang) * speed;
-          }
-          cyclePerchScene(activePerch, null, "soar", "Quoth the Raven · syndrome decoded.");
-        }
-      } else if (/quantum$/.test(keyBuf)) {
-        keyBuf = "";
-        cyclePerchScene(activePerch, null, "quantum", "Huginn & Muninn · |Φ⁺⟩ superposition");
-      } else if (/(xiyuan|water)$/.test(keyBuf)) {
-        keyBuf = "";
-        cyclePerchScene(activePerch, null, "pitcher", "希源 · a wellspring of hope");
-      }
-    });
-
-    /* Cross-tab flight continuity via sessionStorage */
-    function saveFlightState() {
-      if (!activePerch) return;
-      try {
-        sessionStorage.setItem("xguo_raven_from", JSON.stringify({
-          x: Math.round(activePerch.cx),
-          y: Math.round(activePerch.cy),
-          at: Date.now()
-        }));
-      } catch (_e) {}
-    }
-    window.addEventListener("pagehide", saveFlightState);
-
-    function readPreviousTabOrigin() {
-      try {
-        var raw = sessionStorage.getItem("xguo_raven_from");
-        sessionStorage.removeItem("xguo_raven_from");
-        if (!raw) return null;
-        var parsed = JSON.parse(raw);
-        if (parsed && (Date.now() - parsed.at) < 4500 && parsed.x > 0 && parsed.y > 0) {
-          return { x: clamp(parsed.x, 40, viewW - 40), y: clamp(parsed.y, 40, viewH - 40) };
-        }
-      } catch (_e) {}
+  const canvas = document.querySelector("canvas.living-raven");
+  const ctx = canvas?.getContext("2d");
+  if (!ctx) return;
+
+  // Sample both SVGs into the same canvas before sizing it to the viewport.
+  // Local file previews can block pixel reads, so keep the pre-sampled grids.
+  async function loadImage(path) {
+    const image = new Image();
+    image.src = path;
+    try {
+      await image.decode();
+      return image;
+    } catch {
       return null;
     }
+  }
 
-    function onEnvChange() {
-      palette = readPalette();
-      resizeViewport();
-      measurePerches();
-      if (isPaused()) {
-        if (rafId) {
-          cancelAnimationFrame(rafId);
-          rafId = 0;
+  function sample(image, cols, rows, fallback) {
+    if (!image) return rowsToCells(fallback);
+    canvas.width = cols;
+    canvas.height = rows;
+    ctx.drawImage(image, 0, 0, cols, rows);
+    let pixels;
+    try {
+      pixels = ctx.getImageData(0, 0, cols, rows).data;
+    } catch {
+      return rowsToCells(fallback);
+    }
+    const cells = [];
+    for (let gy = 0; gy < rows; gy++) {
+      for (let gx = 0; gx < cols; gx++) {
+        const offset = (gy * cols + gx) * 4;
+        if (pixels[offset + 3] < 112) continue;
+        if (cols === 36 && gx === 29 && gy === 3) continue;
+        cells.push({gx, gy, sheen: pixels[offset + 1] > 100});
+      }
+    }
+    return cells.length > 80 ? cells : rowsToCells(fallback);
+  }
+
+  const content = document.getElementById("content");
+  const intro = document.querySelector(".home-intro");
+  const portrait = document.querySelector(".hero-portrait");
+  const threadBand = document.querySelector(".home-thread");
+  const heading = document.createRange();
+  heading.selectNodeContents(document.getElementById("about-heading"));
+  const topic = document.querySelector(".hero-topic");
+  const button = document.querySelector(".raven-motion");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const theme = matchMedia("(prefers-color-scheme: dark)");
+  const sections = [];
+  const dots = [];
+  const wake = {x: 0, y: 0, vx: 0, vy: 0, strength: 0, timestamp: 0};
+  const point = {};
+  const thread = {
+    count: 0,
+    posX: null,
+    posY: null,
+    offsets: null,
+    focusX: null,
+    focusAmt: 0,
+    focusKind: "",
+    ripple: 0,
+    wakeUp: null
+  };
+  let palette = readPalette().colors;
+  let evaluate, width, height, boxes, active, perch, focused;
+  let last = 0, time = 0, frame = 0, moveStarted = 0, breachTimer = 0;
+  let lastScrollY = scrollY, scrollImpulse = 0;
+  let flockTop = 0, flockBottom = 0;
+  let moves = [];
+  let dirty = true, held = false, snap = true, topicHovered = false;
+  let linkLook = 0;
+
+  function clearBreach() {
+    if (breachTimer) {
+      clearTimeout(breachTimer);
+      breachTimer = 0;
+    }
+  }
+
+  function queueMoves(nextMoves, startAt = time) {
+    moves = nextMoves;
+    moveStarted = startAt;
+    for (let i = 0; i < TOTAL; i++) dots[i].step = -1;
+  }
+
+  function resolveForm(form, i, anchors) {
+    return form === "wave" && anchors.echo && i >= TOTAL - ECHO ? "echo" : form;
+  }
+
+  function measure() {
+    width = document.documentElement.clientWidth;
+    height = innerHeight;
+    const ratio = Math.min(2, devicePixelRatio || 1);
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    snap = true;
+    invalidate();
+  }
+
+  function layout() {
+    const photo = portrait.getBoundingClientRect();
+    const name = heading.getBoundingClientRect();
+    const subtitle = document.querySelector(".home-intro .subtitle")?.getBoundingClientRect();
+    const nav = document.querySelector("nav#main")?.getBoundingClientRect();
+    const lines = topic.getClientRects();
+    const column = content.getBoundingClientRect();
+    const slots = sections.map(({slot}) => slot.getBoundingClientRect());
+    const wide = slots[0]?.left >= column.right;
+    const half = clamp((photo.left - 10) / 2.33, 1, photo.width / 2);
+    const middle = photo.top + photo.height / 2;
+    const portraitR = photo.width / (2 * half);
+    const branch = {
+      x: photo.left, y: photo.bottom,
+      R: portraitR, cx: portraitR, gap: clamp(10.5 / half, 0.11, 0.22),
+      half, lift: half, grain: Math.max(0.58, half * 0.0145),
+      linkLook
+    };
+    // Use the actual line boxes so the drawing follows font size and wrapping.
+    const gap = lines.length === 1 ? parseFloat(getComputedStyle(topic).lineHeight) - lines[0].height : 0;
+    const echo = gap > 8 ? {
+      x: lines[0].left + lines[0].width / 2, y: lines[0].bottom + gap / 2,
+      half: lines[0].width / 2, lift: Math.min(2.6, gap * 0.21),
+      grain: 0.80, boost: topicHovered
+    } : null;
+    const spread = Math.min(width * 0.46, column.width * 0.60);
+    const waveGap = Math.max(10, name.top - photo.bottom);
+    const waveY = photo.bottom + Math.min(18, waveGap * 0.44);
+    const lift = Math.min(photo.height * 0.48, spread * 0.30);
+    const wavePad = 11;
+    const wave = {
+      x: photo.left + photo.width / 2, y: waveY,
+      half: spread, lift,
+      photoR: (photo.width / 2 + wavePad) / spread,
+      photoRY: (photo.height / 2 + wavePad) / lift,
+      photoCY: (middle - waveY) / lift,
+      bend: 0.025 + 0.135 * (1 - smoothstep(1.2, 2.1, spread / photo.width)),
+      grain: clamp(spread / 200, 0.73, 1.95), columns: (TOTAL - (echo ? ECHO : 0)) / 12
+    };
+    const wing = wide ? Math.min(half, slots[0].width * 0.46) : half;
+    const soar = {
+      x: wide ? slots[0].left + slots[0].width / 2 : photo.right + half * 0.6,
+      y: clamp(middle + 124, 70, height * 0.30),
+      half: wing, lift: wing, grain: wing * 0.012
+    };
+    const anchors = {branch, wave, echo, soar};
+    const top = Math.max(0, (nav ? nav.bottom + 2 : photo.top - 24));
+    const sideBottom = subtitle ? subtitle.top - 4 : name.bottom + 6;
+    const openings = [
+      {left: 0, top, width, height: Math.max(0, name.top - top)},
+      {left: 0, top: name.top, width: Math.max(0, name.left - 10), height: Math.max(0, sideBottom - name.top)},
+      {left: name.right + 10, top: name.top, width: Math.max(0, width - name.right - 10), height: Math.max(0, sideBottom - name.top)}
+    ];
+    if (echo) openings.push({left: lines[0].left - 2, top: lines[0].bottom + 2,
+      width: lines[0].width + 4, height: Math.max(0, gap - 4)});
+    if (threadBand) {
+      const tr = threadBand.getBoundingClientRect();
+      if (tr.width > 0 && tr.height > 0) {
+        // Open the quiet space below the links so the single raven's flock
+        // visibly pierces straight through the dotted hairline on scroll.
+        const openLeft = Math.max(0, tr.left - 32);
+        const openRight = wide ? width : Math.min(width, tr.right + 32);
+        openings.push({
+          left: openLeft,
+          top: tr.top - 4,
+          width: Math.max(0, openRight - openLeft),
+          height: tr.height + 16
+        });
+      }
+    }
+    if (wide) openings.push({left: column.right + 3, top: 0, width: Math.max(0, width - column.right - 3), height});
+
+    const sceneExtents = {
+      pitcher: {left: 0.92, right: 0.85, top: 0.45, bottom: 0.365},
+      quill: {left: 0.62, right: 0.76, top: 0.72, bottom: 0.58},
+      craft: {left: 0.80, right: 0.80, top: 0.73, bottom: 0.555}
+    };
+
+    // Measure pure text glyph lines inside a section (ignoring the margin slot)
+    // so illustrations sit right in the empty bay beside short text instead of
+    // leaving a wide gap out in the margin.
+    function findTextBay(section, nextSection, h2Rect, secRect, form) {
+      const ext = sceneExtents[form];
+      const walker = document.createTreeWalker(section, NodeFilter.SHOW_TEXT);
+      const range = document.createRange();
+      const lines = [];
+      while (walker.nextNode()) {
+        const node = walker.currentNode;
+        if (!node.textContent.trim() || node.parentElement.closest(".raven-margin, h2, script, style")) continue;
+        range.selectNodeContents(node);
+        for (const r of range.getClientRects()) {
+          if (r.width > 1 && r.height > 1) {
+            lines.push({right: r.right, top: r.top, bottom: r.bottom});
+          }
         }
-        snapAllTo(activePerch, null);
-        stepAndDraw(performance.now() / 1000, 0, true);
+      }
+      // Include the next section's heading text so a scene resting on its bottom rule
+      // never clips or overlaps the heading label on the left.
+      const nextH2 = nextSection ? nextSection.querySelector("h2") : null;
+      if (nextH2) {
+        range.selectNodeContents(nextH2);
+        for (const r of range.getClientRects()) {
+          if (r.width > 1 && r.height > 1) {
+            lines.push({right: r.right, top: r.top, bottom: r.bottom});
+          }
+        }
+      }
+      const startY = h2Rect ? h2Rect.bottom + 8 : secRect.top + 8;
+      // Rest every scene flush on an existing site hairline rule:
+      // the next section's h2 border-bottom (research/writing), or .name-note border-top (software).
+      const note = section.querySelector(".name-note");
+      const nextH2Rect = nextH2 ? nextH2.getBoundingClientRect() : null;
+      const shelfY = note ? note.getBoundingClientRect().top : (nextH2Rect ? nextH2Rect.bottom : secRect.bottom);
+      // Leave a clean 6px breathing gap above the hairline rule so scenes never bleed over it on scroll.
+      const endY = shelfY - 6;
+      // Try starting right under the heading rule, then right below each line
+      // that extends far across the column (e.g. a long bullet above shorter ones).
+      const candidates = [startY];
+      for (const l of lines) {
+        if (l.right > column.left + column.width * 0.55 && l.bottom + 6 < endY - 76) {
+          candidates.push(l.bottom + 6);
+        }
+      }
+      const spanX = ext.left + ext.right;
+      const spanY = ext.top + ext.bottom;
+      let best = null;
+      for (const bayTop of candidates) {
+        const bayH = endY - bayTop;
+        if (bayH < 82) continue;
+        let textRight = column.left;
+        for (const l of lines) {
+          if (l.bottom > bayTop - 2 && l.top < endY + 2 && l.right > textRight) {
+            textRight = l.right;
+          }
+        }
+        const availW = column.right - textRight;
+        if (availW < 170) continue;
+        const size = Math.min(104, (bayH * 0.94) / spanY, (availW - 40) / spanX);
+        if (size < 68) continue;
+        if (!best || size > best.size || (size === best.size && bayTop < best.bayTop)) {
+          // Align the scene's right edge flush with the section hairline rule (column.right),
+          // and sit its bottom edge flush on shelfY so every object feels grounded on the rule.
+          const x = column.right - size * ext.right;
+          const y = endY - size * ext.bottom - size * 0.012;
+          best = {
+            x, y, half: size, lift: size,
+            grain: Math.max(0.70, size * 0.0113),
+            size, bayTop, textRight,
+            opening: {
+              left: Math.max(column.left, textRight + 14),
+              top: bayTop - 6,
+              width: Math.max(0, width - Math.max(column.left, textRight + 14)),
+              height: bayH + 12
+            }
+          };
+        }
+      }
+      return best;
+    }
+
+    // Codewhale-style visibility-share + center-pull ranking with 0.12 hysteresis:
+    // never jump to the next section before the reader actually sees it enter view.
+    function visibilityShare(el) {
+      if (!el) return 0;
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) return 0;
+      return Math.max(0, Math.min(r.bottom, height) - Math.max(r.top, 0)) / Math.min(r.height, height);
+    }
+
+    const end = Math.max(0, document.documentElement.scrollHeight - height);
+    let closest = perch || "branch";
+    if (scrollY <= 8) {
+      closest = "branch";
+    } else {
+      const ranked = [
+        {form: "branch", el: intro},
+        ...sections.map(({form, section}) => ({form, el: section}))
+      ].map(({form, el}) => {
+        const share = visibilityShare(el);
+        const r = el.getBoundingClientRect();
+        const centerDist = Math.abs((r.top + r.bottom) * 0.5 / height - 0.5);
+        return {form, share, pull: share - 1.15 * centerDist};
+      }).sort((a, b) => b.pull - a.pull);
+
+      const best = ranked[0];
+      const current = ranked.find(item => item.form === perch);
+      if (scrollY >= end - 6 && sections.length && visibilityShare(sections[sections.length - 1].section) > 0.42) {
+        closest = sections[sections.length - 1].form;
+      } else if (best && best.share > 0.40 && (!current || current.share < 0.25 || best.pull > current.pull + 0.12)) {
+        closest = best.form;
+      }
+    }
+    for (const [index, {form, section}] of sections.entries()) {
+      const rect = slots[index];
+      if (wide) {
+        const sr = section.getBoundingClientRect();
+        const hr = section.querySelector("h2")?.getBoundingClientRect();
+        const nextSection = sections[index + 1]?.section || null;
+        const bay = findTextBay(section, nextSection, hr, sr, form);
+        if (bay) {
+          anchors[form] = bay;
+          openings.push(bay.opening);
+          continue;
+        }
+      }
+      const size = Math.min(rect.width * 0.49, rect.height * 0.68);
+      const y = rect.top + rect.height / 2;
+      anchors[form] = {
+        x: rect.left + rect.width / 2, y,
+        half: size, lift: size, grain: Math.max(0.70, size * 0.0113)
+      };
+      if (!wide) openings.push(rect);
+    }
+    if (focused) closest = focused;
+
+    const anchor = anchors[closest];
+    const besideLink = !wide && closest !== "branch";
+    let controlX, controlY;
+    if (closest === "branch") {
+      // Quietly tucked below-right of the outer wave flank, never beside the name.
+      controlX = wave.x + wave.half * (width < 580 ? 0.80 : 0.76);
+      controlY = wave.y + (width < 580 ? 18 : 26);
+    } else if (besideLink) {
+      controlX = anchor.x + anchor.half * 0.90;
+      controlY = anchor.y - 16;
+    } else {
+      const ext = sceneExtents[closest] || {right: 0.82, bottom: 0.60};
+      controlX = anchor.x + anchor.half * ext.right + 18;
+      controlY = anchor.y + anchor.lift * ext.bottom - 24;
+    }
+    button.style.transform = 'translate(' + Math.round(clamp(controlX - 16, 4, width - 36)) +
+      'px,' + Math.round(clamp(controlY, (nav ? nav.bottom + 4 : 4), height - 36)) + 'px)';
+    boxes = {anchors, closest, wide, openings};
+    dirty = false;
+  }
+
+  const motion = {
+    branch: {pull: 2.55, damping: 0.89},
+    wave: {pull: 2.75, damping: 0.92},
+    echo: {pull: 3.1, damping: 0.95},
+    soar: {pull: 2.9, damping: 0.89},
+    quill: {pull: 2.8, damping: 0.90},
+    pitcher: {pull: 2.95, damping: 0.91},
+    craft: {pull: 2.95, damping: 0.91}
+  };
+
+  // Exact damped oscillator over a frame. The same coefficients apply to all
+  // three axes, with independent velocity and natural frequency for every dot.
+  function advance(dot, x, y, z, dt, {pull, damping}) {
+    const frequency = pull * (dot.form === "wave" ? dot.waveRate : dot.rate);
+    const decay = damping * frequency;
+    const oscillation = frequency * Math.sqrt(1 - damping * damping);
+    const envelope = Math.exp(-decay * dt);
+    const sine = envelope * Math.sin(oscillation * dt) / oscillation;
+    const cosine = envelope * Math.cos(oscillation * dt);
+    const position = cosine + decay * sine;
+    const velocity = cosine - decay * sine;
+    const force = frequency * frequency * sine;
+    const dx = dot.x - x;
+    const dy = dot.y - y;
+    const dz = dot.z - z;
+    dot.x = x + position * dx + sine * dot.vx;
+    dot.y = y + position * dy + sine * dot.vy;
+    dot.z = z + position * dz + sine * dot.vz;
+    dot.vx = velocity * dot.vx - force * dx;
+    dot.vy = velocity * dot.vy - force * dy;
+    dot.vz = velocity * dot.vz - force * dz;
+  }
+
+  function draw(now) {
+    frame = 0;
+    if (document.hidden) return;
+    const dt = last && !held ? clamp((now - last) / 1000, 0, 0.05) : 0;
+    last = now;
+    const reduceMotion = reduced.matches;
+    const still = reduceMotion || held;
+    if (button.hidden !== reduceMotion) button.hidden = reduceMotion;
+    if (!still) time += dt;
+    if (dirty) layout();
+    const {anchors, closest, wide, openings} = boxes;
+    if (perch == null) {
+      perch = closest;
+      active = closest === "branch" && topicHovered && !reduceMotion ? "wave" : closest;
+      moves = [];
+      snap = true;
+    } else if (perch !== closest) {
+      perch = closest;
+      if (closest !== "branch") clearBreach();
+      const dest = closest === "branch" && topicHovered && !reduceMotion ? "wave" : closest;
+      active = dest;
+      if (still) {
+        moves = [];
+        snap = true;
       } else {
-        schedule();
+        // Codewhale offscreen entry clamp: if the entire flock is outside the viewport,
+        // bring it just past the edge so you always watch it glide into the new section.
+        let startAt = time;
+        const above = -120 - flockBottom;
+        const below = height + 120 - flockTop;
+        const shiftY = above > 0 ? above : (below < 0 ? below : 0);
+        if (shiftY !== 0) {
+          for (let i = 0; i < TOTAL; i++) dots[i].y += shiftY;
+          startAt -= 0.85;
+        }
+        // Subtle 140ms breath so the reader registers the section heading before departure.
+        queueMoves([{form: dest, after: shiftY !== 0 ? 0 : 0.14}], startAt);
       }
     }
-
-    window.addEventListener("resize", onEnvChange);
-    reducedQuery.addEventListener("change", onEnvChange);
-    themeQuery.addEventListener("change", onEnvChange);
-    document.addEventListener("visibilitychange", function () {
-      if (!document.hidden) {
-        lastMs = performance.now();
-        schedule();
-      }
-    });
-
-    /* Initialize on the best visible perch */
-    resizeViewport();
-    measurePerches();
-    activePerch = chooseBestPerch(null);
-    dockHoldButton(activePerch);
-
-    var prevOrigin = isPaused() ? null : readPreviousTabOrigin();
-    /* Only animate cross-tab swoop if the previous perch was noticeably elsewhere on screen */
-    if (prevOrigin && Math.hypot(prevOrigin.x - activePerch.cx, prevOrigin.y - activePerch.cy) < 48) {
-      prevOrigin = null;
+    const scrollDy = scrollY - lastScrollY;
+    lastScrollY = scrollY;
+    if (!still && Math.abs(scrollDy) > 0.5 && Math.abs(scrollDy) < height) {
+      // Gentle buoyant scroll push biased upward so scenes never sink below their hairline.
+      scrollImpulse = clamp(scrollDy * 0.16, -16, 8);
+    } else {
+      scrollImpulse = 0;
     }
-    snapAllTo(activePerch, prevOrigin);
-    document.documentElement.dataset.ravenLiving = "true";
-    stepAndDraw(performance.now() / 1000, 0.016, isPaused());
+    if (reduceMotion) {
+      clearBreach();
+      moves = [];
+      active = closest;
+      snap = true;
+    } else if (moves.length) {
+      for (let s = 0; s < moves.length; s++) {
+        if (time >= moveStarted + moves[s].after) active = moves[s].form;
+      }
+    }
+    const lookGoal = thread.focusX !== null && perch === "branch" ? 0.11 + 0.09 * thread.focusX : 0;
+    linkLook += (lookGoal - linkLook) * (still ? 1 : 1 - Math.exp(-5 * dt));
+    if (anchors.branch) anchors.branch.linkLook = linkLook;
+    const tRect = threadBand ? threadBand.getBoundingClientRect() : null;
+    const tActive = !still && tRect && tRect.width > 0 && tRect.bottom > -60 && tRect.top < height + 60 &&
+      thread.count > 0 && thread.posX && thread.offsets;
+    const tCY = tRect ? tRect.top + tRect.height * 0.5 : 0;
+    let threadDisturbed = false;
+    let nextTop = Infinity, nextBottom = -Infinity;
+    ctx.clearRect(0, 0, width, height);
+    ctx.save();
+    // Keep every flight path and pointer wake clear of the text.
+    ctx.beginPath();
+    for (const rect of openings) ctx.rect(rect.left, rect.top, rect.width, rect.height);
+    ctx.clip();
+    wake.strength *= Math.exp(-4.5 * dt);
+    const tint = snap ? 1 : 1 - Math.exp(-4.2 * dt);
+    const splashDecay = Math.exp(-2.1 * dt);
+    for (let i = 0; i < TOTAL; i++) {
+      const dot = dots[i];
+      let change = false;
+      if (!snap && !held && moves.length) {
+        while (dot.step + 1 < moves.length && time >= moveStarted + moves[dot.step + 1].after + dot.lag) {
+          dot.step++;
+          const destination = resolveForm(moves[dot.step].form, i, anchors);
+          if (dot.form !== destination) {
+            dot.form = destination;
+            dot.since = moveStarted + moves[dot.step].after;
+            change = true;
+          }
+        }
+      }
+      if (!dot.form || !anchors[dot.form] || (snap && (still || !moves.length))) {
+        const destination = resolveForm(active, i, anchors);
+        if (dot.form !== destination) {
+          dot.form = destination;
+          dot.since = time;
+        }
+      } else if (dot.form === "wave" && anchors.echo && i >= TOTAL - ECHO) {
+        dot.form = "echo";
+      } else if (dot.form === "echo" && !anchors.echo) {
+        dot.form = "wave";
+      }
+      const form = dot.form;
+      const box = anchors[form];
+      evaluate(form, i, reduceMotion ? 2.1 : time - dot.since, point, box);
+      const ribbon = form === "wave" || form === "echo";
+      const perspective = ribbon ? 1 : 1 / (1 - point.z * 0.16);
+      const x = box.x + point.x * box.half * perspective;
+      const y = box.y + point.y * box.lift * perspective;
+      const z = point.z * box.half;
+      if (snap) {
+        dot.x = x;
+        dot.y = y;
+        dot.z = z;
+        dot.vx = dot.vy = dot.vz = 0;
+        dot.splash = 0;
+      } else if (held) {
+        dot.x += box.x - dot.anchorX;
+        dot.y += box.y - dot.anchorY;
+      } else {
+        if (change) {
+          const dx = x - dot.x;
+          const dy = y - dot.y;
+          const arc = Math.min(1, 260 / (Math.hypot(dx, dy) || 1)) * dot.curve;
+          dot.vx -= dy * arc;
+          dot.vy += dx * arc;
+        } else {
+          // Lock settled formations 1:1 with their hairline rule (matching Codewhale carry()).
+          dot.x += box.x - dot.anchorX;
+          dot.y += box.y - dot.anchorY;
+          if (scrollImpulse) dot.vy += scrollImpulse * (0.3 + 0.7 * dot.curve);
+        }
+        if (wake.strength > 0.01) {
+          const dx = dot.x - wake.x;
+          const dy = dot.y - wake.y;
+          const distance = Math.hypot(dx, dy);
+          const radius = Math.min(96, box.half * 0.58);
+          if (distance < radius) {
+            const impulse = (1 - distance / radius) ** 2 * wake.strength * dt;
+            const repel = 14 * radius / Math.max(1, distance);
+            dot.vx += (dx * repel + 1.2 * wake.vx) * impulse;
+            dot.vy += (dy * repel + 1.2 * wake.vy) * impulse;
+          }
+        }
+        // Two-way breakthrough coupling when the raven's flock pierces the
+        // dotted hairline: thread dots split, recoil like a plucked string,
+        // and glint briefly in sea-teal while misting the crossing bird dots.
+        dot.splash *= splashDecay;
+        if (tActive) {
+          const vDist = Math.abs(dot.y - tCY);
+          if (vDist < 36 && dot.x > tRect.left - 30 && dot.x < tRect.right + 30) {
+            const spd = Math.hypot(dot.vx, dot.vy);
+            if (spd > 12 || change) {
+              const lx = dot.x - tRect.left;
+              const ly = dot.y - tRect.top;
+              const uNorm = clamp(lx / tRect.width, 0, 1);
+              const centerIdx = Math.round(uNorm * (thread.count - 1));
+              const loIdx = Math.max(0, centerIdx - 10);
+              const hiIdx = Math.min(thread.count - 1, centerIdx + 10);
+              const pushStr = clamp(spd / 170, 0.24, 1.5);
+              const rHit = 34;
+              let touched = false;
+              for (let j = loIdx; j <= hiIdx; j++) {
+                const dxT = thread.posX[j] - lx;
+                const dyT = thread.posY[j] - ly;
+                const dT = Math.hypot(dxT, dyT);
+                if (dT < rHit) {
+                  const fall = (1 - dT / rHit) ** 2;
+                  const invT = dT > 1 ? 1 / dT : 0;
+                  const off = thread.offsets[j];
+                  const imp = fall * pushStr * Math.min(dt * 14, 0.68);
+                  off.vx += clamp(dxT * invT * 240 + dot.vx * 0.35, -340, 340) * imp;
+                  off.vy += clamp(dyT * invT * 140 + dot.vy * 0.80, -340, 340) * imp;
+                  off.glint = Math.min(1, off.glint + fall * pushStr * 0.68);
+                  touched = true;
+                }
+              }
+              if (touched) {
+                threadDisturbed = true;
+                dot.splash = Math.min(1, dot.splash + clamp(pushStr * 0.38, 0.12, 0.52));
+                dot.vy += -dot.vy * 0.36 * dt;
+              }
+            }
+          }
+        }
+        const spring = point.wink && Math.hypot(dot.x - x, dot.y - y) < box.half * 0.28
+          ? {pull: 11, damping: 0.90}
+          : motion[form];
+        advance(dot, x, y, z, dt, spring);
+      }
+      dot.anchorX = box.x;
+      dot.anchorY = box.y;
+      if (dot.y < nextTop) nextTop = dot.y;
+      if (dot.y > nextBottom) nextBottom = dot.y;
+      const depth = clamp(dot.z / box.half, -1, 1);
+      const tone = clamp(point.tone, 0, palette.length - 1);
+      const low = Math.floor(tone);
+      const high = Math.ceil(tone);
+      const fraction = tone - low;
+      for (let channel = 0; channel < 3; channel++) {
+        const base = palette[low][channel];
+        let ink = base + (palette[high][channel] - base) * fraction;
+        if (form === "wave") {
+          // Reflected blue on the near face, violet in the receding folds.
+          const reflection = palette[depth > 0 ? 4 : 7][channel];
+          ink += (reflection - ink) * Math.min(1, Math.abs(depth) * (depth > 0 ? 1.12 : 0.68));
+        }
+        let light = ink + (palette[3][channel] - ink) * point.shine;
+        if (dot.splash > 0.01) {
+          const mist = palette[dot.splash > 0.55 ? 3 : 4][channel];
+          light += (mist - light) * dot.splash * 0.72;
+        }
+        dot.rgb[channel] += (light - dot.rgb[channel]) * tint;
+      }
+      dot.radius += (point.size * box.grain * perspective - dot.radius) * tint;
+      dot.alpha += (point.alpha - dot.alpha) * tint;
+      ctx.globalAlpha = clamp(dot.alpha * (1 + depth * 0.28 + dot.splash * 0.16), 0, 1);
+      ctx.fillStyle = 'rgb(' + Math.round(dot.rgb[0]) + ',' + Math.round(dot.rgb[1]) + ',' + Math.round(dot.rgb[2]) + ')';
+      ctx.beginPath();
+      ctx.arc(dot.x, dot.y, dot.radius * (1 + 0.32 * depth + 0.18 * dot.splash), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (nextTop <= nextBottom) { flockTop = nextTop; flockBottom = nextBottom; }
+    if (threadDisturbed && thread.wakeUp) thread.wakeUp();
+    ctx.restore();
+    snap = false;
+    if (!still) schedule();
+  }
+
+  function schedule() {
+    if (!frame && !document.hidden) frame = requestAnimationFrame(draw);
+  }
+
+  function invalidate() {
+    dirty = true;
     schedule();
   }
 
-  function start() {
-    if (!document.querySelector("[data-perch]")) return;
-
-    Promise.all([
-      loadImage(ROOT_URL + "/raven.svg"),
-      loadImage(ROOT_URL + "/raven-soar.svg")
-    ]).then(function (imgs) {
-      var perchCells = null;
-      var miniCells = null;
-      var soarCells = null;
-
-      if (imgs[0]) {
-        try {
-          perchCells = sampleCanvasGrid(imgs[0], 60, 45, -1, -1);
-          miniCells = sampleCanvasGrid(imgs[0], 36, 27, 29, 3);
-        } catch (_e) {}
-      }
-      if (imgs[1]) {
-        try {
-          soarCells = sampleCanvasGrid(imgs[1], 60, 45, -1, -1);
-        } catch (_e) {}
-      }
-
-      var perchModel = cellsToModel(perchCells || rowsToCells(FALLBACK_PERCH_60), 60, 45, -0.82, 0.57);
-      var miniModel = cellsToModel(miniCells || rowsToCells(FALLBACK_MINI_36), 36, 27, -0.82, 0.57);
-      var soarModel = cellsToModel(soarCells || rowsToCells(FALLBACK_SOAR_60), 60, 45, -0.78, -0.45);
-
-      var evalScene = createSceneEvaluator(perchModel, miniModel, soarModel);
-      bootWithModels(evalScene, perchModel);
+  function init([perched, flying]) {
+    const bird = cellsToModel(sample(perched, 52, 39, FALLBACK_PERCH_52), 52, 39, -0.82, 0.57);
+    const mini = cellsToModel(sample(perched, 36, 27, FALLBACK_MINI_36), 36, 27, -0.82, 0.57);
+    const wing = cellsToModel(sample(flying, 60, 45, FALLBACK_SOAR_60), 60, 45, -0.78, -0.45);
+    const flight = [];
+    for (let i = 0; i < TOTAL; i++) {
+      const seed = fract(Math.sin(37.719 + (i + 1) * 91.173) * 24634.6345);
+      const feather = wing[Math.floor(i * wing.length / TOTAL)];
+      flight.push(feather);
+      dots.push({
+        x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, radius: 0, alpha: 0,
+        rgb: [0, 0, 0], rate: 0.8 + 0.42 * seed, curve: 0.24 + 0.32 * seed,
+        waveRate: 1 + 0.08 * Math.sin(Math.floor(i / 2) * 0.065),
+        lag: 1.05 * (bird[i] || feather).along + 0.35 * seed,
+        step: -1, since: 0, splash: 0
+      });
+    }
+    evaluate = createSceneEvaluator(bird, mini, flight);
+    for (const [id, form] of [["research", "pitcher"], ["blog", "quill"], ["projects", "craft"]]) {
+      const section = document.getElementById(id)?.closest(".outline-2");
+      const closing = section?.querySelector(".outline-text-2 > p:last-of-type");
+      if (!closing) continue;
+      const slot = document.createElement("span");
+      slot.className = "raven-perch raven-margin";
+      slot.setAttribute("aria-hidden", "true");
+      closing.classList.add("raven-landing");
+      closing.appendChild(slot);
+      sections.push({section, slot, form});
+    }
+    document.documentElement.dataset.ravenLiving = "true";
+    button.addEventListener("click", () => {
+      held = !held;
+      if (held) clearBreach();
+      button.setAttribute("aria-pressed", String(held));
+      button.title = held ? "Resume motion" : "Hold still";
+      last = 0;
+      schedule();
     });
+    topic.addEventListener("pointerenter", event => {
+      if (event.pointerType === "touch" || reduced.matches) return;
+      topicHovered = true;
+      clearBreach();
+      if (perch === "branch" && !held) queueMoves([{form: "wave", after: 0}], time);
+      invalidate();
+    });
+    topic.addEventListener("pointerleave", () => {
+      if (!topicHovered) return;
+      topicHovered = false;
+      if (perch === "branch" && !held && !reduced.matches) queueMoves([{form: "branch", after: 0}], time);
+      invalidate();
+    });
+    window.addEventListener("pointermove", event => {
+      if (held || reduced.matches || event.pointerType === "touch" || button.contains(event.target)) return;
+      const dt = Math.max(0.008, (event.timeStamp - wake.timestamp) / 1000);
+      wake.timestamp = event.timeStamp;
+      wake.x = event.clientX;
+      wake.y = event.clientY;
+      wake.vx = clamp(event.movementX / dt, -1400, 1400);
+      wake.vy = clamp(event.movementY / dt, -1400, 1400);
+      wake.strength = 1;
+    });
+    // A keyboard reader can visit all three scenes even on a screen tall
+    // enough to show the whole page.
+    content.addEventListener("focusin", event => {
+      if (event.target === button) return;
+      focused = sections.find(({section}) => section.contains(event.target))?.form || "branch";
+      invalidate();
+    });
+    new ResizeObserver(invalidate).observe(content);
+    document.fonts.ready.then(invalidate);
+    window.addEventListener("resize", measure);
+    window.addEventListener("scroll", () => {
+      focused = null;
+      invalidate();
+    }, {passive: true});
+    document.addEventListener("visibilitychange", () => { last = 0; invalidate(); });
+    reduced.addEventListener("change", () => {
+      if (reduced.matches) {
+        clearBreach();
+        moves = [];
+      }
+      snap = true;
+      schedule();
+    });
+    theme.addEventListener("change", () => {
+      palette = readPalette().colors;
+      snap = true;
+      schedule();
+    });
+    measure();
+    mountDividerThread();
+    // Match codewhale.net's one-shot hero breach chain with calmer pacing:
+    // rest on the branch for 2.4s, glide through the wave, then cascade gently back.
+    if (!reduced.matches && !held && scrollY < height / 3) {
+      breachTimer = window.setTimeout(() => {
+        breachTimer = 0;
+        if (document.hidden || held || reduced.matches || topicHovered || perch !== "branch") return;
+        thread.ripple = 1;
+        if (thread.wakeUp) thread.wakeUp();
+        queueMoves([
+          {form: "wave", after: 0},
+          {form: "branch", after: 4.4}
+        ], time);
+        schedule();
+      }, 2400);
+    }
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", start);
-  } else {
-    start();
+  // Quiet single-row dotted hairline echoing Org-mode rules between the bio and
+  // links. Rests calm and monochrome-sage at idle, lifts gently beneath hovered
+  // links, and elastically parts/glints when the raven dives through it on scroll.
+  function mountDividerThread() {
+    const host = document.querySelector(".home-thread");
+    const linksWrap = document.querySelector(".home-links-wrap");
+    if (!host || host.querySelector("canvas")) return;
+    const threadCanvas = document.createElement("canvas");
+    host.appendChild(threadCanvas);
+    const tCtx = threadCanvas.getContext("2d");
+    if (!tCtx) return;
+
+    const MAX_COUNT = 68;
+    const wakeT = {x: 0, y: 0, vx: 0, vy: 0, strength: 0, ts: 0};
+    const offsets = Array.from({length: MAX_COUNT}, () => ({dx: 0, dy: 0, vx: 0, vy: 0, glint: 0}));
+    const posX = new Float32Array(MAX_COUNT);
+    const posY = new Float32Array(MAX_COUNT);
+    thread.posX = posX;
+    thread.posY = posY;
+    thread.offsets = offsets;
+
+    const LINK_TINTS = {
+      cv: [84, 134, 118],
+      email: [64, 152, 166],
+      github: [130, 150, 148]
+    };
+
+    let tw = 0, th = 0, tdpr = 1, tVisible = true, tFrame = 0, tLast = 0;
+
+    function resizeThread() {
+      const r = host.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      tw = r.width;
+      th = r.height;
+      tdpr = Math.min(2, devicePixelRatio || 1);
+      threadCanvas.width = Math.round(tw * tdpr);
+      threadCanvas.height = Math.round(th * tdpr);
+      tCtx.setTransform(tdpr, 0, 0, tdpr, 0, 0);
+      drawThread(performance.now());
+    }
+
+    const colMix = [0, 0, 0];
+
+    function drawThread(now) {
+      tFrame = 0;
+      if (!tw || !th || document.hidden) return;
+      const still = reduced.matches || held;
+      const dt = tLast && !still ? clamp((now - tLast) / 1000, 0.001, 0.05) : 0;
+      tLast = now;
+      wakeT.strength *= Math.exp(-5 * dt);
+      thread.ripple *= Math.exp(-1.1 * dt);
+
+      const focusGoal = thread.focusX !== null ? 1 : 0;
+      thread.focusAmt += (focusGoal - thread.focusAmt) * (still ? 1 : 1 - Math.exp(-7 * dt));
+
+      const dark = theme.matches;
+      const restColor = dark ? [108, 144, 132] : [94, 124, 114];
+      const glintColor = dark ? [208, 240, 236] : [44, 132, 144];
+      const linkTint = LINK_TINTS[thread.focusKind] || palette[4];
+      const t = reduced.matches ? 0 : time;
+      const COUNT = tw < 300 ? 54 : MAX_COUNT;
+      thread.count = COUNT;
+      const midY = th * 0.5;
+      tCtx.clearRect(0, 0, tw, th);
+
+      for (let idx = 0; idx < COUNT; idx++) {
+        const u = idx / (COUNT - 1);
+        const a = u * 2 - 1;
+        const edge = Math.sin(Math.PI * u) ** 0.72;
+        const focusBell = thread.focusX !== null && thread.focusAmt > 0.01
+          ? thread.focusAmt * Math.exp(-(((a - thread.focusX) / 0.22) ** 2))
+          : 0;
+        const breachPulse = thread.ripple > 0.01
+          ? thread.ripple * 2.8 * Math.exp(-((a * 1.6) ** 2))
+            * Math.sin(10 * Math.abs(a) - 6.8 * (1 - thread.ripple))
+          : 0;
+        const breathe = still ? 0 : 0.45 * edge * Math.sin(0.95 * t - Math.abs(a) * 4.2);
+
+        const targetX = u * tw;
+        const targetY = midY + breathe + breachPulse - 3.0 * focusBell;
+        const off = offsets[idx];
+        if (!still) {
+          if (wakeT.strength > 0.01) {
+            const dx = (targetX + off.dx) - wakeT.x;
+            const dy = (targetY + off.dy) - wakeT.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < 42) {
+              const imp = (1 - dist / 42) ** 2 * wakeT.strength * dt;
+              const inv = dist > 1 ? 1 / dist : 0;
+              off.vx += (dx * inv * 420 + 1.2 * wakeT.vx) * imp;
+              off.vy += (dy * inv * 420 + 1.2 * wakeT.vy) * imp;
+              off.glint = Math.min(1, off.glint + (1 - dist / 42) * 0.22);
+            }
+          }
+          const k = 34;
+          const damp = 5.4;
+          off.vx += (-k * off.dx - damp * off.vx) * dt;
+          off.vy += (-k * off.dy - damp * off.vy) * dt;
+          off.dx += off.vx * dt;
+          off.dy += off.vy * dt;
+          off.glint *= Math.exp(-2.3 * dt);
+        } else {
+          off.dx = off.dy = off.vx = off.vy = off.glint = 0;
+        }
+
+        const px = targetX + off.dx;
+        const py = targetY + off.dy;
+        posX[idx] = px;
+        posY[idx] = py;
+
+        const rad = Math.max(0.75, (1.06 + 0.44 * edge) * (1 + 0.50 * off.glint + 0.14 * focusBell));
+        const alpha = clamp(
+          (dark ? 0.62 : 0.66) * (0.20 + 0.80 * edge)
+          + off.glint * 0.46
+          + focusBell * 0.24,
+          0,
+          1
+        );
+
+        for (let ch = 0; ch < 3; ch++) {
+          let c = restColor[ch];
+          if (focusBell > 0.01) c += (linkTint[ch] - c) * focusBell * 0.68;
+          if (off.glint > 0.01) c += (glintColor[ch] - c) * off.glint * 0.90;
+          colMix[ch] = Math.round(clamp(c, 0, 255));
+        }
+        const rgbStr = "rgb(" + colMix[0] + "," + colMix[1] + "," + colMix[2] + ")";
+        if (dark && off.glint > 0.05) {
+          tCtx.globalAlpha = alpha * off.glint * 0.18;
+          tCtx.fillStyle = rgbStr;
+          tCtx.beginPath();
+          tCtx.arc(px, py, rad * 2.5, 0, Math.PI * 2);
+          tCtx.fill();
+        }
+        tCtx.globalAlpha = alpha;
+        tCtx.fillStyle = rgbStr;
+        tCtx.beginPath();
+        tCtx.arc(px, py, rad, 0, Math.PI * 2);
+        tCtx.fill();
+      }
+
+      tCtx.globalAlpha = 1;
+      if (!still && (tVisible || thread.ripple > 0.02)) {
+        tFrame = requestAnimationFrame(drawThread);
+      }
+    }
+
+    function scheduleThread() {
+      if (!tFrame && (tVisible || thread.ripple > 0.02) && !document.hidden) {
+        tFrame = requestAnimationFrame(drawThread);
+      }
+    }
+    thread.wakeUp = scheduleThread;
+
+    // Hovering CV / Email / GitHub gently lifts the hairline beneath that link and turns the bird's gaze.
+    if (linksWrap) {
+      for (const [selector, kind] of [
+        [".home-link--cv", "cv"],
+        [".home-link--email", "email"],
+        [".home-link--github", "github"]
+      ]) {
+        const el = linksWrap.querySelector(selector);
+        if (!el) continue;
+        const setFocus = () => {
+          const br = host.getBoundingClientRect();
+          const er = el.getBoundingClientRect();
+          if (br.width > 0) {
+            thread.focusX = clamp(((er.left + er.right) * 0.5 - br.left) / (br.width * 0.5) - 1, -0.92, 0.92);
+          }
+          thread.focusKind = kind;
+          scheduleThread();
+          schedule();
+        };
+        const clearFocus = () => {
+          if (thread.focusKind === kind) {
+            thread.focusX = null;
+            thread.focusKind = "";
+            scheduleThread();
+            schedule();
+          }
+        };
+        el.addEventListener("pointerenter", event => {
+          if (event.pointerType === "touch" || reduced.matches) return;
+          setFocus();
+        });
+        el.addEventListener("pointerleave", clearFocus);
+        el.addEventListener("focus", () => { if (!reduced.matches) setFocus(); });
+        el.addEventListener("blur", clearFocus);
+      }
+    }
+
+    host.addEventListener("pointermove", event => {
+      if (held || reduced.matches || event.pointerType === "touch") return;
+      const rect = host.getBoundingClientRect();
+      const dt = Math.max(0.008, (event.timeStamp - wakeT.ts) / 1000);
+      wakeT.ts = event.timeStamp;
+      wakeT.x = event.clientX - rect.left;
+      wakeT.y = event.clientY - rect.top;
+      wakeT.vx = clamp(event.movementX / dt, -700, 700);
+      wakeT.vy = clamp(event.movementY / dt, -700, 700);
+      wakeT.strength = 1;
+      scheduleThread();
+    });
+    if (window.IntersectionObserver) {
+      new IntersectionObserver(([entry]) => {
+        tVisible = entry.isIntersecting;
+        tLast = 0;
+        if (tVisible) scheduleThread();
+        else { cancelAnimationFrame(tFrame); tFrame = 0; }
+      }).observe(host);
+    }
+    if (window.ResizeObserver) new ResizeObserver(resizeThread).observe(host);
+    button.addEventListener("click", () => { tLast = 0; scheduleThread(); });
+    document.addEventListener("visibilitychange", () => { tLast = 0; scheduleThread(); });
+    reduced.addEventListener("change", () => { tLast = 0; scheduleThread(); });
+    theme.addEventListener("change", () => { tLast = 0; scheduleThread(); });
+    resizeThread();
   }
+
+  Promise.all([loadImage("./raven.svg"), loadImage("./raven-soar.svg")]).then(init);
 })();

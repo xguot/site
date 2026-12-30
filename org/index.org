@@ -3,16 +3,30 @@
 #+description: Xiyuan (Tommy) Guo — computer science at the University of Virginia, quantum error correction, and scientific software.
 
 #+begin_export html
-<section class="home-intro" id="about">
-  <a href="./picture.jpg" title="View full portrait">
-    <img class="hero-portrait" src="./profile.jpg" alt="Xiyuan (Tommy) Guo" width="160" height="160" />
-  </a>
+<canvas class="living-raven" aria-hidden="true"></canvas>
+<section class="home-intro" id="about" aria-labelledby="about-heading">
+  <div class="hero-roost">
+    <a href="./picture.jpg" title="View full portrait">
+      <img class="hero-portrait" src="./profile.jpg" alt="Xiyuan (Tommy) Guo" width="160" height="160" />
+    </a>
+    <span class="dot-raven" aria-hidden="true"></span>
+    <button class="raven-motion" type="button" aria-label="Hold still" title="Hold still" aria-pressed="false" hidden>
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+        <path class="pause" d="M5 2v12 M11 2v12" />
+        <path class="play" d="M4 2l9 6-9 6Z" />
+      </svg>
+    </button>
+  </div>
   <h1 id="about-heading">I’m Tommy.<sup><a id="tommy-ref" href="#tommy-note" role="doc-noteref" aria-label="How I got the name Tommy">*</a></sup></h1>
   <p class="subtitle">Computer science · University of Virginia</p>
-  <p>I study quantum error correction and build software for scientific computing.</p>
-  <p class="home-links"><a href="./Xiyuan_Guo_CV.pdf">Curriculum vitae</a> · <a href="mailto:mhn4xq@virginia.edu">Email</a> · <a href="https://github.com/xguot">GitHub</a></p>
-  <div class="raven-perch raven-center" data-perch="branch" aria-label="Interactive dot-matrix raven perched on a branch — click to transform">
-    <span class="dot-raven" aria-hidden="true"></span>
+  <p>I work on <span class="hero-topic">quantum error correction</span><br />and the tools around it.</p>
+  <div class="home-links-wrap">
+    <div class="home-thread" aria-hidden="true"></div>
+    <p class="home-links">
+      <a class="home-link home-link--cv" href="./Xiyuan_Guo_CV.pdf" aria-label="Curriculum vitae" title="Curriculum vitae"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h5.5L12.5 5v9H4Z"/><path d="M9.5 2v3h3"/><path d="M6.2 8.2h4.1M6.2 10.9h2.8"/></svg><span>CV</span></a>
+      <a class="home-link home-link--email" href="mailto:mhn4xq@virginia.edu"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3.5" width="12" height="9" rx="1.2"/><path d="M2.5 4.2 8 8.6l5.5-4.4"/></svg><span>Email</span></a>
+      <a class="home-link home-link--github" href="https://github.com/xguot"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path class="icon-fill" d="M8 1.5a6.5 6.5 0 0 0-2.06 12.67c.33.06.45-.14.45-.31v-1.1c-1.82.4-2.2-.88-2.2-.88-.3-.76-.73-.96-.73-.96-.6-.4.04-.4.04-.4.66.05 1 .68 1 .68.59 1 1.54.71 1.91.55.06-.43.23-.72.42-.88-1.45-.16-2.98-.73-2.98-3.23 0-.71.25-1.3.67-1.75-.07-.17-.29-.83.06-1.73 0 0 .55-.17 1.79.67a6.2 6.2 0 0 1 3.26 0c1.24-.84 1.79-.67 1.79-.67.35.9.13 1.56.06 1.73.42.45.67 1.04.67 1.75 0 2.51-1.53 3.07-2.99 3.23.24.2.44.6.44 1.21v1.79c0 .17.12.37.45.31A6.5 6.5 0 0 0 8 1.5Z"/></svg><span>GitHub</span></a>
+    </p>
   </div>
 </section>
 #+end_export
@@ -23,7 +37,6 @@
   :END:
 
 #+html: <span id="research-heading"></span>
-#+html: <div class="raven-perch raven-margin" data-perch="quantum" aria-label="Entangled quantum ravens — click to transform"><span class="dot-raven" aria-hidden="true"></span></div>
 
 - *[[file:research.org::#qudec][Quantum error correction]]* — Decoding quantum faults from noisy measurements.
 - *[[file:research.org::#lensless][Computational imaging]]* — Recovering wavelength and polarization from a single image.
@@ -39,7 +52,6 @@
   :END:
 
 #+html: <span id="software-heading"></span>
-#+html: <div class="raven-perch raven-margin" data-perch="craft" aria-label="Raven on a terminal diff window — click to transform"><span class="dot-raven" aria-hidden="true"></span></div>
 
 - *[[https://github.com/xguot/difi][difi]]* — Review Git changes from the keyboard. Available in Homebrew Core.
 - Contributions to [[https://github.com/quantumlib/Stim/pull/1099][Stim]] and [[https://github.com/neovim/neovim/pulls?q=is%3Apr+author%3Axguot][Neovim]].

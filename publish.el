@@ -274,8 +274,7 @@
           (progn (site-insert-outline-anchors "posts")
                  (insert "No posts yet.\n"))
         (insert "#+html: <p class=\"blog-nav-links\"><a href=\"archive.html\">Archive</a> · <a href=\"tags.html\">Topics</a> · <a href=\"../rss.xml\">RSS</a></p>\n\n"
-                "* All posts\n:PROPERTIES:\n:CUSTOM_ID: posts\n:END:\n\n"
-                "#+html: <div class=\"raven-perch raven-margin\" data-perch=\"soar\" aria-label=\"Soaring dot-matrix raven — click to transform\"><span class=\"dot-raven\" aria-hidden=\"true\"></span></div>\n\n")
+                "* All posts\n:PROPERTIES:\n:CUSTOM_ID: posts\n:END:\n\n")
         (dolist (post posts)
           (site-insert-post-entry post "" "tags")))
       (insert "#+begin_export html\n"
@@ -343,8 +342,7 @@
     (with-temp-file (expand-file-name "recent-posts.inc.org" site-org-dir)
       (if (null posts)
           (site-insert-outline-anchors "blog")
-        (insert "* Recent Writing\n:PROPERTIES:\n:CUSTOM_ID: blog\n:END:\n\n"
-                "#+html: <div class=\"raven-perch raven-margin\" data-perch=\"pitcher\" aria-label=\"The raven and the wellspring pitcher — click to drop a pebble or transform\"><span class=\"dot-raven\" aria-hidden=\"true\"></span></div>\n\n"))
+        (insert "* Recent Writing\n:PROPERTIES:\n:CUSTOM_ID: blog\n:END:\n\n"))
       (dolist (p (seq-take posts 3))
         (insert (format "- @@html:<time class=\"archive-date\" datetime=\"%s\">%s</time>@@ [[file:blog/%s.org][%s]]\n"
                         (plist-get p :date-iso) (plist-get p :date-iso)
@@ -450,8 +448,9 @@
             (when home
               (format "<link rel=\"stylesheet\" href=\"%s/resources/style/index.css?v=%s\" type=\"text/css\" />"
                       root (site-asset-version "resources/style/index.css")))
-            (format "<script defer src=\"%s/resources/js/raven.js?v=%s\"></script>"
-                    root (site-asset-version "resources/js/raven.js"))))
+            (when home
+              (format "<script defer src=\"%s/resources/js/raven.js?v=%s\"></script>"
+                      root (site-asset-version "resources/js/raven.js")))))
      "\n")))
 
 (defun site-build-post-byline-html (meta)
