@@ -337,11 +337,8 @@
 
   function pitcherDots() {
     const ink = [];
-    // A low bank extending left to a pile of pebbles the raven picks from.
+    // A low bank extending left to where the 3 movable pebbles sit in a pile.
     stroke(ink, 74, u => [-1.42 + 2.26 * u, 0.353 + 0.013 * Math.sin(9 * u)], 1.2, 1, 0.66);
-    for (const [x, y, r] of [[-1.25, 0.324, 0.079], [-1.37, 0.342, 0.05], [-1.14, 0.344, 0.04]]) {
-      ring(ink, 12, x, y, r, r * 0.56, 6, 1.16);
-    }
     ring(ink, 40, 0.28, 0.37, 0.33, 0.038, 1.4, 0.95, 0.47);
     // A flared lip, narrow neck, round belly and loop handle.
     for (const side of [-1, 1]) {
@@ -660,30 +657,25 @@
         }
 
         case "pitcher": {
-          // Aesop's raven turns back to the pebble pile, picks a fresh stone
-          // out of it, turns back to the pitcher, drops it in, and lets it fade.
-          const phase = fract((t - 0.5) / 9.2);
-          const turn = smoothstep(0.08, 0.18, phase) * (1 - smoothstep(0.45, 0.56, phase));
-          const peck = smoothstep(0.21, 0.30, phase) * (1 - smoothstep(0.36, 0.45, phase));
-          const hopOut = Math.sin(Math.PI * smoothstep(0.08, 0.18, phase));
-          const hopBack = Math.sin(Math.PI * smoothstep(0.45, 0.56, phase));
-          const hopY = -0.040 * (hopOut + hopBack);
-          const dip = smoothstep(0.58, 0.65, phase) * (1 - smoothstep(0.68, 0.82, phase));
+          // Full Aesop's fable: 3 real pebbles move from the pile into the jug,
+          // raising the water to the rim so the raven can take two sips.
+          const cycle = 24.6;
+          const tripDur = 5.4;
+          const tC = fract(t / cycle) * cycle;
           const scale = 0.59;
-          const bx = -0.39;
-          const by = -0.033 + hopY;
-          const yaw = Math.PI * turn;
-          const face = Math.cos(yaw);
-          const sinY = Math.sin(yaw);
-          const bow = 0.38 * turn + 0.58 * peck;
-          const headTilt = -0.10 + 0.38 * peck + 0.13 * dip;
-          const poseBeak = (tn, pk, dp) => {
-            const ht = -0.10 + 0.38 * pk + 0.13 * dp;
-            const bt = 0.38 * tn + 0.58 * pk;
+          const baseBx = -0.39;
+          const baseBy = -0.033;
+          // Three stacked pebbles: top (picked 1st), right base (2nd), left base (3rd).
+          const pileSpecs = [
+            {bx: -0.39, bowMax: 0.88, headMax: 0.26, floorX: 0.22, floorY: 0.322},
+            {bx: -0.33, bowMax: 0.96, headMax: 0.28, floorX: 0.34, floorY: 0.322},
+            {bx: -0.45, bowMax: 0.96, headMax: 0.28, floorX: 0.28, floorY: 0.286}
+          ];
+          const poseBeak = (bx, tn, bt, ht) => {
             const nx = 0.917 - 0.44;
             const ny = -0.556 + 0.28;
-            let lx = 0.44 + nx * Math.cos(ht) - ny * Math.sin(ht);
-            let ly = -0.28 + nx * Math.sin(ht) + ny * Math.cos(ht);
+            const lx = 0.44 + nx * Math.cos(ht) - ny * Math.sin(ht);
+            const ly = -0.28 + nx * Math.sin(ht) + ny * Math.cos(ht);
             const fx = lx - 0.305;
             const fy = ly - 0.611;
             const rx = 0.305 + fx * Math.cos(bt) - fy * Math.sin(bt);
@@ -692,9 +684,54 @@
             const tipX = rx + (0.036 / scale) * Math.cos(ang);
             const tipY = ry + (0.036 / scale) * Math.sin(ang) + (0.006 / scale);
             const yw = Math.PI * tn;
-            return [bx + Math.cos(yw) * scale * tipX, -0.033 + scale * tipY, scale * tipX * 0.28 * Math.sin(yw)];
+            return [bx + Math.cos(yw) * scale * tipX, baseBy + scale * tipY, scale * tipX * 0.28 * Math.sin(yw)];
           };
+          // Cumulative water level driven by the 3 drops, two sips, and calm reset.
+          const level = clamp(
+            0.33 * smoothstep(4.45, 5.10, tC)
+            + 0.34 * smoothstep(9.85, 10.50, tC)
+            + 0.33 * smoothstep(15.25, 15.90, tC)
+            - 0.14 * smoothstep(17.10, 17.75, tC)
+            - 0.14 * smoothstep(18.90, 19.55, tC),
+            0, 1
+          ) * (1 - smoothstep(21.6, 23.4, tC));
+          const yTop = 0.056 - 0.216 * level;
+          const yBot = 0.326;
+          // Active bird pose: pick/carry trip (0..16.2 s) or drink payoff (16.5..21.2 s).
+          let bx = baseBx;
+          let hopY = 0;
+          let turn = 0;
+          let bow = 0;
+          let headTilt = -0.10;
+          let activeIdx = -1;
+          let tp = 0;
+          if (tC < 3 * tripDur) {
+            activeIdx = Math.floor(tC / tripDur);
+            tp = (tC - activeIdx * tripDur) / tripDur;
+            const spec = pileSpecs[activeIdx];
+            turn = smoothstep(0.06, 0.17, tp) * (1 - smoothstep(0.47, 0.61, tp));
+            const peck = smoothstep(0.19, 0.30, tp) * (1 - smoothstep(0.37, 0.47, tp));
+            const hopOut = Math.sin(Math.PI * smoothstep(0.06, 0.17, tp));
+            const hopBack = Math.sin(Math.PI * smoothstep(0.47, 0.61, tp));
+            hopY = -0.040 * (hopOut + hopBack);
+            const dip = smoothstep(0.64, 0.72, tp) * (1 - smoothstep(0.76, 0.90, tp));
+            bx = baseBx + (spec.bx - baseBx) * turn;
+            bow = 0.38 * turn + (spec.bowMax - 0.38) * peck;
+            headTilt = -0.10 + (spec.headMax + 0.10) * peck + 0.13 * dip;
+          } else {
+            const sip1 = smoothstep(16.5, 17.1, tC) * (1 - smoothstep(17.5, 18.0, tC));
+            const sw1 = smoothstep(17.7, 18.1, tC) * (1 - smoothstep(18.3, 18.6, tC));
+            const sip2 = smoothstep(18.4, 18.9, tC) * (1 - smoothstep(19.3, 19.8, tC));
+            const sw2 = smoothstep(19.5, 20.0, tC) * (1 - smoothstep(20.6, 21.2, tC));
+            const sip = sip1 + sip2;
+            const swallow = sw1 + sw2;
+            bow = 0.19 * sip;
+            headTilt = -0.10 + 0.44 * sip - 0.24 * swallow;
+          }
           if (i < mLen) {
+            const yaw = Math.PI * turn;
+            const face = Math.cos(yaw);
+            const sinY = Math.sin(yaw);
             bird(miniModel[i], scale, 0, 0, 1, t, headTilt, out);
             const fx = out.x / scale - 0.305;
             const fy = out.y / scale - 0.611;
@@ -702,9 +739,9 @@
             const ry = 0.611 + fx * Math.sin(bow) + fy * Math.cos(bow);
             const dZ = out.z;
             out.x = bx + face * scale * rx + sinY * dZ * 0.4;
-            out.y = by + scale * ry;
+            out.y = baseBy + hopY + scale * ry;
             out.z = scale * rx * 0.28 * sinY + face * dZ;
-            out.wink = 1;
+            out.wink = 2;
             return;
           }
           const k = i - mLen;
@@ -712,26 +749,42 @@
             Object.assign(out, pitcher[k]);
             return;
           }
-          const stone = k - pitcher.length;
-          if (stone < 7) {
-            const angle = stone * Math.PI / 3;
-            const radius = stone === 6 ? 0 : 0.025;
+          const stoneDot = k - pitcher.length;
+          if (stoneDot < 21) {
+            const pIdx = Math.floor(stoneDot / 7);
+            const sub = stoneDot % 7;
+            const spec = pileSpecs[pIdx];
+            const angle = sub * Math.PI / 3;
+            const radius = sub === 6 ? 0 : 0.025;
+            const [pileX, pileY] = poseBeak(spec.bx, 1, spec.bowMax, spec.headMax);
+            const tripStart = pIdx * tripDur;
+            const grabT = tripStart + 0.31 * tripDur;
+            const dropT = tripStart + 0.72 * tripDur;
+            const landT = tripStart + 0.87 * tripDur;
             let cx, cy, cz = 0;
-            let alpha = 0;
-            if (phase < 0.28 || phase >= 0.93) {
-              // Wait hidden inside the pile until the raven's beak reaches in.
-              [cx, cy, cz] = poseBeak(1, 1, 0);
-              alpha = 0;
-            } else if (phase < 0.65) {
-              [cx, cy, cz] = poseBeak(turn, peck, dip);
+            let alpha = 0.95;
+            if (tC >= 21.4 && tC < 22.6) {
+              // Fade out gently underwater at end of cycle, staying there until invisible.
+              cx = spec.floorX;
+              cy = spec.floorY;
+              alpha = 0.58 * (1 - smoothstep(21.4, 21.9, tC));
+            } else if (tC >= 22.6) {
+              // Return to the pile invisibly so the spring settles before reappearing.
+              cx = pileX;
+              cy = pileY;
+              alpha = 0.95 * smoothstep(23.7, 24.4, tC);
+            } else if (tC < grabT) {
+              cx = pileX;
+              cy = pileY;
+            } else if (tC < dropT) {
+              [cx, cy, cz] = poseBeak(bx, turn, bow, headTilt);
               cy += hopY;
-              alpha = 0.95 * smoothstep(0.28, 0.34, phase);
             } else {
-              const fall = clamp((phase - 0.65) / 0.14, 0, 1);
-              const [rx, ry] = poseBeak(0, 0, 1);
-              cx = rx + (0.28 - rx) * Math.min(1, fall * 1.9);
-              cy = ry + (0.255 - ry) * fall * fall;
-              alpha = 0.95 * (1 - smoothstep(0.76, 0.82, phase));
+              const fall = clamp((tC - dropT) / (landT - dropT), 0, 1);
+              const [rx, ry] = poseBeak(baseBx, 0, 0, 0.03);
+              cx = rx + (spec.floorX - rx) * Math.min(1, fall * 1.9);
+              cy = ry + (spec.floorY - ry) * fall * fall;
+              alpha = 0.95 - 0.37 * smoothstep(dropT + 0.45, landT, tC);
             }
             out.x = cx + radius * Math.cos(angle);
             out.y = cy + radius * Math.sin(angle);
@@ -739,25 +792,29 @@
             out.tone = 6;
             out.size = 1.48;
             out.alpha = alpha;
-            out.wink = phase < 0.93 ? 1 : 0;
+            out.wink = tC < 22.6 ? 2 : 0;
             return;
           }
-          const water = stone - 7;
-          const count = TOTAL - mLen - pitcher.length - 7;
-          const row = Math.floor(water * 11 / count);
-          const start = Math.ceil(row * count / 11);
-          const end = Math.ceil((row + 1) * count / 11);
+          const water = stoneDot - 21;
+          const count = TOTAL - mLen - pitcher.length - 21;
+          const rows = 13;
+          const row = Math.floor(water * rows / count);
+          const start = Math.ceil(row * count / rows);
+          const end = Math.ceil((row + 1) * count / rows);
           const u = 2 * (water - start) / (end - start - 1) - 1;
-          const impact = phase - 0.75 - 0.07 * Math.abs(u);
-          const ripple = Math.exp(-((impact * 12) ** 2)) * Math.sin(impact * 48);
-          const rise = smoothstep(0.74, 0.82, phase) * (1 - smoothstep(0.92, 1, phase));
-          const y = 0.044 + 0.027 * row - 0.043 * rise * (1 - row / 10);
+          let ripple = 0;
+          for (const st of [4.45, 9.85, 15.25, 17.15, 18.95]) {
+            const dtR = (tC - st) / 5.0 - 0.016 * Math.abs(u);
+            ripple += Math.exp(-((dtR * 16) ** 2)) * Math.sin(dtR * 58);
+          }
+          const f = row / (rows - 1);
+          const y = yTop + (yBot - yTop) * (f ** 1.18);
           out.x = 0.28 + (pitcherRadius((y - lip) / jugHeight) - 0.028) * u;
-          out.y = y + (0.009 * Math.sin(t * 2 - u * 4) + 0.042 * ripple) / (row + 1);
+          out.y = y + (0.008 * Math.sin(t * 2 - u * 4) + 0.032 * ripple) / (row + 1);
           out.tone = 4;
-          out.size = 1.03 - 0.02 * row;
+          out.size = 1.06 + 0.12 * level - 0.02 * row;
           out.alpha = 0.95 - 0.055 * row;
-          out.shine = (0.24 + 0.5 * Math.abs(ripple)) / (row + 1);
+          out.shine = (0.24 + 0.45 * Math.abs(ripple)) / (row + 1);
           return;
         }
 
@@ -1346,8 +1403,9 @@
             }
           }
         }
-        const spring = point.wink && Math.hypot(dot.x - x, dot.y - y) < box.half * 0.28
-          ? {pull: 11, damping: 0.90}
+        const winkRadius = point.wink === 2 ? 1.5 : 0.28;
+        const spring = point.wink && Math.hypot(dot.x - x, dot.y - y) < box.half * winkRadius
+          ? (point.wink === 2 ? {pull: 8.5, damping: 0.90} : {pull: 11, damping: 0.90})
           : motion[form];
         advance(dot, x, y, z, dt, spring);
       }
