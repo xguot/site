@@ -617,12 +617,13 @@
         case "quill": {
           const cell = quill[i];
           Object.assign(out, cell);
-          // Periodically dip the quill tip into the inkwell, sending ripples across
-          // the meniscus and leaving fresh violet ink gleaming on the lower nib.
-          const phase = fract((t - 0.6) / 6.6);
-          const dip = smoothstep(0.08, 0.27, phase) * (1 - smoothstep(0.34, 0.58, phase));
-          const impact = phase - 0.25 - 0.055 * Math.abs(cell.uPool || 0);
-          const ripple = Math.exp(-((impact * 12) ** 2)) * Math.sin(impact * 44);
+          // Rest calmly until clicked; each click triggers one dip that loads
+          // violet ink onto the nib for a single fading dot-trail stroke.
+          const age = box.quillDipAge;
+          const dipping = age >= 0 && age < 3.0;
+          const dip = dipping ? smoothstep(0.05, 0.42, age) * (1 - smoothstep(0.62, 1.32, age)) : 0;
+          const impact = dipping ? (age - 0.40) / 2.2 - 0.055 * Math.abs(cell.uPool || 0) : 9;
+          const ripple = Math.exp(-((impact * 10) ** 2)) * Math.sin(impact * 40);
           if (cell.part === "feather") {
             const uF = cell.featherU || 0;
             const plunge = dip * (1 - 0.42 * smoothstep(0.25, 1, uF));
@@ -634,19 +635,19 @@
             out.x += lean * reach;
             out.y += lean * (out.x + 0.36);
             const glint = 0.5 + 0.5 * Math.cos(5 * (out.x - out.y) - 1.8 * t);
-            const wet = smoothstep(0.24, 0.36, phase) * (1 - smoothstep(0.76, 0.96, phase))
-              * (1 - smoothstep(0.04, 0.34, uF));
+            const dipWet = dipping ? smoothstep(0.36, 0.58, age) * (1 - smoothstep(1.8, 2.9, age)) : 0;
+            const wet = Math.max(box.quillInk * 0.92, dipWet) * (1 - smoothstep(0.04, 0.34, uF));
             if (wet > 0.02) {
-              out.tone = out.tone + (7 - out.tone) * wet * 0.85;
+              out.tone = out.tone + (7 - out.tone) * wet * 0.90;
               out.size *= 1 + 0.14 * wet;
             }
-            out.shine = 0.44 * glint ** 6 * reach + 0.36 * wet;
+            out.shine = 0.44 * glint ** 6 * reach + 0.38 * wet;
             // Softly tuck the submerged nib tip inside the bottle meniscus.
             if (out.y > 0.335) out.alpha *= Math.max(0.25, 1 - (out.y - 0.335) * 10);
           } else if (cell.part === "surface" || cell.part === "pool") {
             const depthScale = 1 / ((cell.row || 0) + 1);
             const slosh = 0.008 * Math.sin(t * 2.1 - (cell.uPool || 0) * 3.8);
-            const rise = -0.022 * smoothstep(0.21, 0.36, phase) * (1 - smoothstep(0.46, 0.70, phase));
+            const rise = dipping ? -0.022 * smoothstep(0.34, 0.62, age) * (1 - smoothstep(1.0, 1.8, age)) : 0;
             out.y += (slosh + 0.038 * ripple + rise) * depthScale;
             out.shine = (0.12 + 0.58 * Math.abs(ripple)) * depthScale;
             if (cell.part === "surface") {
@@ -899,9 +900,11 @@
   const button = document.querySelector(".raven-motion");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const theme = matchMedia("(prefers-color-scheme: dark)");
+  const canHover = matchMedia("(hover: hover)");
   const sections = [];
   const dots = [];
   const wake = {x: 0, y: 0, vx: 0, vy: 0, strength: 0, timestamp: 0};
+  const ink = {dipStart: -100, charge: 0, armedAt: 0, lastX: 0, lastY: 0, marks: [], cursor: ""};
   const point = {};
   const thread = {
     count: 0,
@@ -1322,6 +1325,10 @@
       }
       const form = dot.form;
       const box = anchors[form];
+      if (form === "quill") {
+        box.quillDipAge = reduceMotion ? -1 : time - ink.dipStart;
+        box.quillInk = reduceMotion ? 0 : ink.charge;
+      }
       evaluate(form, i, reduceMotion ? 2.1 : time - dot.since, point, box);
       const ribbon = form === "wave" || form === "echo";
       const perspective = ribbon ? 1 : 1 / (1 - point.z * 0.16);
@@ -1444,6 +1451,31 @@
     if (nextTop <= nextBottom) { flockTop = nextTop; flockBottom = nextBottom; }
     if (threadDisturbed && thread.wakeUp) thread.wakeUp();
     ctx.restore();
+    // Draw the one-dip ink dot trail unclipped so it can flow across the page.
+    if (ink.marks.length) {
+      ctx.save();
+      let write = 0;
+      const sx = scrollX;
+      const sy = scrollY;
+      for (let i = 0; i < ink.marks.length; i++) {
+        const m = ink.marks[i];
+        const age = time - m.born;
+        if (age >= m.life) continue;
+        ink.marks[write++] = m;
+        const fade = 1 - smoothstep(m.life - 2.4, m.life, age);
+        const wMix = m.wet;
+        const r = Math.round(palette[1][0] + (palette[7][0] - palette[1][0]) * wMix);
+        const g = Math.round(palette[1][1] + (palette[7][1] - palette[1][1]) * wMix);
+        const b = Math.round(palette[1][2] + (palette[7][2] - palette[1][2]) * wMix);
+        ctx.globalAlpha = clamp(0.88 * fade * (0.45 + 0.55 * wMix), 0, 1);
+        ctx.fillStyle = "rgb(" + r + "," + g + "," + b + ")";
+        ctx.beginPath();
+        ctx.arc(m.x - sx, m.y - sy, m.r * (1 - 0.16 * age / m.life), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ink.marks.length = write;
+      ctx.restore();
+    }
     snap = false;
     if (!still) schedule();
   }
@@ -1487,12 +1519,47 @@
       sections.push({section, slot, form});
     }
     document.documentElement.dataset.ravenLiving = "true";
+    function setInkCursor(next) {
+      if (ink.cursor === next) return;
+      ink.cursor = next;
+      document.body.style.cursor = next;
+    }
+    function inQuillBox(x, y) {
+      const q = boxes?.anchors?.quill;
+      if (!q || active !== "quill") return false;
+      return x >= q.x - q.half * 0.72 && x <= q.x + q.half * 0.85
+        && y >= q.y - q.lift * 0.85 && y <= q.y + q.lift * 0.65;
+    }
     button.addEventListener("click", () => {
       held = !held;
-      if (held) clearBreach();
+      if (held) {
+        clearBreach();
+        ink.charge = 0;
+        ink.marks.length = 0;
+        setInkCursor("");
+      }
       button.setAttribute("aria-pressed", String(held));
       button.title = held ? "Resume motion" : "Hold still";
       last = 0;
+      schedule();
+    });
+    document.addEventListener("click", event => {
+      if (held || reduced.matches || (event.target instanceof Node && button.contains(event.target))) return;
+      if (event.target.closest?.("a, button, input, textarea, select, [role='button']")) return;
+      if (window.getSelection?.()?.toString()) return;
+      if (!inQuillBox(event.clientX, event.clientY)) return;
+      ink.dipStart = time;
+      if (event.pointerType === "touch" || !canHover.matches) {
+        // Touch devices play the dip, ripple, and brief violet gleam without stuck ink.
+        ink.charge = 0;
+        setInkCursor("");
+      } else {
+        ink.charge = 1;
+        ink.armedAt = time + 0.25;
+        ink.lastX = event.clientX;
+        ink.lastY = event.clientY;
+        setInkCursor("crosshair");
+      }
       schedule();
     });
     topic.addEventListener("pointerenter", event => {
@@ -1509,7 +1576,10 @@
       invalidate();
     });
     window.addEventListener("pointermove", event => {
-      if (held || reduced.matches || event.pointerType === "touch" || button.contains(event.target)) return;
+      if (held || reduced.matches || event.pointerType === "touch" || button.contains(event.target)) {
+        setInkCursor("");
+        return;
+      }
       const dt = Math.max(0.008, (event.timeStamp - wake.timestamp) / 1000);
       wake.timestamp = event.timeStamp;
       wake.x = event.clientX;
@@ -1517,6 +1587,42 @@
       wake.vx = clamp(event.movementX / dt, -1400, 1400);
       wake.vy = clamp(event.movementY / dt, -1400, 1400);
       wake.strength = 1;
+      if (ink.charge > 0.01) {
+        if (time < ink.armedAt) {
+          ink.lastX = event.clientX;
+          ink.lastY = event.clientY;
+        } else {
+          const dx = event.clientX - ink.lastX;
+          const dy = event.clientY - ink.lastY;
+          const dist = Math.hypot(dx, dy);
+          if (dist >= 5) {
+            const steps = Math.min(12, Math.floor(dist / 6.5));
+            const sx = scrollX;
+            const sy = scrollY;
+            for (let s = 1; s <= steps; s++) {
+              const u = s / steps;
+              const c = Math.max(0, ink.charge - (dist * u) / 900);
+              ink.marks.push({
+                x: ink.lastX + dx * u + sx,
+                y: ink.lastY + dy * u + sy,
+                r: (1.0 + 1.2 * c) * (0.72 + 0.45 * clamp(1 - dist / 48, 0, 1)),
+                born: time,
+                life: 5.2,
+                wet: c
+              });
+            }
+            if (ink.marks.length > 240) ink.marks.splice(0, ink.marks.length - 240);
+            ink.charge = Math.max(0, ink.charge - dist / 900);
+            ink.lastX = event.clientX;
+            ink.lastY = event.clientY;
+            if (ink.charge <= 0.01) ink.charge = 0;
+          }
+        }
+        setInkCursor(ink.charge > 0 ? "crosshair" : "");
+      } else {
+        const overLink = event.target.closest?.("a, button");
+        setInkCursor(!overLink && inQuillBox(event.clientX, event.clientY) ? "pointer" : "");
+      }
     });
     // A keyboard reader can visit all three scenes even on a screen tall
     // enough to show the whole page.
@@ -1537,6 +1643,9 @@
       if (reduced.matches) {
         clearBreach();
         moves = [];
+        ink.charge = 0;
+        ink.marks.length = 0;
+        setInkCursor("");
       }
       snap = true;
       schedule();
