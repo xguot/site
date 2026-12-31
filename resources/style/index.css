@@ -9,8 +9,20 @@ body {
 @media (prefers-color-scheme: dark) {
   body {
     background-image:
-      radial-gradient(680px 270px at 50% 18.5rem, rgba(120, 204, 214, 0.095), rgba(109, 161, 143, 0.052) 54%, transparent 80%),
-      radial-gradient(1280px 440px at 50% 21rem, rgba(70, 110, 96, 0.13), rgba(142, 132, 206, 0.042) 56%, transparent 82%);
+      radial-gradient(ellipse 58% 26rem at 50% 0%, rgba(83, 150, 131, 0.075) 0%, rgba(46, 105, 89, 0.028) 48%, transparent 76%),
+      radial-gradient(660px 260px at 50% 23.5rem, rgba(148, 210, 191, 0.075), rgba(83, 150, 131, 0.035) 54%, transparent 80%),
+      radial-gradient(1180px 420px at 50% 22rem, rgba(46, 105, 89, 0.085), rgba(114, 211, 214, 0.024) 56%, transparent 82%),
+      var(--water-gradient);
+    background-position: top center, top center, top center, top center;
+    background-size: 100% 34rem, 100% 100%, 100% 100%, 100% 48rem;
+    background-repeat: no-repeat;
+  }
+
+  .hero-roost .hero-portrait {
+    box-shadow:
+      0 0 0 1px var(--border-accent),
+      0 0 0 6px color-mix(in srgb, var(--background) 88%, var(--raven-deep)),
+      0 0 32px rgba(83, 150, 131, 0.14);
   }
 }
 

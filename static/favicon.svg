@@ -1,26 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-	<style>
-		path {
-			stroke: #486e61;
-		}
-		@media (prefers-color-scheme: dark) {
-			path {
-				stroke: #77aa99;
-			}
-		}
-	</style>
-	<path
-		d="M2 14c3.5 0 3.5 3 7 3s3.5-3 7-3 3.5 3 7 3 3.5-3 7-3"
-		fill="none"
-		stroke-width="3"
-		stroke-linecap="round"
-		stroke-linejoin="round"
-	/>
-	<path
-		d="M2 21c3.5 0 3.5 3 7 3s3.5-3 7-3 3.5 3 7 3 3.5-3 7-3"
-		fill="none"
-		stroke-width="3"
-		stroke-linecap="round"
-		stroke-linejoin="round"
-	/>
+  <style>
+    path { stroke: #486e61; }
+    @media (prefers-color-scheme: dark) {
+      path { stroke: #77aa99; }
+    }
+  </style>
+  <path fill="none" stroke-width="3.2" stroke-linecap="round"
+        d="M2 10c3.5 0 3.5 4 7 4s3.5-4 7-4 3.5 4 7 4 3.5-4 7-4
+           M2 18c3.5 0 3.5 4 7 4s3.5-4 7-4 3.5 4 7 4 3.5-4 7-4"/>
 </svg>

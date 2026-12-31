@@ -98,10 +98,10 @@
   --page-gutter: 1.3rem;
 
   /* Living dot-matrix raven palette (light mode) */
-  --raven-deep: #1c2f29;
-  --raven-mid: #35554a;
-  --raven-light: #5a8c7b;
-  --raven-foam: #84b8a6;
+  --raven-deep: #1e3830;
+  --raven-mid: #386255;
+  --raven-light: #5c9180;
+  --raven-foam: #92c5b4;
   --raven-water: #2c8a96;
   --raven-rose: #b84463;
   --raven-bark: #8c6d54;
@@ -111,64 +111,66 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    /* Neutral graphite canvas mirroring #fafafa, keeping sage strictly on accents */
+    /* Quiet pine-graphite canvas & luminous Org-mode sage palette for long-form reading */
     --primary: #77aa99;
-    --secondary: #86b5a5;
-    --link: #8cbbaa;
-    --link-hover-filter: brightness(116%);
-    --contrast: #c4a48e;
-    --background: #161616;
-    --surface: #202020;
-    --surface-soft: #1d1e1e;
-    --quote-bg: #1d1f1e;
-    --math-bg: #1c1d1d;
-    --code-bg: #1c1c1c;
-    --inline-code-bg: #232424;
-    --code-text: #dcdcdc;
-    --code-badge-bg: #262727;
-    --code-badge-text: #a3a8a6;
-    --pre-border-left: #555555;
-    --footer-bg: #161616;
-    --heading: #f0f0f0;
-    --text: #dedede;
-    --text-soft: #c4c4c4;
-    --text-muted: #9a9e9c;
-    --border-subtle: #2a2b2b;
-    --border-accent: #3d4f49;
-    --btn-bg: #365249;
-    --btn-bg-hover: #43655a;
-    --btn-text: #f4f6f5;
-    --tag-text: #9bc4b5;
-    --tag-bg: #1e2523;
-    --tag-border: #2f3d38;
-    --kbd-bg: #232323;
-    --kbd-border: #4a4a4a;
-    --kbd-text: #dedede;
-    --kbd-shadow: 0 1px 0 rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+    --secondary: #8fbdb0;
+    --link: #8ec0b0;
+    --link-hover-filter: brightness(114%);
+    --contrast: #cfa88c;
+    --background: #131515;
+    --water-gradient: linear-gradient(180deg, #151918 0%, #131616 40%, #131515 100%);
+    --surface: #1b1e1d;
+    --surface-soft: #171a19;
+    --quote-bg: #171c1b;
+    --math-bg: #161a19;
+    --code-bg: #161918;
+    --inline-code-bg: #1e2322;
+    --code-text: #dce3e0;
+    --code-badge-bg: #202625;
+    --code-badge-text: #9dadba;
+    --pre-border-left: #3b4f48;
+    --footer-bg: #131515;
+    --heading: #edf2f0;
+    --text: #dce3e0;
+    --text-soft: #bec8c4;
+    --text-muted: #929e99;
+    --border-subtle: #252e2b;
+    --border-accent: #364a43;
+    --btn-bg: #325046;
+    --btn-bg-hover: #3f6458;
+    --btn-text: #f3f7f5;
+    --tag-text: #9bc6b7;
+    --tag-bg: #1a2421;
+    --tag-border: #2b3c36;
+    --kbd-bg: #1b211f;
+    --kbd-border: #3e4c47;
+    --kbd-text: #dce3e0;
+    --kbd-shadow: 0 1px 0 rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(148, 210, 191, 0.08) inset;
     --kbd-text-shadow: none;
-    --row-hover: rgba(255, 255, 255, 0.03);
+    --row-hover: rgba(119, 170, 153, 0.05);
 
-    /* Muted syntax highlighting against neutral #1c1c1c */
-    --syn-base: #d8d8d8;
-    --syn-blue: #85b4de;
-    --syn-green: #87bfa5;
-    --syn-red: #de8c9d;
-    --syn-orange: #dba379;
-    --syn-cyan: #79bec7;
-    --syn-purple: #b5a3e0;
-    --syn-plum: #d19ac3;
-    --syn-violet: #bca4de;
-    --syn-comment: #8c8c8c;
+    /* Balanced sage-mineral syntax highlighting against #161a19 */
+    --syn-base: #dae2df;
+    --syn-blue: #87b6de;
+    --syn-green: #88c7ad;
+    --syn-red: #e28e9f;
+    --syn-orange: #dca57a;
+    --syn-cyan: #7ec4c9;
+    --syn-purple: #b7a5e2;
+    --syn-plum: #d39cc5;
+    --syn-violet: #bca6e0;
+    --syn-comment: #83908b;
 
-    /* Living dot-matrix raven palette (dark mode) */
-    --raven-deep: #466e60;
-    --raven-mid: #6da18f;
-    --raven-light: #9fd3c1;
-    --raven-foam: #e3f7f0;
-    --raven-water: #78ccd6;
-    --raven-rose: #e08698;
-    --raven-bark: #c6a588;
-    --raven-violet: #b6a4e2;
+    /* Living dot-matrix raven & tide palette (dark mode: pine-jade -> sage -> celadon -> moonlit foam) */
+    --raven-abyss: #1d463b;
+    --raven-deep: #2e6959;
+    --raven-mid: #539683;
+    --raven-light: #94d2bf;
+    --raven-foam: #ebfcf6;
+    --raven-water: #72d3d6;
+    --raven-rose: #e38a9d;
+    --raven-bark: #c7a689;
+    --raven-violet: #b6a5e3;
     --raven-glow: 1;
   }
 }
@@ -417,6 +419,19 @@ nav#main a {
   text-decoration: none;
 }
 
+@media (prefers-color-scheme: dark) {
+  body {
+    background-image: var(--water-gradient);
+    background-position: top center;
+    background-size: 100% 44rem;
+    background-repeat: no-repeat;
+  }
+
+  nav#main {
+    background: transparent;
+  }
+}
+
 nav#main a:hover,
 nav#main a.active {
   text-decoration: underline;
@@ -442,7 +457,6 @@ nav#main :focus-visible {
 .logo img {
   width: 1.45rem;
   height: 1.45rem;
-  transform: translateY(-0.1em);
 }
 
 @media (max-width: 36rem) {
