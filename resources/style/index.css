@@ -1,8 +1,8 @@
 /* A quiet masthead with portrait, subtle atmospheric theme wash, and living dot-matrix raven branch. */
 body {
   background-image:
-    radial-gradient(680px 270px at 50% 18.5rem, rgba(44, 142, 154, 0.105), rgba(132, 184, 166, 0.062) 54%, transparent 80%),
-    radial-gradient(1280px 440px at 50% 21rem, rgba(132, 184, 166, 0.095), rgba(92, 118, 168, 0.036) 56%, transparent 82%);
+    radial-gradient(660px 260px at 50% 18.5rem, rgba(119, 170, 153, 0.14), rgba(72, 110, 97, 0.058) 54%, transparent 80%),
+    radial-gradient(1260px 430px at 50% 21rem, rgba(119, 170, 153, 0.095), rgba(146, 197, 180, 0.035) 56%, transparent 82%);
   background-repeat: no-repeat;
 }
 
@@ -155,15 +155,16 @@ nav#main {
   transform: scale(1.06);
 }
 
-/* Quiet single-row Dirichlet open string between the bio and links; propagates
-   2D transverse d'Alembert wave packets on brush and condenses into the 5-strand
-   780-dot tide bundle when the raven & bough stream down from the masthead. */
+/* Quiet single-row wave line between the bio and links; responds smoothly to
+   brushes and condenses into a radial tide bloom that relaxes into the calm
+   5-strand plane wave once the raven's story finishes. */
 .home-thread {
   position: relative;
   width: min(88vw, 97%);
   height: 2.85rem;
   margin: 0.1rem auto 0.2rem;
   pointer-events: auto;
+  touch-action: pan-y;
   z-index: 2;
 }
 
@@ -221,16 +222,6 @@ nav#main {
 
 #content .home-intro p:not(.subtitle):not(.home-links) {
   line-height: 1.82;
-}
-
-.hero-topic {
-  text-decoration: none;
-}
-
-.hero-topic[role="button"] {
-  -webkit-user-select: none;
-  user-select: none;
-  cursor: pointer;
 }
 
 .hero-roost .dot-raven {

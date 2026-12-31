@@ -19,7 +19,7 @@
   </div>
   <h1 id="about-heading">I’m Tommy.<sup><a id="tommy-ref" href="#tommy-note" role="doc-noteref" aria-label="How I got the name Tommy">*</a></sup></h1>
   <p class="subtitle">Computer science · University of Virginia</p>
-  <p>I work on <span class="hero-topic">quantum error correction</span><br />and the tools around it.</p>
+  <p>I work on quantum error correction<br />and the tools around it.</p>
   <div class="home-links-wrap">
     <div class="home-thread" aria-hidden="true"></div>
     <p class="home-links">

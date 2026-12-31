@@ -97,15 +97,17 @@
   /* Responsive page gutter */
   --page-gutter: 1.3rem;
 
-  /* Living dot-matrix raven palette (light mode) */
-  --raven-deep: #1e3830;
-  --raven-mid: #386255;
-  --raven-light: #5c9180;
-  --raven-foam: #92c5b4;
-  --raven-water: #2c8a96;
-  --raven-rose: #b84463;
-  --raven-bark: #8c6d54;
-  --raven-violet: #6c57a8;
+  /* Living dot-matrix raven palette (light mode: crisp botanical pine-emerald ink on paper) */
+  --raven-deep: #162e27;
+  --raven-mid: #275345;
+  --raven-light: #3d7564;
+  --raven-foam: #5e9b88;
+  --raven-tide-light: #66b2a6;
+  --raven-tide-foam: #94d6ca;
+  --raven-water: #1f737f;
+  --raven-rose: #a63455;
+  --raven-bark: #755840;
+  --raven-violet: #58468f;
   --raven-glow: 0;
 }
 
