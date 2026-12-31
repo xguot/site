@@ -224,17 +224,7 @@ nav#main {
 }
 
 .hero-topic {
-  text-decoration: underline dotted color-mix(in srgb, var(--primary) 46%, transparent);
-  text-underline-offset: 0.26em;
-  text-decoration-thickness: 1px;
-  transition: color 0.18s ease, text-decoration-color 0.18s ease;
-}
-
-@media (hover: hover) {
-  .hero-topic:hover {
-    color: var(--heading);
-    text-decoration-color: var(--primary);
-  }
+  text-decoration: none;
 }
 
 .hero-topic[role="button"] {
