@@ -80,8 +80,8 @@ nav#main {
 
 #content .home-links-wrap {
   position: relative;
-  width: min(92vw, 24rem);
-  margin: 0.45rem auto 0;
+  width: min(100%, 42rem);
+  margin: 0.25rem auto 0;
 }
 
 #content .home-links {
@@ -155,14 +155,14 @@ nav#main {
   transform: scale(1.06);
 }
 
-/* Quiet single-row dotted hairline echoing Org-mode rules between the bio and
-   links; lifts gently on link hover and parts elastically when the raven dives
-   through it on scroll. */
+/* Quiet single-row Dirichlet open string between the bio and links; propagates
+   2D transverse d'Alembert wave packets on brush and condenses into the 5-strand
+   780-dot tide bundle when the raven & bough stream down from the masthead. */
 .home-thread {
   position: relative;
-  width: min(82vw, 22rem);
-  height: 2rem;
-  margin: 0.1rem auto 0.25rem;
+  width: min(88vw, 97%);
+  height: 2.85rem;
+  margin: 0.1rem auto 0.2rem;
   pointer-events: auto;
   z-index: 2;
 }
@@ -179,8 +179,8 @@ nav#main {
 
 @media (max-width: 36rem) {
   #content .home-links-wrap {
-    width: min(100%, 21rem);
-    margin: 0.35rem auto 0;
+    width: 100%;
+    margin: 0.2rem auto 0;
   }
 
   #content .home-links {
@@ -189,8 +189,8 @@ nav#main {
   }
 
   .home-thread {
-    width: min(82vw, 18rem);
-    height: 2.15rem;
+    width: min(90vw, 97%);
+    height: 2.5rem;
   }
 }
 
@@ -209,7 +209,7 @@ nav#main {
 .hero-roost {
   position: relative;
   width: fit-content;
-  margin: 0 auto 2.5rem;
+  margin: 0 auto 2.35rem;
 }
 
 .hero-roost .hero-portrait {
@@ -220,11 +220,21 @@ nav#main {
 }
 
 #content .home-intro p:not(.subtitle):not(.home-links) {
-  line-height: 2.08;
+  line-height: 1.82;
 }
 
 .hero-topic {
-  text-decoration: none;
+  text-decoration: underline dotted color-mix(in srgb, var(--primary) 46%, transparent);
+  text-underline-offset: 0.26em;
+  text-decoration-thickness: 1px;
+  transition: color 0.18s ease, text-decoration-color 0.18s ease;
+}
+
+@media (hover: hover) {
+  .hero-topic:hover {
+    color: var(--heading);
+    text-decoration-color: var(--primary);
+  }
 }
 
 .hero-topic[role="button"] {
@@ -249,7 +259,7 @@ nav#main {
   }
 
   .hero-roost {
-    margin-bottom: 2.2rem;
+    margin-bottom: 2.05rem;
   }
 
   #content .home-intro p:not(.home-links) {

@@ -3,7 +3,6 @@
   "use strict";
 
   var TOTAL = 780;
-  const ECHO = 96;
   const INITIAL_BRANCH_AGE = 4.2;
   const BRANCH_DURATION = 42;
   const RELEASE = BRANCH_DURATION - 0.28;
@@ -119,15 +118,6 @@
     "...............................................#",
     "", "", "", ""
   ];
-
-  // One band of the favicon at 32px for local previews that block canvas reads.
-  const markBand = [
-    "..#.............#.............#", "#####........######........####",
-    ".######.....#########.....######", ".#######..############..######",
-    "...############..############", "....#########.....#########",
-    "......######........######", "........#.............#"
-  ];
-  const FALLBACK_MARK = [...Array(8).fill(""), ...markBand, ...markBand];
 
   function clamp(v, lo, hi) {
     return v < lo ? lo : v > hi ? hi : v;
@@ -277,6 +267,15 @@
     const sea = dark
       ? [colors[3], colors[2], colors[1], colors[0], abyss]
       : [colors[3], colors[2], shallows, sage, colors[0]];
+    /* 4-stop tide ribbon ramp (0:deep -> 1:mid -> 2:light -> 3:foam), tuned for both dark & light paper. */
+    const tide = dark
+      ? [colors[0], colors[1], colors[2], colors[3]]
+      : [
+          colors[0],
+          colors[1].map((c, i) => Math.round(0.84 * c + 0.16 * colors[4][i])),
+          colors[2].map((c, i) => Math.round(0.64 * c + 0.36 * colors[4][i])),
+          colors[3].map((c, i) => Math.round(0.76 * c + 0.24 * colors[4][i]))
+        ];
     const glow = parseFloat(cs.getPropertyValue("--raven-glow")) || 0;
     const seaSprites = [];
     if (glow > 0) {
@@ -297,7 +296,7 @@
     const linkTints = dark
       ? { cv: colors[2], email: colors[4], github: [186, 204, 198] }
       : { cv: [84, 134, 118], email: [64, 152, 166], github: [130, 150, 148] };
-    return { colors, sea, glow, sprites, linkTints };
+    return { colors, sea, tide, glow, sprites, linkTints };
   }
 
   // Draw the still parts as strings of dots. All coordinates are relative to
@@ -630,7 +629,7 @@
     return {ink, prompt, cursor, trackStart};
   }
 
-  function createSceneEvaluator(perchModel, miniModel, soaring, mark) {
+  function createSceneEvaluator(perchModel, miniModel, soaring) {
     const pLen = perchModel.length;
     const mLen = miniModel.length;
     const branch = branchDots(TOTAL - pLen);
@@ -638,6 +637,7 @@
     const stemPosition = twig => twig.uStem ?? twig.u;
     branch.sort((a, b) => stemPosition(b) - stemPosition(a));
     const tipCount = branch.filter(twig => stemPosition(twig) >= 0.94).length;
+    const leftTrunkCount = branch.filter(twig => stemPosition(twig) < 0.22).length;
     branch.forEach((twig, index) => {
       const dot = dots[pLen + index];
       dot.rippleLag = 0.94 * (1 - stemPosition(twig)) + 0.09 * dot.curve;
@@ -668,7 +668,6 @@
     return function evalScene(form, i, t, out, box) {
       out.z = 0;
       out.shine = 0;
-      out.caustic = 0;
       out.size = 1;
       out.alpha = 0.95;
       out.wink = 0;
@@ -906,114 +905,78 @@
         }
 
         case "wave": {
-          // The outer fork becomes the right-hand edge. Keep this assignment
-          // through release and return so each feather follows one water parcel.
-          const variation = dots[i].waveGrain - 0.5;
-          if (i < pLen) i += tipCount;
-          else if (i < pLen + tipCount) i -= pLen;
-          const rows = 8;
-          const row = i % rows;
-          // Reserve two rows of the existing flock for flecks on breaking crests.
-          // Stable variations in their spacing and depth keep the foam in patches.
-          const foam = row >= rows - 2;
-          // The two near waterlines carry the parallel strokes of the site mark.
-          const paired = row === 4 || row === 5;
-          const near = foam ? 0.5 + variation : (paired ? 0.88 : (row + 0.16 * variation) / (rows - 3));
-          const columns = Math.ceil((box.count - row) / rows);
-          const across = 1 - 2 * (Math.floor(i / rows) + fract(row * 0.618) + 0.35 * variation) / columns;
-          const x = across * (0.95 + 0.05 * near);
-          const edge = 1 - smoothstep(0.68, 1, Math.abs(across));
-          // Overhead moonlit spotlight pooled softly beneath the portrait.
-          const centerLight = 0.54 + 0.46 * Math.exp(-((x * 1.18) ** 2));
-          // A long oblique swell and a weaker crossing swell. Horizontal
-          // orbital motion packs the dots together at the advancing lip.
-          const cross = 3.9 * x - 1.6 * near - 0.53 * t + 0.9;
-          const phase = 6.8 * x + 1.65 * near + 1.04 * t + 0.4 * Math.sin(cross);
-          const ripple = 22 * x + 4.1 * near + 1.91 * t;
-          const crest = Math.cos(phase);
-          const slope = Math.sin(phase);
-          const shoulder = Math.cos(cross);
-          const chop = Math.cos(ripple);
-          const height = 0.38 * crest + 0.048 * (2 * crest * crest - 1)
-            + 0.22 * shoulder + 0.048 * chop;
-          const reach = 0.40 + 0.60 * edge;
-          const lip = smoothstep(0.54, 0.98, crest + 0.18 * slope)
-            * smoothstep(-0.57, 0.64, shoulder + 0.23 * chop);
-          const face = clamp(0.40 + 0.24 * crest - 0.31 * slope + 0.14 * shoulder, 0, 1);
-          const relief = height * (0.48 + 0.52 * smoothstep(-0.35, 0.32, height));
-          // The tallest crests lean forward as they spill. The shaded back
-          // recedes into deep pine-jade while the face turns toward the light.
-          out.x = x - reach * ((foam ? 0.088 : 0.049) * slope + 0.023 * Math.sin(cross)
-            + (0.060 + 0.018 * near) * lip);
-          out.y = -0.49 + 0.44 * near * near - reach * relief + (row === 5 ? 0.10 : 0);
-          out.z = 0.32 * (near - 0.5) + (foam ? 0.16 * lip : 0);
-          out.size = (0.78 + 0.32 * near + 0.30 * lip) * (0.68 + 0.32 * edge) * (0.90 + 0.16 * centerLight);
-          out.alpha = edge * (paired ? (0.78 + 0.18 * centerLight) : 0.42 + 0.24 * near + 0.24 * face + 0.16 * lip);
-          const dark = theme.matches;
-          if (dark) {
-            const lit = face * (0.62 + 0.38 * centerLight) + 0.36 * lip * centerLight;
-            const ridge = smoothstep(-0.18, 0.46, height) * (1 - smoothstep(0, 0.80, near));
-            let tone = 3.88 - 2.38 * lit - 0.82 * ridge - 0.48 * (1 - near) - 0.62 * lip;
-            if (row === 4) tone -= 0.50;
-            else if (row === 5) tone += 0.16;
-            out.tone = clamp(tone, 0, 4);
-            out.shine = clamp(
-              lip * (0.78 + 0.22 * centerLight) + 0.26 * ridge * centerLight + (row === 4 ? 0.20 * centerLight : 0),
-              0,
-              1
-            );
-            // Subtle seafoam-mint subsurface scattering on backlit curling shoulders.
-            out.caustic = clamp(lip * smoothstep(0.35, 0.95, face) * (foam ? 0.08 : 0.28) * centerLight, 0, 0.26);
+          // 5-strand condensed worldsheet bundle coupled directly to the live 1D Dirichlet
+          // open-string PDE in .home-thread: shares exact pinned D-brane endpoints (u = 0, 1),
+          // 2D transverse circular polarization (Y, Z), and live d'Alembert traveling packets.
+          const dot = dots[i];
+          const s1 = dot.seed;
+          const s2 = dot.seed2;
+          const rows = 5;
+          const numCols = Math.ceil(box.count / rows);
+          const totalSlots = numCols * rows;
+          let col, row;
+          if (box.fromLeft) {
+            // Raven perched on left limb: far-left trunk -> raven (tail..beak) -> center/right bough.
+            const rightBranchCount = Math.max(0, box.count - pLen - leftTrunkCount);
+            let kL;
+            if (i >= pLen + rightBranchCount) {
+              kL = (box.count - 1) - i;
+            } else if (i < pLen) {
+              kL = leftTrunkCount + (pLen - 1 - i);
+            } else {
+              kL = leftTrunkCount + pLen + (pLen + rightBranchCount - 1 - i);
+            }
+            kL = clamp(kL, 0, box.count - 1);
+            col = Math.floor(kL / rows);
+            row = kL % rows;
           } else {
-            out.tone = 3.95 - 3.28 * face - 0.52 * near;
-            out.shine = lip;
+            // Raven perched on right shoot: right fork tip -> raven (beak..tail) -> center/left bough.
+            let k = i;
+            if (k < pLen) k += tipCount;
+            else if (k < pLen + tipCount) k -= pLen;
+            row = k % rows;
+            col = (numCols - 1) - Math.floor(k / rows);
           }
-          if (foam) {
-            out.y -= lip * (0.025 + 0.095 * (variation + 0.5));
-            out.alpha *= lip * (dark ? 0.86 + 0.14 * centerLight : 1);
-            out.size *= 0.72 + 0.32 * variation;
-            out.tone = dark ? 0.16 * (1 - lip) : out.tone;
-            out.shine = 0.86 + 0.14 * lip;
+          const kWave = col * rows + row;
+          const e = clamp((2 * (kWave + 0.5 + (s1 - 0.5) * 0.30)) / totalSlots - 1, -0.999, 0.999);
+          const absA = Math.abs(e) ** 1.35;
+          const a = e < 0 ? -absA : absA;
+          // Worldsheet coordinate u in (0, 1) with exact Dirichlet boundary vanishing sin(pi * u).
+          const u = 0.5 * (a + 1);
+          const dirichlet = Math.sin(Math.PI * u);
+          // Sample live 1D open-string PDE transverse field (dy, dz) and Hamiltonian energy glint.
+          let pdeY = 0, pdeZ = 0, pdeGlint = 0;
+          if (thread.sample) {
+            thread.sample(u, stringSample);
+            pdeY = stringSample.dy;
+            pdeZ = stringSample.dz;
+            pdeGlint = stringSample.glint;
           }
-
-          // Follow the retiring water into the navigation mark. On a sustained
-          // hover the tide can roll out again without a jump at the loop boundary.
-          const cycle = t % 20;
-          const ebb = smoothstep(8.1, 11.8, cycle) * (1 - smoothstep(14, 18.5, cycle));
-          if (ebb > 0) {
-            const k = Math.floor(i * mark.length / box.count);
-            const cell = mark[k];
-            const mx = (cell.gx + 0.5 - 16) * box.markUnit / box.half;
-            const my = (box.markY + (cell.gy + 0.5 - 16) * box.markUnit) / box.lift;
-            out.x += (mx - out.x) * ebb;
-            out.y += (my - out.y) * ebb;
-            out.z *= 1 - ebb;
-            const markTone = dark ? (cell.gy < 16 ? 0.95 : 1.55) : 3;
-            const markShine = dark ? (cell.gy < 16 ? 0.28 : 0.10) : 0;
-            out.tone += (markTone - out.tone) * ebb;
-            out.shine += (markShine - out.shine) * ebb;
-            out.caustic *= 1 - ebb;
-            // A single dot inks each cell once its neighbors have converged.
-            const keeper = i === Math.ceil(k * box.count / mark.length);
-            out.alpha += ((keeper ? 1 : 0) - out.alpha) * ebb;
-            out.size += (0.69 * box.markUnit / box.grain - out.size) * ebb;
-          }
-          return;
-        }
-
-        case "echo": {
-          // Two fine strands carry a glint along "quantum error correction".
-          const u = Math.floor((i - TOTAL + ECHO) / 2) / (ECHO / 2 - 1);
-          const speed = box.boost ? 2.6 : 1.85;
-          const phase = Math.PI * 4 * u - speed * t;
-          const glow = Math.exp(-(((u - (t - 1.8) * 0.30) * 5) ** 2));
-          out.x = 2 * u - 1;
-          out.y = (0.52 * Math.sin(phase) + (i % 2 ? 0.42 : -0.42)) * Math.sin(Math.PI * u);
-          out.z = 0.16 * Math.cos(phase);
-          out.size = 0.72 + 0.28 * glow + (box.boost ? 0.16 : 0);
-          out.alpha = (0.36 + 0.42 * glow + (box.boost ? 0.18 : 0)) * Math.sin(Math.PI * u) ** 0.55;
-          out.tone = i % 2 ? 4 : 1.6;
-          out.shine = box.boost ? 0.35 : 0;
+          // Hyperbolic surface-tension rounding at a = 0 prevents a sharp V-cusp on narrow screens.
+          const radA = Math.hypot(a, 0.022) - 0.022;
+          const env = Math.exp(-((1.5 * a) ** 2)) * dirichlet;
+          const phase = 15 * radA - 2.55 * t + 0.5 * row + (s2 - 0.5) * 0.18;
+          const crest = Math.sin(phase);
+          const quadZ = Math.cos(phase);
+          const focusBell = box.focusA !== null && box.focusAmt > 0.01
+            ? box.focusAmt * Math.exp(-(((a - box.focusA) / 0.15) ** 2))
+            : 0;
+          out.x = a;
+          out.y = (0.20 * (row - 2) + (s1 - 0.5) * 0.048 * (0.25 + 0.75 * env)) * (0.18 + 0.82 * dirichlet)
+            + env * crest - 0.24 * focusBell + (pdeY / box.lift) * 0.92;
+          // 2D transverse worldsheet polarization: circular mode orbit + live PDE Z-polarization.
+          out.z = 0.16 * env * quadZ + clamp(pdeZ / 15, -0.42, 0.42) + (s2 - 0.5) * 0.016 + (row === 0 ? 0.008 : 0);
+          out.size = (0.82 + 0.54 * env) * (0.94 + 0.13 * s2) * (1 + 0.10 * focusBell + 0.22 * pdeGlint);
+          const baseTone = row === 0 ? 3 : clamp(2.4 - 0.5 * row + (s1 - 0.5) * 0.10, 0.2, 2.3);
+          const excitedTone = baseTone + (3 - baseTone) * Math.min(0.65, pdeGlint * 0.52);
+          out.tone = box.focusEmail && focusBell > 0.05 ? excitedTone + (3 - excitedTone) * focusBell * 0.35 : excitedTone;
+          out.shine = clamp(
+            (row === 0 ? 0.16 + 0.26 * env * s2 : (row === 1 ? 0.08 * env * s1 : 0)) + 0.24 * focusBell + 0.58 * pdeGlint,
+            0,
+            1
+          );
+          const baseAlpha = 0.95 - 0.60 * absA;
+          out.alpha = clamp((theme.matches ? baseAlpha : baseAlpha * 0.88) * (0.94 + 0.10 * s1) + 0.18 * focusBell + 0.22 * pdeGlint, 0, 1);
           return;
         }
 
@@ -1333,6 +1296,7 @@
   const wake = {x: 0, y: 0, vx: 0, vy: 0, strength: 0, touch: false, timestamp: 0};
   const ink = {dipStart: -100, charge: 0, armedAt: 0, lastX: 0, lastY: 0, marks: [], cursor: ""};
   const point = {};
+  const stringSample = {dy: 0, dz: 0, glint: 0};
   const rX = new Float32Array(TOTAL);
   const rY = new Float32Array(TOTAL);
   const rZ = new Float32Array(TOTAL);
@@ -1348,8 +1312,12 @@
     posY: null,
     offsets: null,
     focusX: null,
+    focusOffsetPx: 0,
     focusAmt: 0,
     focusKind: "",
+    tideCover: 0,
+    sample: null,
+    inject: null,
     brush: null,
     exciteCenter: null,
     wakeUp: null
@@ -1357,7 +1325,7 @@
   let palette = readPalette();
   let evaluate, width, height, boxes, active, perch, focused;
   let last = 0, time = 0, frame = 0, moveStarted = 0;
-  let heroPhase = "branch", heroNextAt = BRANCH_DURATION;
+  let heroPhase = "branch", heroNextAt = BRANCH_DURATION, waveFromLeft = false;
   let lastScrollY = scrollY, scrollImpulse = 0;
   let flockTop = 0, flockBottom = 0;
   let moves = [];
@@ -1368,10 +1336,6 @@
     moves = nextMoves;
     moveStarted = startAt;
     for (let i = 0; i < TOTAL; i++) dots[i].step = -1;
-  }
-
-  function resolveForm(form, i, anchors) {
-    return form === "wave" && anchors.echo && i >= TOTAL - ECHO ? "echo" : form;
   }
 
   function measure() {
@@ -1399,10 +1363,11 @@
   function layout() {
     const photo = portrait.getBoundingClientRect();
     const name = heading.getBoundingClientRect();
-    const subtitle = document.querySelector(".home-intro .subtitle")?.getBoundingClientRect();
     const nav = document.querySelector("nav#main")?.getBoundingClientRect();
-    const lines = topic.getClientRects();
     const column = content.getBoundingClientRect();
+    const tr = threadBand?.getBoundingClientRect();
+    const homeLinks = document.querySelector(".home-links")?.getBoundingClientRect();
+    const introRect = intro.getBoundingClientRect();
     const slots = sections.map(({slot}) => slot.getBoundingClientRect());
     const wide = slots[0]?.left >= column.right;
     const half = clamp((photo.left - 10) / 2.33, 1, photo.width / 2);
@@ -1414,24 +1379,50 @@
       half, lift: half, grain: Math.max(0.58, half * 0.0145),
       linkLook
     };
-    // Use the actual line boxes so the drawing follows font size and wrapping.
-    const gap = lines.length === 1 ? parseFloat(getComputedStyle(topic).lineHeight) - lines[0].height : 0;
-    const echo = gap > 8 ? {
-      x: lines[0].left + lines[0].width / 2, y: lines[0].bottom + gap / 2,
-      half: lines[0].width / 2, lift: Math.min(2.6, gap * 0.21),
-      grain: 0.80, boost: topicHovered
-    } : null;
-    const spread = Math.min(width * 0.46, column.width * 0.5);
-    const waveGap = Math.max(10, name.top - photo.bottom);
-    const waveY = photo.bottom + Math.min(18, waveGap * 0.44);
-    const lift = Math.min(photo.height * 0.48, spread * 0.255);
-    const wavePad = 11;
+    // Measure tight glyph line boxes of the centered intro text stack (heading, subtitle, bio)
+    // so openings hug each actual line and the flock streams cleanly around both flanks.
+    const centerX = column.left + column.width * 0.5;
+    const textRange = document.createRange();
+    const bioLines = [];
+    let bioLeft = name.left;
+    let bioRight = name.right;
+    let bioTop = name.top;
+    let bioBottom = name.bottom;
+    for (const el of intro.querySelectorAll("h1, p:not(.home-links)")) {
+      textRange.selectNodeContents(el);
+      for (const r of textRange.getClientRects()) {
+        if (r.width > 1 && r.height > 1) {
+          bioLines.push({left: r.left, right: r.right, top: r.top, bottom: r.bottom});
+          if (r.left < bioLeft) bioLeft = r.left;
+          if (r.right > bioRight) bioRight = r.right;
+          if (r.top < bioTop) bioTop = r.top;
+          if (r.bottom > bioBottom) bioBottom = r.bottom;
+        }
+      }
+    }
+    bioLines.sort((a, b) => a.top - b.top);
+    const corridor = {
+      cx: centerX,
+      left: bioLeft,
+      right: bioRight,
+      halfW: Math.max(centerX - bioLeft, bioRight - centerX),
+      top: bioTop - 6,
+      bottom: bioBottom + 6
+    };
+    // Stage the 780-dot tide directly on the exact Dirichlet interval of .home-thread
+    // so u = (a + 1)/2 maps 1:1 between the 1D open-string PDE and the 5-strand tide bundle.
+    const spread = tr && tr.width > 20 ? tr.width * 0.5 : Math.min(width * 0.44, column.width * 0.485);
+    const tideTop = bioBottom + 4;
+    const tideBottom = homeLinks ? homeLinks.top - 3 : (tr ? tr.bottom + 4 : bioBottom + 48);
+    const waveGap = Math.max(26, tideBottom - tideTop);
+    const waveY = tr && tr.height > 0 ? tr.top + tr.height * 0.5 : (tideTop + tideBottom) * 0.5;
+    const lift = Math.min(clamp(waveGap * 0.285, 9.8, 13.8), spread * 0.043);
     const wave = {
-      x: photo.left + photo.width / 2, y: waveY,
-      half: spread, lift,
-      clearance: photo.width / 2 + wavePad, floor: photo.bottom + wavePad,
-      markUnit: Math.min(1.85, waveGap / 25), markY: photo.bottom + waveGap / 2 + 3 - waveY,
-      grain: clamp(spread / 200, 0.73, 1.95), count: TOTAL - (echo ? ECHO : 0)
+      x: tr && tr.width > 0 ? tr.left + tr.width * 0.5 : centerX,
+      y: waveY,
+      half: spread, lift, fromLeft: waveFromLeft,
+      focusA: null, focusAmt: 0, focusEmail: false,
+      grain: clamp(spread / 210, 1.02, 1.66), count: TOTAL
     };
     const wing = wide ? Math.min(half, slots[0].width * 0.46) : half;
     const soar = {
@@ -1439,28 +1430,32 @@
       y: clamp(middle + 124, 70, height * 0.30),
       half: wing, lift: wing, grain: wing * 0.012
     };
-    const anchors = {branch, wave, echo, soar};
+    const anchors = {branch, wave, soar};
     const top = Math.max(0, (nav ? nav.bottom + 2 : photo.top - 24));
-    const sideBottom = subtitle ? subtitle.top - 4 : name.bottom + 6;
     const openings = [
-      {left: 0, top, width, height: Math.max(0, name.top - top)},
-      {left: 0, top: name.top, width: Math.max(0, name.left - 10), height: Math.max(0, sideBottom - name.top)},
-      {left: name.right + 10, top: name.top, width: Math.max(0, width - name.right - 10), height: Math.max(0, sideBottom - name.top)}
+      {left: 0, top, width, height: Math.max(0, corridor.top - top)}
     ];
-    if (echo) openings.push({left: lines[0].left - 2, top: lines[0].bottom + 2,
-      width: lines[0].width + 4, height: Math.max(0, gap - 4)});
-    const tr = threadBand?.getBoundingClientRect();
-    if (tr && tr.width > 0 && tr.height > 0) {
-      // Open the quiet space below the links so the single raven's flock
-      // visibly pierces straight through the dotted hairline on scroll.
-      const openLeft = Math.max(0, tr.left - 32);
-      const openRight = wide ? width : Math.min(width, tr.right + 32);
-      openings.push({
-        left: openLeft,
-        top: tr.top - 4,
-        width: Math.max(0, openRight - openLeft),
-        height: tr.height + 16
-      });
+    let bandY = corridor.top;
+    for (const ln of bioLines) {
+      const bandEnd = Math.min(tideTop, ln.bottom + 5);
+      if (bandEnd > bandY) {
+        openings.push(
+          {left: 0, top: bandY, width: Math.max(0, ln.left - 10), height: bandEnd - bandY},
+          {left: ln.right + 10, top: bandY, width: Math.max(0, width - (ln.right + 10)), height: bandEnd - bandY}
+        );
+        bandY = bandEnd;
+      }
+    }
+    if (tideTop > bandY) {
+      openings.push({left: 0, top: bandY, width, height: tideTop - bandY});
+    }
+    openings.push({left: 0, top: tideTop, width, height: Math.max(0, tideBottom - tideTop)});
+    if (homeLinks) {
+      openings.push(
+        {left: 0, top: tideBottom, width: Math.max(0, homeLinks.left - 12), height: Math.max(0, homeLinks.bottom + 6 - tideBottom)},
+        {left: homeLinks.right + 12, top: tideBottom, width: Math.max(0, width - (homeLinks.right + 12)), height: Math.max(0, homeLinks.bottom + 6 - tideBottom)},
+        {left: 0, top: homeLinks.bottom + 4, width: wide ? width : column.right, height: Math.max(0, introRect.bottom + 24 - (homeLinks.bottom + 4))}
+      );
     }
     if (wide) openings.push({left: column.right + 3, top: 0, width: Math.max(0, width - column.right - 3), height});
 
@@ -1634,8 +1629,16 @@
     const besideLink = !wide && closest !== "branch";
     let controlX, controlY;
     if (closest === "branch") {
-      controlX = wave.x + wave.half * (width < 580 ? 0.80 : 0.76);
-      controlY = wave.y + (width < 580 ? 18 : 26);
+      // Rest discreetly on the tide horizon at the right column margin when room allows,
+      // or tucked quietly beneath the outer wave tail on narrower viewports.
+      const marginRoom = width - (wave.x + wave.half);
+      if (marginRoom >= 36) {
+        controlX = wave.x + wave.half + 20;
+        controlY = wave.y - 16;
+      } else {
+        controlX = wave.x + wave.half * 0.84;
+        controlY = wave.y + 15;
+      }
     } else if (besideLink) {
       controlX = anchor.slot.right + 1;
       controlY = anchor.slot.top + anchor.slot.height / 2 - 16;
@@ -1653,15 +1656,14 @@
     const buttonY = clamp(controlY, nav ? nav.bottom + 4 : 4, height - 36) - (parent?.top || 0);
     button.style.transform = 'translate(' + Math.round(buttonX) + 'px,' + Math.round(buttonY) + 'px)';
     const visible = openings.filter(rect => rect.top < height && rect.top + rect.height > 0);
-    boxes = {anchors, closest, wide, openings: visible, threadRect: tr};
+    boxes = {anchors, closest, wide, openings: visible, threadRect: tr, corridor};
     dirty = false;
   }
 
   const leafSpring = {pull: 10, damping: 0.58};
   const motion = {
     branch: {pull: 2.25, damping: 0.92},
-    wave: {pull: 4.6, damping: 0.93},
-    echo: {pull: 2.75, damping: 0.95},
+    wave: {pull: 4.4, damping: 0.92},
     soar: {pull: 2.7, damping: 0.90},
     quill: {pull: 2.8, damping: 0.90},
     pitcher: {pull: 2.95, damping: 0.91},
@@ -1671,7 +1673,7 @@
   // Exact damped oscillator over a frame. The same coefficients apply to all
   // three axes, with independent velocity and natural frequency for every dot.
   function advance(dot, x, y, z, dt, {pull, damping}) {
-    const frequency = pull * (dot.form === "wave" ? dot.waveRate : dot.rate);
+    const frequency = pull * dot.rate;
     const decay = damping * frequency;
     const oscillation = frequency * Math.sqrt(1 - damping * damping);
     const envelope = Math.exp(-decay * dt);
@@ -1701,7 +1703,7 @@
     if (button.hidden !== reduceMotion) button.hidden = reduceMotion;
     if (!still) time += dt;
     if (dirty) layout();
-    const {anchors, closest, wide, openings} = boxes;
+    const {anchors, closest, wide, openings, corridor} = boxes;
     if (perch == null) {
       perch = closest;
       active = closest === "branch" && topicHovered && !reduceMotion ? "wave" : closest;
@@ -1759,12 +1761,15 @@
       if (!held && perch === "branch" && !topicHovered && time >= heroNextAt) {
         if (heroPhase === "branch") {
           heroPhase = "wave";
+          waveFromLeft = false;
+          if (anchors.wave) anchors.wave.fromLeft = false;
           heroNextAt = time + 14.0;
           if (thread.exciteCenter) thread.exciteCenter();
           queueMoves([{form: "wave", after: 0, ripple: true}], time);
         } else {
           heroPhase = "branch";
           heroNextAt = time + BRANCH_DURATION;
+          thread.exciteCenter?.(0.45);
           queueMoves([{form: "branch", after: 0}], time);
         }
       }
@@ -1772,6 +1777,11 @@
     const lookGoal = thread.focusX !== null && perch === "branch" ? 0.11 + 0.09 * thread.focusX : 0;
     linkLook += (lookGoal - linkLook) * (still ? 1 : 1 - Math.exp(-5 * dt));
     if (anchors.branch) anchors.branch.linkLook = linkLook;
+    if (anchors.wave) {
+      anchors.wave.focusA = thread.focusX !== null ? clamp(thread.focusOffsetPx / anchors.wave.half, -0.95, 0.95) : null;
+      anchors.wave.focusAmt = thread.focusAmt;
+      anchors.wave.focusEmail = thread.focusKind === "email";
+    }
     const tRect = boxes.threadRect;
     const tActive = !still && tRect && tRect.width > 0 && tRect.bottom > -60 && tRect.top < height + 60 &&
       thread.count > 0 && thread.posX && thread.offsets;
@@ -1795,31 +1805,39 @@
     const tint = snap ? 1 : 1 - Math.exp(-3.2 * dt);
     const splashDecay = Math.exp(-2.1 * dt);
     let rCount = 0;
+    let inTideBand = 0;
     for (let i = 0; i < TOTAL; i++) {
       const dot = dots[i];
+      const prevForm = dot.form;
       let change = false;
       if (!snap && !held && moves.length) {
-        while (dot.step + 1 < moves.length && time >= moveStarted + moves[dot.step + 1].after +
-            (moves[dot.step + 1].ripple ? dot.rippleLag : dot.lag * lagScale)) {
+        while (dot.step + 1 < moves.length) {
+          const mv = moves[dot.step + 1];
+          const stepLag = mv.ripple
+            ? (mv.quick ? 0.28 * dot.curve : dot.rippleLag)
+            : dot.lag * lagScale;
+          if (time < moveStarted + mv.after + stepLag) break;
           dot.step++;
-          const destination = resolveForm(moves[dot.step].form, i, anchors);
+          const destination = mv.form;
           if (dot.form !== destination) {
             dot.form = destination;
-            dot.since = moveStarted + moves[dot.step].after;
+            dot.since = moveStarted + mv.after;
+            dot.departAt = moveStarted + mv.after + stepLag;
+            dot.mastheadFlight = (prevForm === "branch" && destination === "wave") ||
+              (prevForm === "wave" && destination === "branch");
+            dot.condensed = destination !== "wave";
             change = true;
           }
         }
       }
       if (!dot.form || !anchors[dot.form] || (snap && (still || !moves.length))) {
-        const destination = resolveForm(active, i, anchors);
+        const destination = active;
         if (dot.form !== destination) {
           dot.form = destination;
           dot.since = destination === "branch" && time < 0.05 ? -INITIAL_BRANCH_AGE : time;
+          dot.departAt = time;
+          dot.mastheadFlight = false;
         }
-      } else if (dot.form === "wave" && anchors.echo && i >= TOTAL - ECHO) {
-        dot.form = "echo";
-      } else if (dot.form === "echo" && !anchors.echo) {
-        dot.form = "wave";
       }
       const form = dot.form;
       const box = anchors[form];
@@ -1828,7 +1846,7 @@
         box.quillInk = reduceMotion ? 0 : ink.charge;
       }
       evaluate(form, i, reduceMotion ? 1.8 : time - dot.since, point, box);
-      const onWater = form === "wave" || form === "echo";
+      const onWater = form === "wave";
       const perspective = onWater ? 1 : 1 / (1 - point.z * 0.16);
       const x = box.x + point.x * box.half * perspective;
       const y = box.y + point.y * box.lift * perspective;
@@ -1839,11 +1857,25 @@
         dot.z = z;
         dot.vx = dot.vy = dot.vz = 0;
         dot.splash = 0;
+        dot.mastheadFlight = false;
       } else if (held) {
         dot.x += box.x - dot.anchorX;
         dot.y += box.y - dot.anchorY;
       } else {
-        if (change && !moves[dot.step].ripple) {
+        if (change && dot.mastheadFlight) {
+          // Split cleanly into left & right flank streams around the centered bio text.
+          const bias = 0.62 * (dot.x - corridor.cx) + 0.38 * (x - corridor.cx);
+          dot.flank = Math.abs(bias) > 6 ? (bias >= 0 ? 1 : -1) : ((i & 1) ? 1 : -1);
+          // Newton's 3rd law on evaporation (wave -> branch): upward liftoff kicks an
+          // equal-and-opposite downward recoil wave into the fundamental open string left behind.
+          if (prevForm === "wave" && form === "branch" && thread.inject && anchors.wave) {
+            const uDep = clamp(0.5 + (dot.x - anchors.wave.x) / (2 * anchors.wave.half), 0.02, 0.98);
+            thread.inject(uDep, 0.95 + 0.65 * dot.curve, -dot.flank * 0.65, 0.010);
+            threadDisturbed = true;
+          }
+          dot.vx += dot.flank * (145 + 95 * dot.curve);
+          dot.vy += (form === "wave" ? 28 : -38) * dot.curve;
+        } else if (change && !moves[dot.step].ripple) {
           const dx = x - dot.x;
           const dy = y - dot.y;
           const arc = Math.min(1, 260 / (Math.hypot(dx, dy) || 1)) * dot.curve;
@@ -1868,10 +1900,9 @@
           }
         }
         // Two-way breakthrough coupling when the raven's flock pierces the
-        // dotted hairline: thread dots split, recoil like a plucked string,
-        // and glint briefly in sea-teal while misting the crossing bird dots.
+        // dotted hairline on scroll between the bough and lower margin scenes.
         dot.splash *= splashDecay;
-        if (tActive) {
+        if (tActive && form !== "wave" && prevForm !== "wave") {
           const vDist = Math.abs(dot.y - tCY);
           if (vDist < 36 && dot.x > tRect.left - 30 && dot.x < tRect.right + 30) {
             const spd = Math.hypot(dot.vx, dot.vy);
@@ -1893,8 +1924,6 @@
                   const fall = (1 - dT / rHit) ** 2;
                   const invT = dT > 1 ? 1 / dT : 0;
                   const off = thread.offsets[j];
-                  // Scale each dot's impulse so the full flock produces one smooth
-                  // parting wave instead of stacking 780 impulses onto the clamp wall.
                   const imp = fall * pushStr * Math.min(dt * 14, 0.68) * 0.009;
                   off.vx += clamp(dxT * invT * 210 + dot.vx * 0.32, -320, 320) * imp;
                   off.vy += clamp(dyT * invT * 135 + dot.vy * 0.72, -300, 300) * imp;
@@ -1915,44 +1944,78 @@
         const spring = point.wink && Math.hypot(dot.x - x, dot.y - y) < box.half * winkRadius
           ? (point.wink === 3 ? {pull: 5.2, damping: 0.91} : (point.wink === 2 ? {pull: 8.5, damping: 0.90} : {pull: 11, damping: 0.90}))
           : motion[form];
-        if (onWater && moves[0]?.ripple) {
-          // Keep the incoming velocity. Catch the dots in the moving wave and
-          // gradually relax to its usual spring as the surface fills out.
-          const settle = smoothstep(0, 1.6, time - moveStarted - dot.rippleLag);
-          let flowY = y;
-          if (form === "wave" && settle < 1 && x < box.x && dot.x > x) {
-            // Let the trailing feathers clear the lower rim before rising on the left.
-            const under = smoothstep(-box.clearance, 0, dot.x - box.x);
-            flowY += Math.max(0, box.floor - y) * under * (1 - settle);
+        let flowX = x;
+        let flowY = y;
+        const flightAge = time - (dot.departAt || 0);
+        if (dot.mastheadFlight && flightAge < 1.65) {
+          const uFlight = clamp(flightAge / 1.38, 0, 1);
+          const arcBell = Math.sin(Math.PI * smoothstep(0, 0.92, uFlight));
+          const inTextY = smoothstep(corridor.top - 22, corridor.top + 6, dot.y) *
+            (1 - smoothstep(corridor.bottom - 6, corridor.bottom + 22, dot.y));
+          const detour = Math.max(arcBell * 0.90, inTextY);
+          const flank = dot.flank || 1;
+          const clearHalf = Math.min(corridor.halfW + 26 + 42 * dot.seed, width * 0.5 - 12);
+          const laneX = corridor.cx + flank * clearHalf;
+          if (detour > 0.005 && flank * (flowX - corridor.cx) < flank * (laneX - corridor.cx)) {
+            flowX += (laneX - flowX) * detour;
           }
-          const pull = 4.8 + (spring.pull - 4.8) * settle;
-          advance(dot, x, flowY, z, dt, {pull, damping: spring.damping});
+          // Glide outward past the text column's shoulders before descending or ascending.
+          const insideX = 1 - smoothstep(corridor.halfW - 14, corridor.halfW + 18, Math.abs(dot.x - corridor.cx));
+          if (insideX > 0.01 && uFlight < 0.72) {
+            const safeY = form === "wave" ? corridor.top - 12 : corridor.bottom + 10;
+            flowY += (safeY - flowY) * insideX * (1 - smoothstep(0.45, 0.72, uFlight));
+          }
+        } else if (dot.mastheadFlight) {
+          dot.mastheadFlight = false;
+        }
+        if (onWater && moves[0]?.ripple) {
+          const settle = smoothstep(0, 1.55, flightAge);
+          const pull = 3.6 + (spring.pull - 3.6) * settle;
+          advance(dot, flowX, flowY, z, dt, {pull, damping: spring.damping});
         } else if (point.leaf) {
-          advance(dot, x, y, z, dt, leafSpring);
+          advance(dot, flowX, flowY, z, dt, leafSpring);
         } else {
-          advance(dot, x, y, z, dt * (1 + 0.85 * travel), spring);
+          advance(dot, flowX, flowY, z, dt * (1 + 0.85 * travel), spring);
         }
       }
       dot.anchorX = box.x;
       dot.anchorY = box.y;
+      if (form === "wave" && !dot.condensed && !snap && !still &&
+          Math.abs(dot.y - anchors.wave.y) < 22 &&
+          Math.abs(dot.x - anchors.wave.x) < anchors.wave.half * 0.98) {
+        // Momentum conservation on condensation (branch -> wave): incoming quanta deposit
+        // their transverse landing velocity into the live 1D open-string PDE field.
+        dot.condensed = true;
+        if (thread.inject) {
+          const uLand = clamp(0.5 + (dot.x - anchors.wave.x) / (2 * anchors.wave.half), 0.02, 0.98);
+          thread.inject(
+            uLand,
+            clamp(dot.vy * 0.0085, -1.6, 1.6),
+            clamp((dot.vx * 0.006 + (dot.flank || 1) * 0.45), -1.4, 1.4),
+            0.011
+          );
+          threadDisturbed = true;
+        }
+      }
+      if ((form === "wave" || dot.mastheadFlight) &&
+          Math.abs(dot.y - anchors.wave.y) < 34 &&
+          Math.abs(dot.x - anchors.wave.x) < anchors.wave.half * 1.05) {
+        inTideBand++;
+      }
       if (dot.y < nextTop) nextTop = dot.y;
       if (dot.y > nextBottom) nextBottom = dot.y;
       const depth = clamp(dot.z / box.half, -1, 1);
       // A short flash would otherwise fade behind the moving pulse.
       const inkRate = tint + (1 - tint) * point.pulse;
-      const colors = form === "wave" ? palette.sea : palette.colors;
-      const highlight = form === "wave" ? (isDark ? colors[0] : colors[3]) : palette.colors[3];
+      const colors = form === "wave" ? palette.tide : palette.colors;
+      const highlight = colors[3];
       const tone = clamp(point.tone, 0, colors.length - 1);
       const low = Math.floor(tone);
       const high = Math.ceil(tone);
       const fraction = tone - low;
-      const caustic = form === "wave" ? point.caustic : 0;
       for (let channel = 0; channel < 3; channel++) {
         const base = colors[low][channel];
-        let ink = base + (colors[high][channel] - base) * fraction;
-        if (caustic > 0.005) {
-          ink += (palette.colors[4][channel] - ink) * caustic;
-        }
+        const ink = base + (colors[high][channel] - base) * fraction;
         let light = ink + (highlight[channel] - ink) * point.shine;
         if (dot.splash > 0.01) {
           const mist = palette.colors[dot.splash > 0.55 ? 3 : 4][channel];
@@ -1965,8 +2028,7 @@
       if (useBloom) {
         let targetGlow = 0;
         if (form === "wave") {
-          const lum = 1 - clamp(tone / 3.4, 0, 1);
-          targetGlow = clamp(Math.max((lum - 0.36) / 0.64, point.shine), 0, 1);
+          targetGlow = clamp(Math.max((tone - 1.2) / 1.8, point.shine), 0, 1);
         } else {
           targetGlow = clamp(point.shine * 0.72 + (point.pulse || 0) * 0.85, 0, 1);
         }
@@ -1990,9 +2052,7 @@
       rFill[i] = 'rgb(' + Math.round(dot.rgb[0]) + ',' + Math.round(dot.rgb[1]) + ',' + Math.round(dot.rgb[2]) + ')';
       if (useBloom && dot.glow > 0.03) {
         const sp = palette.sprites;
-        if (form === "wave") {
-          rSprite[i] = caustic > 0.14 ? sp.water : sp.sea[Math.min(7, Math.max(0, Math.round(clamp(tone, 0, 3) / 3 * 7)))];
-        } else if (dot.splash > 0.35 || (tone > 3.5 && tone < 4.5)) {
+        if (form !== "wave" && (dot.splash > 0.35 || (tone > 3.5 && tone < 4.5))) {
           rSprite[i] = sp.water;
         } else if (tone > 6.3) {
           rSprite[i] = sp.violet;
@@ -2007,8 +2067,13 @@
       }
       rOrder[rCount++] = i;
     }
+    const nextCover = smoothstep(35, 420, inTideBand);
+    if (Math.abs(nextCover - thread.tideCover) > 0.004) {
+      thread.tideCover = nextCover;
+      thread.wakeUp?.();
+    }
     if (nextTop <= nextBottom) { flockTop = nextTop; flockBottom = nextBottom; }
-    // Sort active slice back-to-front so deep troughs always sit behind luminous crests.
+    // Sort active slice back-to-front so far strands sit behind near crests.
     if (rCount > 1) {
       const activeOrder = rOrder.slice(0, rCount);
       activeOrder.sort((a, b) => (rZ[a] - rZ[b]) || (a - b));
@@ -2085,29 +2150,27 @@
     schedule();
   }
 
-  function init([perched, flying, favicon]) {
+  function init([perched, flying]) {
     const bird = cellsToModel(sample(perched, 52, 39, FALLBACK_PERCH_52), 52, 39, -0.82, 0.57);
     const mini = cellsToModel(sample(perched, 36, 27, FALLBACK_MINI_36), 36, 27, -0.82, 0.57);
     const wing = cellsToModel(sample(flying, 60, 45, FALLBACK_SOAR_60), 60, 45, -0.78, -0.45);
     const flight = [];
     for (let i = 0; i < TOTAL; i++) {
       const seed = fract(Math.sin(37.719 + (i + 1) * 91.173) * 24634.6345);
+      const seed2 = fract(Math.sin(19.311 + (i + 1) * 53.791) * 31415.9265);
       const feather = wing[Math.floor(i * wing.length / TOTAL)];
       flight.push(feather);
       dots.push({
         x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, radius: 0, alpha: 0, glow: 0,
-        rgb: [0, 0, 0], rate: 0.8 + 0.42 * seed, curve: 0.24 + 0.32 * seed,
-        waveGrain: seed,
-        waveRate: 1 + 0.08 * Math.sin(Math.floor(i / 2) * 0.065),
+        rgb: [0, 0, 0], seed, seed2,
+        rate: 0.8 + 0.42 * seed, curve: 0.24 + 0.32 * seed,
         // Peel beak to tail, then let the bough follow into the water.
         rippleLag: bird[i] ? 0.06 + 0.70 * bird[i].along + 0.07 * seed : 0,
         lag: 1.25 * (bird[i] || feather).along + 0.42 * seed,
         step: -1, since: 0, splash: 0
       });
     }
-    const mark = sample(favicon, 32, 32, FALLBACK_MARK);
-    mark.sort((a, b) => b.gx - a.gx || a.gy - b.gy);
-    evaluate = createSceneEvaluator(bird, mini, flight, mark);
+    evaluate = createSceneEvaluator(bird, mini, flight);
     for (const [id, form] of [["research", "pitcher"], ["blog", "quill"], ["projects", "craft"]]) {
       const section = document.getElementById(id)?.closest(".outline-2");
       const closing = section?.querySelector(".outline-text-2 > p:last-of-type");
@@ -2216,19 +2279,30 @@
         if (!event.repeat) topic.click();
       }
     });
+    function latchWaveSide() {
+      const branchAge = dots[0]?.form === "branch" ? time - dots[0].since : BRANCH_DURATION;
+      waveFromLeft = branchAge < 23;
+      if (boxes?.anchors?.wave) boxes.anchors.wave.fromLeft = waveFromLeft;
+    }
     topic.addEventListener("click", () => {
       if (!touchScreen.matches || reduced.matches || held || perch !== "branch") return;
+      if (heroPhase !== "wave") {
+        latchWaveSide();
+        thread.exciteCenter?.(0.45);
+      }
       heroPhase = heroPhase === "wave" ? "branch" : "wave";
       heroNextAt = time + (heroPhase === "wave" ? 14 : BRANCH_DURATION);
-      queueMoves([{form: heroPhase, after: 0}], time);
+      queueMoves([{form: heroPhase, after: 0, ripple: heroPhase === "wave", quick: true}], time);
       invalidate();
     });
     topic.addEventListener("pointerenter", event => {
       if (event.pointerType === "touch" || reduced.matches) return;
       topicHovered = true;
       if (perch === "branch" && !held && heroPhase !== "wave") {
+        latchWaveSide();
         heroPhase = "wave";
-        queueMoves([{form: "wave", after: 0}], time);
+        thread.exciteCenter?.(0.45);
+        queueMoves([{form: "wave", after: 0, ripple: true, quick: true}], time);
       }
       invalidate();
     });
@@ -2238,6 +2312,7 @@
       if (perch === "branch" && !held && !reduced.matches) {
         heroPhase = "branch";
         heroNextAt = time + BRANCH_DURATION;
+        thread.exciteCenter?.(0.45);
         queueMoves([{form: "branch", after: 0}], time);
       }
       invalidate();
@@ -2341,7 +2416,7 @@
     const tCtx = threadCanvas.getContext("2d");
     if (!tCtx) return;
 
-    const MAX_COUNT = 68;
+    const MAX_COUNT = 92;
     const wakeT = {x: 0, y: 0, vx: 0, vy: 0, strength: 0, ts: 0};
     const offsets = Array.from({length: MAX_COUNT}, () => ({
       dx: 0, dy: 0, dz: 0, vx: 0, vy: 0, vz: 0, glint: 0
@@ -2355,16 +2430,57 @@
     let stringActive = false;
     let tw = 0, th = 0, tdpr = 1, tVisible = true, tFrame = 0, tLast = 0;
 
-    function exciteCenterPulse() {
+    // Continuous linear interpolation of the transverse worldsheet field (dy, dz)
+    // and local Hamiltonian energy glint at normalized string coordinate u in [0, 1].
+    thread.sample = (u, outObj) => {
+      const count = thread.count;
+      if (count < 4) {
+        outObj.dy = outObj.dz = outObj.glint = 0;
+        return;
+      }
+      const s = clamp(u, 0, 1) * (count - 1);
+      const i0 = Math.floor(s);
+      const i1 = Math.min(count - 1, i0 + 1);
+      const f = s - i0;
+      const o0 = offsets[i0];
+      const o1 = offsets[i1];
+      outObj.dy = o0.dy + (o1.dy - o0.dy) * f;
+      outObj.dz = o0.dz + (o1.dz - o0.dz) * f;
+      outObj.glint = o0.glint + (o1.glint - o0.glint) * f;
+    };
+
+    // Localized transverse momentum transfer into the Dirichlet open string (respecting
+    // pinned endpoints idx = 0 and idx = count - 1), launching causal left/right packets.
+    thread.inject = (u, impulseY, impulseZ, glintAdd = 0) => {
+      const count = thread.count || MAX_COUNT;
+      if (reduced.matches || held || count < 6) return;
+      const center = clamp(u, 0.02, 0.98) * (count - 1);
+      const rad = 3.2;
+      const lo = Math.max(1, Math.floor(center - rad));
+      const hi = Math.min(count - 2, Math.ceil(center + rad));
+      for (let j = lo; j <= hi; j++) {
+        const d = (j - center) / rad;
+        if (Math.abs(d) >= 1) continue;
+        const w = (1 - d * d) ** 2 * Math.sin(Math.PI * j / (count - 1));
+        const off = offsets[j];
+        off.vy = clamp(off.vy + impulseY * w * 26, -160, 160);
+        off.vz = clamp(off.vz + impulseZ * w * 24, -140, 140);
+        if (glintAdd > 0) off.glint = Math.min(1, off.glint + glintAdd * w);
+      }
+      stringActive = true;
+      scheduleThread();
+    };
+
+    function exciteCenterPulse(gain = 1) {
       const count = thread.count || MAX_COUNT;
       if (reduced.matches || held || count < 4) return;
       for (let i = 1; i < count - 1; i++) {
         const u = i / (count - 1);
         const a = u * 2 - 1;
         const env = Math.exp(-((a * 2.6) ** 2));
-        offsets[i].vy += 58 * env;
-        offsets[i].vz += 46 * a * env;
-        offsets[i].glint = Math.min(1, offsets[i].glint + 0.34 * env);
+        offsets[i].vy += 58 * gain * env;
+        offsets[i].vz += 46 * gain * a * env;
+        offsets[i].glint = Math.min(1, offsets[i].glint + 0.34 * gain * env);
       }
       stringActive = true;
       scheduleThread();
@@ -2404,12 +2520,12 @@
       const linkTint = palette.linkTints[thread.focusKind] || palette.colors[4];
       const threadBloom = dark && palette.glow > 0 && palette.sprites;
       const t = reduced.matches ? 0 : time;
-      const COUNT = tw < 300 ? 54 : MAX_COUNT;
+      const COUNT = tw < 340 ? 64 : MAX_COUNT;
       thread.count = COUNT;
       const midY = th * 0.5;
 
-      // Coupled 1D open string with 2D transverse polarization (dy, dz)
-      // and Dirichlet endpoints pinned at idx = 0 and idx = COUNT - 1.
+      // Coupled 1D open string in light-cone gauge with 2D transverse polarization (dy, dz)
+      // and Dirichlet D-brane endpoints pinned at idx = 0 and idx = COUNT - 1.
       if (!still && dt > 0) {
         offsets[0].dx = offsets[0].dy = offsets[0].dz = 0;
         offsets[0].vx = offsets[0].vy = offsets[0].vz = offsets[0].glint = 0;
@@ -2420,7 +2536,7 @@
         // Local pointer brush injects pure transverse (vy, vz) wave packets (keeping
         // longitudinal spacing uniform) that split left/right and reflect off pinned ends.
         if (wakeT.strength > 0.01) {
-          const rBrush = Math.min(38, tw * 0.115);
+          const rBrush = Math.min(44, tw * 0.085);
           for (let i = 1; i < lastIdx; i++) {
             const u = i / lastIdx;
             const edgeW = Math.sin(Math.PI * u);
@@ -2433,19 +2549,19 @@
               const fall = (1 - dist / rBrush) ** 2 * edgeW;
               const imp = fall * wakeT.strength * dt;
               const inv = dist > 1 ? 1 / dist : 0;
-              const crossPluck = (dy >= 0 ? 1 : -1) * Math.abs(wakeT.vx) * 0.42;
-              offsets[i].vy += clamp(dy * inv * 640 + 1.75 * wakeT.vy + crossPluck, -1450, 1450) * imp;
-              offsets[i].vz += clamp(0.95 * wakeT.vx - 0.65 * wakeT.vy, -1100, 1100) * imp;
-              offsets[i].glint = Math.min(1, offsets[i].glint + fall * 0.22);
+              const crossPluck = (dy >= 0 ? 1 : -1) * Math.abs(wakeT.vx) * 0.45;
+              offsets[i].vy += clamp(dy * inv * 680 + 1.85 * wakeT.vy + crossPluck, -1550, 1550) * imp;
+              offsets[i].vz += clamp(0.98 * wakeT.vx - 0.68 * wakeT.vy, -1200, 1200) * imp;
+              offsets[i].glint = Math.min(1, offsets[i].glint + fall * 0.24);
             }
           }
         }
 
-        const tension = 7600 * (lastIdx / (MAX_COUNT - 1)) ** 2;
-        const k0 = 14;
-        const damp = 2.35;
-        const maxDisp = 7.0;
-        const SUB = 6;
+        const tension = 12800 * (lastIdx / (MAX_COUNT - 1)) ** 2;
+        const k0 = 11;
+        const damp = 1.65;
+        const maxDisp = 11.0;
+        const SUB = 8;
         const h = dt / SUB;
         for (let s = 0; s < SUB; s++) {
           for (let i = 1; i < lastIdx; i++) {
@@ -2474,7 +2590,9 @@
           }
         }
 
-        const glintDecay = Math.exp(-2.4 * dt);
+        // Propagate luminous worldsheet energy density along with traveling wave packets
+        // H_perp ~ (v_perp^2 + c^2 * (dX_perp / d_sigma)^2) while decaying smoothly.
+        const glintDecay = Math.exp(-2.1 * dt);
         for (let i = 1; i < lastIdx; i++) {
           const o = offsets[i];
           o.vx += (-38 * o.dx - 5.8 * o.vx) * dt;
@@ -2485,7 +2603,10 @@
           } else {
             o.dx = nx;
           }
-          o.glint *= glintDecay;
+          const slopeY = (offsets[i + 1].dy - offsets[i - 1].dy) * 0.5;
+          const slopeZ = (offsets[i + 1].dz - offsets[i - 1].dz) * 0.5;
+          const eDensity = Math.hypot(o.vy, o.vz) * 0.0055 + Math.hypot(slopeY, slopeZ) * Math.sqrt(tension) * 0.0045;
+          o.glint = Math.max(o.glint * glintDecay, clamp(eDensity - 0.06, 0, 1));
         }
       } else if (still) {
         for (let i = 0; i < COUNT; i++) {
@@ -2496,81 +2617,98 @@
 
       let maxEnergy = 0;
       tCtx.clearRect(0, 0, tw, th);
-      const tDots = [];
+      const restingFade = 1 - 0.96 * thread.tideCover;
+      if (restingFade > 0.015) {
+        const tDots = [];
 
-      for (let idx = 0; idx < COUNT; idx++) {
-        const u = idx / (COUNT - 1);
-        const a = u * 2 - 1;
-        const edge = Math.sin(Math.PI * u) ** 0.72;
-        const focusBell = thread.focusX !== null && thread.focusAmt > 0.01
-          ? thread.focusAmt * Math.exp(-(((a - thread.focusX) / 0.22) ** 2))
-          : 0;
-        const breathe = still ? 0 : 0.42 * edge * Math.sin(0.95 * t - Math.abs(a) * 4.2);
+        for (let idx = 0; idx < COUNT; idx++) {
+          const u = idx / (COUNT - 1);
+          const a = u * 2 - 1;
+          // Concentrate resting ground-state visibility over the central link column while
+          // keeping true Dirichlet endpoints at u = 0, 1 that light up as packets reflect.
+          const sinU = Math.sin(Math.PI * u);
+          const edge = sinU ** 1.75;
+          const waveReach = sinU ** 0.55;
+          const focusBell = thread.focusX !== null && thread.focusAmt > 0.01
+            ? thread.focusAmt * Math.exp(-(((a - thread.focusX) / 0.13) ** 2))
+            : 0;
+          const breathe = still ? 0 : 0.42 * edge * Math.sin(0.95 * t - Math.abs(a) * 4.2);
 
-        const off = offsets[idx];
-        const energy = Math.abs(off.dy) + Math.abs(off.dz) + Math.abs(off.dx)
-          + (Math.abs(off.vy) + Math.abs(off.vz)) * 0.03 + off.glint;
-        if (energy > maxEnergy) maxEnergy = energy;
+          const off = offsets[idx];
+          const energy = Math.abs(off.dy) + Math.abs(off.dz) + Math.abs(off.dx)
+            + (Math.abs(off.vy) + Math.abs(off.vz)) * 0.03 + off.glint;
+          if (energy > maxEnergy) maxEnergy = energy;
 
-        const px = u * tw + off.dx;
-        const py = midY + breathe - 3.0 * focusBell + off.dy;
-        posX[idx] = px;
-        posY[idx] = py;
+          const px = u * tw + off.dx;
+          const py = midY + breathe - 3.0 * focusBell + off.dy;
+          posX[idx] = px;
+          posY[idx] = py;
 
-        const amp = Math.hypot(off.dy, off.dz);
-        const vib = smoothstep(0.16, 4.4, amp) * edge;
-        const zNorm = clamp(off.dz / 5.2, -1, 1);
-        const localGlint = off.glint * edge;
-        const nearBoost = Math.max(0, zNorm) * vib;
-        const farBoost = Math.max(0, -zNorm) * vib;
-        const glow = clamp(Math.max(localGlint, nearBoost * 0.72), 0, 1);
+          const amp = Math.hypot(off.dy, off.dz);
+          const vib = smoothstep(0.16, 4.4, amp) * waveReach;
+          const zNorm = clamp(off.dz / 6.0, -1, 1);
+          const localGlint = off.glint * waveReach;
+          const nearBoost = Math.max(0, zNorm) * vib;
+          const farBoost = Math.max(0, -zNorm) * vib;
+          const glow = clamp(Math.max(localGlint, nearBoost * 0.72), 0, 1);
 
-        const depthScale = 1 + 0.25 * zNorm * vib;
-        const rad = Math.max(
-          0.72,
-          (1.06 + 0.44 * edge) * depthScale * (1 + 0.34 * localGlint + 0.14 * focusBell)
-        );
-        const alpha = clamp(
-          (dark ? 0.56 : 0.66) * (0.20 + 0.80 * edge) * (1 - 0.18 * farBoost)
-          + glow * 0.38
-          + vib * 0.14
-          + focusBell * 0.28,
-          0,
-          1
-        );
+          const depthScale = 1 + 0.26 * zNorm * vib;
+          const rad = Math.max(
+            0.70,
+            (1.02 + 0.46 * Math.max(edge, vib * 0.85)) * depthScale * (1 + 0.34 * localGlint + 0.14 * focusBell)
+          );
+          const alpha = restingFade * clamp(
+            (dark ? 0.58 : 0.68) * (0.04 + 0.96 * edge) * (1 - 0.18 * farBoost)
+            + glow * 0.44
+            + vib * 0.22
+            + focusBell * 0.28,
+            0,
+            1
+          );
 
-        for (let ch = 0; ch < 3; ch++) {
-          let c = restColor[ch];
-          if (focusBell > 0.01) c += (linkTint[ch] - c) * focusBell * 0.74;
-          if (vib > 0.005) {
-            const polCol = zNorm >= 0
-              ? restColor[ch] + (nearColor[ch] - restColor[ch]) * (0.35 + 0.65 * zNorm)
-              : restColor[ch] + (farColor[ch] - restColor[ch]) * (0.32 + 0.68 * (-zNorm));
-            c += (polCol - c) * vib * 0.90;
+          for (let ch = 0; ch < 3; ch++) {
+            let c = restColor[ch];
+            if (focusBell > 0.01) c += (linkTint[ch] - c) * focusBell * 0.74;
+            if (vib > 0.005) {
+              const polCol = zNorm >= 0
+                ? restColor[ch] + (nearColor[ch] - restColor[ch]) * (0.35 + 0.65 * zNorm)
+                : restColor[ch] + (farColor[ch] - restColor[ch]) * (0.32 + 0.68 * (-zNorm));
+              c += (polCol - c) * vib * 0.90;
+            }
+            if (localGlint > 0.01) c += (glintColor[ch] - c) * localGlint * 0.85;
+            colMix[ch] = Math.round(clamp(c, 0, 255));
           }
-          if (localGlint > 0.01) c += (glintColor[ch] - c) * localGlint * 0.85;
-          colMix[ch] = Math.round(clamp(c, 0, 255));
+          const rgbStr = "rgb(" + colMix[0] + "," + colMix[1] + "," + colMix[2] + ")";
+          tDots.push({ px, py, rad, alpha, glow: Math.max(glow, focusBell * 0.55), rgbStr, isEmail: thread.focusKind === "email" && focusBell > 0.2 });
         }
-        const rgbStr = "rgb(" + colMix[0] + "," + colMix[1] + "," + colMix[2] + ")";
-        tDots.push({ px, py, rad, alpha, glow: Math.max(glow, focusBell * 0.55), rgbStr, isEmail: thread.focusKind === "email" && focusBell > 0.2 });
-      }
-      if (threadBloom) {
-        const sp = palette.sprites;
+        if (threadBloom) {
+          const sp = palette.sprites;
+          for (let k = 0; k < tDots.length; k++) {
+            const d = tDots[k];
+            if (d.glow <= 0.05) continue;
+            const haloR = d.rad * 4.6;
+            tCtx.globalAlpha = clamp(d.alpha * d.glow * 0.28, 0, 1);
+            tCtx.drawImage(d.isEmail ? sp.water : sp.sea[1], d.px - haloR, d.py - haloR, haloR * 2, haloR * 2);
+          }
+        }
         for (let k = 0; k < tDots.length; k++) {
           const d = tDots[k];
-          if (d.glow <= 0.05) continue;
-          const haloR = d.rad * 4.6;
-          tCtx.globalAlpha = clamp(d.alpha * d.glow * 0.28, 0, 1);
-          tCtx.drawImage(d.isEmail ? sp.water : sp.sea[1], d.px - haloR, d.py - haloR, haloR * 2, haloR * 2);
+          tCtx.globalAlpha = d.alpha;
+          tCtx.fillStyle = d.rgbStr;
+          tCtx.beginPath();
+          tCtx.arc(d.px, d.py, d.rad, 0, Math.PI * 2);
+          tCtx.fill();
         }
-      }
-      for (let k = 0; k < tDots.length; k++) {
-        const d = tDots[k];
-        tCtx.globalAlpha = d.alpha;
-        tCtx.fillStyle = d.rgbStr;
-        tCtx.beginPath();
-        tCtx.arc(d.px, d.py, d.rad, 0, Math.PI * 2);
-        tCtx.fill();
+      } else {
+        for (let idx = 0; idx < COUNT; idx++) {
+          const u = idx / (COUNT - 1);
+          const off = offsets[idx];
+          posX[idx] = u * tw + off.dx;
+          posY[idx] = midY + off.dy;
+          const energy = Math.abs(off.dy) + Math.abs(off.dz) + Math.abs(off.dx)
+            + (Math.abs(off.vy) + Math.abs(off.vz)) * 0.03 + off.glint;
+          if (energy > maxEnergy) maxEnergy = energy;
+        }
       }
 
       stringActive = maxEnergy > 0.025 || wakeT.strength > 0.01
@@ -2601,7 +2739,9 @@
           const br = host.getBoundingClientRect();
           const er = el.getBoundingClientRect();
           if (br.width > 0) {
-            thread.focusX = clamp(((er.left + er.right) * 0.5 - br.left) / (br.width * 0.5) - 1, -0.92, 0.92);
+            const linkCenter = (er.left + er.right) * 0.5;
+            thread.focusX = clamp((linkCenter - br.left) / (br.width * 0.5) - 1, -0.92, 0.92);
+            thread.focusOffsetPx = linkCenter - (br.left + br.right) * 0.5;
           }
           thread.focusKind = kind;
           scheduleThread();
@@ -2610,6 +2750,7 @@
         const clearFocus = () => {
           if (thread.focusKind === kind) {
             thread.focusX = null;
+            thread.focusOffsetPx = 0;
             thread.focusKind = "";
             scheduleThread();
             schedule();
@@ -2661,7 +2802,5 @@
     resizeThread();
   }
 
-  const favicon = document.querySelector('link[rel~="icon"]');
-  Promise.all([loadImage("./raven.svg"), loadImage("./raven-soar.svg"),
-    loadImage(favicon?.href || "./favicon.svg")]).then(init);
+  Promise.all([loadImage("./raven.svg"), loadImage("./raven-soar.svg")]).then(init);
 })();
