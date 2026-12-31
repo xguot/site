@@ -384,7 +384,7 @@
       [0.33, 0.00, -0.008, -0.10, -0.08, -0.05, -0.10, 6, 0.88, 5.95, 1.0],
       [0.61, 0.00, 0.012, 0.19, 0.02, 0.10, 0.12, 8, 0.92, 6.0, 1.0],
       [0.74, 0.00, 0.010, 0.24, -0.03, 0.15, 0.14, 10, 0.90, 5.96, 1.0],
-      [0.94, 0.00, -0.006, 0.15, -0.14, 0.05, -0.12, 7, 0.84, 5.92, 1.0]
+      [0.94, 0.00, -0.006, 0.11, -0.10, 0.02, -0.10, 7, 0.84, 5.92, 1.0]
     ];
     for (const [uStem, ox, oy, tx, ty, cx, cy, n, baseSize, tone, tipFade] of twigs) {
       for (let i = 0; i < n; i++) {
@@ -410,19 +410,19 @@
       [0.74, 0.39, 0.120, 0.22, 0.04, 1.05],
       [0.74, 0.39, 0.120, 0.13, 0.16, 0.90],
       [0.74, 0.26, 0.055, 0.16, -0.07, 0.80],
-      // Skyward upper-right Y-fork young leaves (clear past right perch)
-      [0.94, 0.20, -0.266, 0.17, -0.14, 0.92],
-      [0.94, 0.15, -0.190, 0.06, -0.18, 0.78],
-      // Slender terminal shoot tip leaves
-      [1.00, 0.00, 0.00, 0.22, -0.09, 1.02],
-      [0.97, -0.01, 0.01, 0.19, 0.08, 0.86]
+      // Skyward upper-right Y-fork young leaves (anchored at u=1.0 and u=0.72 of the 0.94 twig)
+      [0.94, 0.130, -0.206, 0.18, -0.14, 0.92, 1],
+      [0.94, 0.090, -0.130, 0.06, -0.18, 0.78, 0.72],
+      // Slender terminal shoot tip pair fanning clear past the resting tail
+      [1.00, 0.00, 0.00, 0.24, -0.08, 0.98],
+      [1.00, 0.00, 0.015, 0.18, 0.16, 0.86]
     ];
-    for (const [uStem, ox, oy, dx, dy, sc] of leaves) {
+    for (const [uStem, ox, oy, dx, dy, sc, attachU = 1] of leaves) {
       for (let i = 0; i < 8; i++) {
         const u = (Math.floor(i / 2) + 0.5) / 4;
         const width = (i % 2 ? 0.19 : -0.08) * sc * Math.sin(Math.PI * u);
         branch.push({
-          kind: "leaf", uStem, ox, oy, dx: dx * sc, dy: dy * sc, u, width,
+          kind: "leaf", uStem, ox, oy, dx: dx * sc, dy: dy * sc, u, width, attachU,
           size: (0.84 + 0.48 * Math.sin(Math.PI * u)) * (0.85 + 0.15 * sc),
           tone: 1.18 + 0.95 * u + (i % 2) * 0.55,
           alpha: 0.95, leaf: u
@@ -743,7 +743,9 @@
               const dZ = target.z;
               target.x = perchX + face * scale * rx + sinY * dZ * 0.45;
               target.y = perchY + hopY + scale * ry;
-              target.z = scale * rx * 0.26 * sinY + face * dZ;
+              // Keep the raven's body convex toward the viewer when facing left (yaw = pi)
+              // instead of inverting depth behind the z=0 branch & foliage plane.
+              target.z = scale * rx * 0.26 * sinY + Math.abs(face) * dZ;
             };
 
             const evalLeftPose = target => {
@@ -807,7 +809,7 @@
           }
           const twig = branch[i - pLen];
           const leftEnd = box.cx - box.R - 1.66;
-          const rightEnd = box.cx + box.R + 1.38;
+          const rightEnd = box.cx + box.R + 1.70;
           const span = rightEnd - leftEnd;
           let bx, by;
           let flutter = 0;
@@ -848,6 +850,8 @@
           const breeze = Math.sin(0.84 * t - bx * 1.4);
           out.x = bx + 0.28 * rightDy;
           out.y = by + leftDy + rightDy + (0.003 + 0.022 * (twig.leaf || 0)) * breeze;
+          // Seat foliage and wood just behind the perched raven so depth sort never slices the tail.
+          out.z = twig.kind === "leaf" ? -0.06 : -0.03;
           out.tone = twig.tone;
           out.alpha = twig.alpha;
           out.size = twig.size;
@@ -856,33 +860,38 @@
           // The upper fork bends with the beak and flicks back on release.
           if (twig.uStem === 0.94) {
             // The portrait takes up more branch units on narrow screens.
-            const extension = 0.09 + 0.05 * smoothstep(1, 1.5, box.R);
-            const weight = twig.kind === "twig" ? twig.u : 1;
+            const extension = 0.03 * smoothstep(1, 1.5, box.R);
+            const weight = twig.kind === "twig" ? twig.u : (twig.attachU ?? 1);
             const bend = weight * (tension - 0.75 * springBounce(t - RELEASE, 14, 4));
             out.x += extension * weight - 0.11 * bend;
             out.y -= 0.15 * bend;
             out.shine += 0.6 * tension * twig.u;
           }
           // Feathers brush the right leaves on landing and turning.
-          // Use the rendered tail so the contact follows the spring and viewport.
+          // Compare against the undeflected leaf target so radial parting stays smooth.
           if (twig.leaf && twig.uStem >= 0.74 && t >= 24) {
             out.leaf = true;
-            const leaf = dots[i];
+            const lx = box.x + out.x * box.half;
+            const ly = box.y + out.y * box.lift;
             const reach = 0.18 * box.half;
             let nearest = reach * reach;
             let feather;
             for (const tip of tailDots) {
               if (tip.form !== "branch") continue;
-              const distance = (tip.x - leaf.x) ** 2 + (tip.y - leaf.y) ** 2;
+              const distance = (tip.x - lx) ** 2 + (tip.y - ly) ** 2;
               if (distance < nearest) {
                 nearest = distance;
                 feather = tip;
               }
             }
             if (feather) {
-              const brush = (1 - nearest / (reach * reach)) * twig.u;
-              out.x += brush * clamp(feather.vx / box.half, -1, 1) * 0.08;
-              out.y += brush * clamp(feather.vy / box.half, -1, 1) * 0.12;
+              const dist = Math.sqrt(nearest);
+              const brush = (1 - dist / reach) * twig.u;
+              const inv = dist > 1e-3 ? 1 / dist : 0;
+              const nx = inv ? (lx - feather.x) * inv : 0;
+              const ny = inv ? (ly - feather.y) * inv : 1;
+              out.x += brush * (nx * 0.08 + clamp(feather.vx / box.half, -1, 1) * 0.08);
+              out.y += brush * (ny * 0.08 + clamp(feather.vy / box.half, -1, 1) * 0.12);
               out.shine += 0.5 * brush;
               out.wink = 2;
             }
