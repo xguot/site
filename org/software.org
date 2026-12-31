@@ -54,4 +54,4 @@ Contributions to Lua runtime state and environment-variable handling. [[https://
   :END:
 
 - *[[https://github.com/xguot/sanjaya][sanjaya]]* — Explore connections between research papers. [[./sanjaya.png][Preview]].
-- *=zsweep=* — Terminal Minesweeper with Vim-style controls. [[./zsweep-demo.gif][Demo]].
+- *[[https://github.com/xguot/zsweep][zsweep]]* — Terminal Minesweeper with Vim-style controls. [[https://zsweep.com][zsweep.com]] · [[./zsweep-demo.gif][Demo]].
