@@ -9,20 +9,19 @@ Requires Emacs 28+, =htmlize=, and Make (=python3= for =serve=, =pdflatex= for =
 
 #+begin_src sh
 make          # build public/
-make check    # validate links, anchors, and feeds
+make check    # build and validate links/feeds
 make serve    # preview at http://localhost:8000
-make cv       # rebuild docs/cv.pdf and copy to static/Xiyuan_Guo_CV.pdf
-make clean    # remove public/ and generated blog indexes
+make cv       # rebuild CV PDF into static/
+make clean    # remove generated files
 #+end_src
 
 * Layout
 
 | Path | Role |
 |------+------|
-| =org/= | Source pages (=index.org=, =research.org=, =software.org=, =cv.org=, =about.org=, =404.org=) |
-| =org/blog/= | Posts and generated index, archive, and tag pages |
-| =resources/= | Stylesheets, local Droid fonts, and homepage =raven.js= |
-| =static/= | Portraits, SVGs, demos, =robots.txt=, and CV PDF |
-| =publish.el= | Org-publish configuration, HTML template, feeds, and =site-check= |
-| =docs/= | LaTeX source for the CV |
-| =.github/workflows/pages.yml= | Builds and deploys to GitHub Pages |
+| =org/= | Pages and blog posts |
+| =resources/= | CSS, fonts, and =raven.js= |
+| =static/= | Images, SVGs, demos, and CV PDF |
+| =publish.el= | Build, templates, feeds, and checks |
+| =docs/= | CV LaTeX source |
+| =.github/workflows/pages.yml= | GitHub Pages deploy |
