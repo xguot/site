@@ -1215,8 +1215,8 @@
     pendingMove = {form, start: time + delay, ripple};
   }
 
-  function pluckString() {
-    thread.inject?.(0.88, -4, 2, 0.55);
+  function pluckString(u = 0.88) {
+    thread.inject?.(u, -4, 2, 0.55);
   }
 
   function beginFlight(dot, dest, departAt) {
@@ -1230,7 +1230,10 @@
     dot.coupled = false;
     dot.scrollFlight = !dot.waveJoin;
     dot.flightEntered = false;
-    dot.releaseAt = leaving && dot.scrollFlight ? departAt + (1 - dot.nodeU) / WAVE_SPEED : undefined;
+    // Grow the hero branch from trunk (u=0) through bird to outer tip (u=1)
+    // so the fork leaves arrive last instead of floating alone in mid-air.
+    const wavePos = dest === "branch" ? dot.nodeU : 1 - dot.nodeU;
+    dot.releaseAt = leaving && dot.scrollFlight ? departAt + wavePos / WAVE_SPEED : undefined;
   }
 
   // Both the opening and an offscreen scroll return enter through this path.
@@ -1755,7 +1758,7 @@
           d.alpha = 0;
           d.rgb = [...palette.colors[2]];
         }
-        pluckString();
+        pluckString(0.12);
         launchScrollFlight("branch", 0);
         pendingMove = null;
         snap = false;
