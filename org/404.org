@@ -8,4 +8,4 @@ This address may be out of date. You can find my work in these sections.
 - [[file:research.org][Research]] — =qudec=, =lensless-recon=, =PRISM=, and =RareEarth DB=
 - [[file:software.org][Software]] — =Stim=, =difi=, =Neovim=, and scientific packages
 - [[file:blog/index.org][Blog]] — notes, [[file:blog/archive.org][chronological archive]], [[file:blog/tags.org][tags]], and [[./rss.xml][RSS feed]]
-- [[./Xiyuan_Guo_CV.pdf][Curriculum Vitae]] — PDF download
+- [[./Xiyuan_Guo_CV.pdf][CV]] — education, experience, and independent study
