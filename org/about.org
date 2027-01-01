@@ -40,7 +40,7 @@ I served as a volunteer firefighter in Plainfield from 2022 to 2024. I also enjo
   :CUSTOM_ID: contact
   :END:
 
-For education, experience, and independent study, see my [[file:cv.org][curriculum vitae]] ([[./Xiyuan_Guo_CV.pdf][PDF]]).
+For education, experience, and independent study, see my [[./Xiyuan_Guo_CV.pdf][CV (PDF)]].
 
 [[mailto:mhn4xq@virginia.edu][Email]] · [[https://github.com/xguot][GitHub]] · [[https://linkedin.com/in/xiyuan-tommy-guo][LinkedIn]]
 

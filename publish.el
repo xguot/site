@@ -641,7 +641,7 @@
         (html-files (directory-files-recursively site-public-dir "\\.html$")))
     (cl-flet ((fail (fmt &rest args) (push (apply #'format fmt args) errs)))
       (dolist (rel '(".nojekyll" "index.html" "research.html" "software.html"
-                     "about.html" "cv.html" "404.html" "blog/index.html"
+                     "about.html" "404.html" "blog/index.html"
                      "blog/archive.html" "blog/tags.html" "rss.xml" "blog/rss.xml"
                      "sitemap.xml" "robots.txt" "Xiyuan_Guo_CV.pdf" "profile.jpg"
                      "picture.jpg" "button.jpg" "difi-demo.gif" "zsweep-demo.gif"

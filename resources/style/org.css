@@ -998,50 +998,6 @@ a.tag.tag-pill {
   line-height: 1.4;
 }
 
-/* CV two-column heading lines: bind heading closely to its bullets, separate distinct roles */
-.cv-item {
-  margin-top: 2.05rem;
-  margin-bottom: 0.55rem;
-}
-
-.outline-text-2 > .cv-item:first-child {
-  margin-top: 0.75rem;
-}
-
-.cv-heading {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 0.3rem 1.25rem;
-  line-height: 1.45;
-}
-
-.cv-heading strong {
-  font-size: 1.06em;
-  color: var(--heading);
-}
-
-.cv-date,
-.cv-loc {
-  font-family: var(--sans);
-  font-size: 0.88em;
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.cv-sub {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 0.25rem 1rem;
-  font-style: italic;
-  color: var(--text-soft);
-  margin-top: 0.14rem;
-  line-height: 1.45;
-}
-
 /* Living dot-matrix raven canvas and margin slots */
 canvas.living-raven {
   position: fixed;
