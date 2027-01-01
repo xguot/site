@@ -1231,7 +1231,7 @@
     wakeUp: null
   };
   let palette = readPalette();
-  let evaluate, width, height, boxes, active, perch, focused;
+  let evaluate, width, height, renderScale = 1, boxes, active, perch, focused;
   let last = 0, time = 0, frame = 0;
   let heroPhase = "branch", heroNextAt = BRANCH_DURATION, waveFormed = false;
   const sceneClock = {branch: INITIAL_BRANCH_AGE, pitcher: 0, craft: 2.55};
@@ -1315,20 +1315,27 @@
     out.alpha = dot.tracer ? (0.52 + 0.36 * edge) * resolved : 0;
   }
 
+  function canvasScale(w, h) {
+    const dpr = devicePixelRatio || 1;
+    // Let phones render at native 3x without downgrading 2x desktops or
+    // exceeding a ~6M-pixel backing store on large scaled displays.
+    return Math.max(Math.min(2, dpr), Math.min(3, dpr, Math.sqrt(6e6 / Math.max(1, w * h))));
+  }
+
   function measure() {
     const nextWidth = document.documentElement.clientWidth;
     if (nextWidth !== width) snap = true;
     width = nextWidth;
     height = innerHeight;
-    const ratio = Math.min(2, devicePixelRatio || 1);
+    renderScale = canvasScale(width, height);
     // Mobile Chrome's 100vh includes the space behind its retractable bars.
     // Keep the drawing surface in the same CSS pixels as the text rectangles.
     canvas.style.height = height + "px";
-    const pixelsX = Math.round(width * ratio);
-    const pixelsY = Math.round(height * ratio);
+    const pixelsX = Math.round(width * renderScale);
+    const pixelsY = Math.round(height * renderScale);
     if (canvas.width !== pixelsX) canvas.width = pixelsX;
     if (canvas.height !== pixelsY) canvas.height = pixelsY;
-    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.setTransform(renderScale, 0, 0, renderScale, 0, 0);
     invalidate();
   }
 
@@ -1636,7 +1643,8 @@
 
     // Native touch scrolling carries the canvas with the document between draws.
     const maxPageY = Math.max(0, document.documentElement.scrollHeight - height);
-    const pageY = touchScreen.matches ? clamp(scrollY, 0, maxPageY) : 0;
+    const rawPageY = touchScreen.matches ? clamp(scrollY, 0, maxPageY) : 0;
+    const pageY = Math.round(rawPageY * renderScale) / renderScale;
     canvas.style.transform = pageY ? 'translateY(' + pageY + 'px)' : '';
     const visible = openings.filter(rect => rect.top < height && rect.top + rect.height > 0);
     boxes = {anchors, closest, wide, openings: visible, threadRect: tr, corridor, skyway};
@@ -2240,14 +2248,16 @@
       // Render bloom and crisp beads together on each side of the host, so a
       // far-side halo cannot be painted over a foreground crossing.
       if (useBloom) {
+        const haloScale = width < 520 ? 4.0 : 5.2;
+        const haloAlpha = width < 520 ? 0.27 : 0.34;
         for (let k = 0; k < rCount; k++) {
           const idx = rOrder[k];
           if (wrapScene && (rZ[idx] >= 0) !== front) continue;
           const glow = rGlow[idx];
           const sprite = rSprite[idx];
           if (!sprite || glow <= 0.03) continue;
-          const haloR = rR[idx] * 5.2;
-          ctx.globalAlpha = clamp(rA[idx] * glow * 0.34, 0, 1);
+          const haloR = rR[idx] * haloScale;
+          ctx.globalAlpha = clamp(rA[idx] * glow * haloAlpha, 0, 1);
           ctx.drawImage(sprite, rX[idx] - haloR, rY[idx] - haloR, haloR * 2, haloR * 2);
         }
       }
@@ -2694,7 +2704,7 @@
       if (!r.width || !r.height) return;
       tw = r.width;
       th = r.height;
-      tdpr = Math.min(2, devicePixelRatio || 1);
+      tdpr = canvasScale(tw, th);
       threadCanvas.width = Math.round(tw * tdpr);
       threadCanvas.height = Math.round(th * tdpr);
       tCtx.setTransform(tdpr, 0, 0, tdpr, 0, 0);
