@@ -5,7 +5,7 @@
 #+begin_export html
 <div class="about-intro">
 <figure class="personal-photo">
-  <img src="./first-graduation.jpg" alt="Xiyuan as a child in a graduation cap and gown, holding a diploma" width="720" height="960" loading="lazy" />
+  <a href="./first-graduation.jpg"><img src="./first-graduation.jpg" alt="Xiyuan as a child in a graduation cap and gown, holding a diploma" width="720" height="960" /></a>
   <figcaption>Graduation, c. 2011</figcaption>
 </figure>
 <div class="about-verse">

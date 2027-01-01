@@ -792,10 +792,22 @@ img {
   }
 }
 
+.personal-photo a {
+  display: block;
+  overflow: hidden;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-soft);
+}
+
 .personal-photo img {
   display: block;
   width: 100%;
-  border: 1px solid var(--border-subtle);
+  transition: transform 0.22s ease;
+}
+
+.personal-photo a:hover img {
+  transform: scale(1.03);
 }
 
 .personal-photo figcaption {
