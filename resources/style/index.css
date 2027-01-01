@@ -256,8 +256,11 @@ nav#main {
 
 .raven-motion {
   position: absolute;
-  top: 1rem;
+  top: 50%;
   right: 0;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
   width: 2rem;
   height: 2rem;
   padding: 0;
@@ -268,6 +271,10 @@ nav#main {
   cursor: pointer;
   z-index: 5;
   opacity: 0.65;
+}
+
+.raven-motion[hidden] {
+  display: none;
 }
 
 /* Native touch scrolling carries the last frame with the text between draws. */
@@ -353,5 +360,5 @@ nav#main {
 
 @media (max-width: 36rem) {
   nav#main { padding-right: 0; }
-  .raven-motion { top: 0.8rem; }
+  .raven-motion { top: calc(0.8rem + 1.135rem); transform: translateY(-50%); }
 }
