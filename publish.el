@@ -644,7 +644,7 @@
                      "sitemap.xml" "robots.txt" "Xiyuan_Guo_CV.pdf" "profile.jpg"
                      "picture.jpg" "button.jpg" "difi-demo.gif" "zsweep-demo.gif"
                      "sanjaya.png" "social-preview.png" "social-preview.svg"
-                     "raven.svg" "raven-soar.svg" "raven-dots.svg" "resources/js/raven.js"
+                     "raven.svg" "raven-dots.svg" "resources/js/raven.js"
                      "favicon.svg" "resources/style/org.css" "resources/style/index.css"
                      "resources/fonts/droid-serif.woff2"
                      "resources/fonts/droid-serif-italic.woff2"

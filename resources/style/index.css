@@ -17,16 +17,11 @@ body {
     background-size: 100% 34rem, 100% 100%, 100% 100%, 100% 48rem;
     background-repeat: no-repeat;
   }
-
-  .hero-roost .hero-portrait {
-    box-shadow:
-      0 0 0 1px var(--border-accent),
-      0 0 0 6px color-mix(in srgb, var(--background) 88%, var(--raven-deep)),
-      0 0 32px rgba(83, 150, 131, 0.14);
-  }
 }
 
 nav#main {
+  position: relative;
+  padding-right: 2.75rem;
   background: transparent;
 }
 
@@ -155,9 +150,7 @@ nav#main {
   transform: scale(1.06);
 }
 
-/* Quiet single-row wave line between the bio and links; responds smoothly to
-   brushes and condenses into a radial tide bloom that relaxes into the calm
-   5-strand plane wave once the raven's story finishes. */
+/* The dotted divider leaves room for the five strands and reflected waves. */
 .home-thread {
   position: relative;
   width: min(88vw, 97%);
@@ -224,6 +217,15 @@ nav#main {
   line-height: 1.82;
 }
 
+@media (prefers-color-scheme: dark) {
+  .hero-roost .hero-portrait {
+    box-shadow:
+      0 0 0 1px var(--border-accent),
+      0 0 0 6px color-mix(in srgb, var(--background) 88%, var(--raven-deep)),
+      0 0 32px rgba(83, 150, 131, 0.14);
+  }
+}
+
 .hero-roost .dot-raven {
   position: absolute;
   right: 100%;
@@ -253,9 +255,9 @@ nav#main {
 }
 
 .raven-motion {
-  position: fixed;
-  top: 0;
-  left: 0;
+  position: absolute;
+  top: 1rem;
+  right: 0;
   width: 2rem;
   height: 2rem;
   padding: 0;
@@ -270,7 +272,7 @@ nav#main {
 
 /* Native touch scrolling carries the last frame with the text between draws. */
 @media (pointer: coarse) {
-  canvas.living-raven, .raven-motion {
+  canvas.living-raven {
     position: absolute;
   }
 }
@@ -341,9 +343,15 @@ nav#main {
 }
 
 @media (prefers-reduced-motion: reduce), print {
+  nav#main { padding-right: 0; }
   .raven-motion { display: none; }
 }
 
 @media print {
   .hero-roost .dot-raven { display: none; }
+}
+
+@media (max-width: 36rem) {
+  nav#main { padding-right: 0; }
+  .raven-motion { top: 0.8rem; }
 }

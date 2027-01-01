@@ -2,7 +2,14 @@
 (function () {
   "use strict";
 
-  var TOTAL = 780;
+  const TOTAL = 780;
+  const STRANDS = 5;
+  const COLUMNS = TOTAL / STRANDS;
+  const WAVE_SPEED = 0.42; // string lengths per second
+  const ORBIT_DRAG = 0.24;
+  const ORBIT_RATE = 2.35;
+  const MAX_NODES = 92;
+  const nodeCount = length => clamp(Math.round(length / 7.4), 32, MAX_NODES);
   const INITIAL_BRANCH_AGE = 4.2;
   const BRANCH_DURATION = 42;
   // Release just 0.12s before wave launch so the wave rides the peak recoil of springBounce(dt, 14, 4).
@@ -77,47 +84,6 @@
     ".....................###",
     ".......................##",
     "", ""
-  ];
-
-  var FALLBACK_SOAR_60 = [
-    "", "", "", "", "",
-    ".........#....###",
-    "..........##########",
-    ".......################",
-    ".........#################",
-    "......######################",
-    "........####################",
-    ".........####################",
-    ".......#######.###############........##",
-    "................###############....####",
-    "...............#################.#####",
-    "................ooo###################",
-    ".................ooooo###############",
-    "..................oooooo#############",
-    "...................oooooooo###########",
-    "....................#oooooooo###########",
-    ".....................#ooooooooo############",
-    ".......................#ooooooooo###########",
-    "..........................ooooooooo##########",
-    "..........................#ooooooooo##########",
-    "..........................###ooooooooo#########",
-    ".........................######oooooooo#########",
-    ".......................##########ooooooo#########",
-    "......................########..###ooooooo#######",
-    ".....................########....####oooooo#######",
-    "....................#########.....######oooo#######",
-    "....................#########.......#######oo#######",
-    "....................#########.........##############",
-    ".....................#######............###########",
-    ".....................#######...............#########",
-    ".......................####.................########",
-    "............................................#########",
-    "............................................#########",
-    ".............................................#####.#",
-    ".............................................###.#.##",
-    "...............................................#.##",
-    "...............................................#",
-    "", "", "", ""
   ];
 
   function clamp(v, lo, hi) {
@@ -639,7 +605,7 @@
     return {ink, prompt, cursor, trackStart};
   }
 
-  function createSceneEvaluator(perchModel, miniModel, soaring) {
+  function createSceneEvaluator(perchModel, miniModel) {
     const pLen = perchModel.length;
     const mLen = miniModel.length;
     const branch = branchDots(TOTAL - pLen);
@@ -650,6 +616,12 @@
     branch.forEach((twig, index) => {
       const dot = dots[pLen + index];
       dot.rippleLag = 0.42 * (1 - stemPosition(twig)) + 0.05 * dot.curve;
+    });
+    // Assign the outer fork, beak, tail and bough in order along the filament.
+    dots.forEach((dot, i) => {
+      const k = i < pLen ? i + tipCount : i < pLen + tipCount ? i - pLen : i;
+      dot.strand = k % STRANDS;
+      dot.column = COLUMNS - 1 - Math.floor(k / STRANDS);
     });
     const tailDots = dots.slice(0, pLen).filter((dot, i) => perchModel[i].nx < -0.60);
     const pitcher = pitcherDots();
@@ -688,7 +660,7 @@
       switch (form) {
         case "branch": {
           // Poised, natural 42s branch life (~78% calm upright stillness, zero
-          // downward pecking bends) before 14s of rolling swell (56s loop):
+          // downward pecking bends) before releasing the flock:
           //   0..9.0s   settle & calm upright rest on sturdy left bough, upward portrait gaze
           //   9.0..16.8s smooth 180-deg turn outward, tall horizon gaze & soft plumage fluff, turn back
           //  16.8..21.5s calm inward rest & gentle chin-lift into the breeze
@@ -724,8 +696,8 @@
           const leftFlex = 0.014 * onLeft - 0.008 * (hopTurnL1 + hopTurnL2 + hopStepL) + leftBounce;
           const yL = cradleY(xL, box) + leftFlex;
 
-          const onRight = smoothstep(24.35, 25.05, t);
-          const landing = t - 24.55;
+          const onRight = smoothstep(24.42, 25.12, t);
+          const landing = t - 24.60;
           const landingBounce = springBounce(landing, 4.5, 1.35);
           const rightBounce = 0.135 * landingBounce
             + 0.062 * springBounce(t - 31.60, 5.6, 1.9)
@@ -924,108 +896,16 @@
           }
           return;
         }
-        case "soar": {
-          const feather = soaring[i];
-          const span = Math.abs(feather.nx * 0.78 + feather.ny * 0.62);
-          const lift = Math.sin(3.2 * t - 1.9 * span) * span ** 1.6;
-          out.x = feather.nx - 0.045 * lift;
-          out.y = feather.ny - 0.16 * lift + 0.035 * Math.sin(3.2 * t);
-          out.z = 0.27 * lift + 0.18 * feather.depth;
-          out.tone = feather.baseTone;
-          out.shine = 0.18 * (1 + lift);
-          return;
-        }
 
         case "wave": {
-          // Tide-to-plane hybrid: blooms outward radially from the center on arrival
-          // (echoing the original tide), then relaxes smoothly into the calm 5-strand
-          // laminar plane wave with subtle randomness and fixed green gradation.
           const dot = dots[i];
-          const s1 = dot.seed;
-          const s2 = dot.seed2;
-          const rows = 5;
-          const numCols = Math.ceil(box.count / rows);
-          const totalSlots = numCols * rows;
-          // Raven drops from right shoot: right fork tip -> raven (beak..tail) -> center/left bough.
-          let k = i;
-          if (k < pLen) k += tipCount;
-          else if (k < pLen + tipCount) k -= pLen;
-          const row = k % rows;
-          const col = (numCols - 1) - Math.floor(k / rows);
-          const kWave = col * rows + row;
-          const e = clamp((2 * (kWave + 0.5 + (s1 - 0.5) * 0.24)) / totalSlots - 1, -0.999, 0.999);
-          const absA = Math.abs(e) ** 1.35;
-          const a = e < 0 ? -absA : absA;
-          // Normalized coordinate u in (0, 1) with smooth pinned boundary vanishing sin(pi * u).
-          const u = 0.5 * (a + 1);
-          const dirichlet = Math.sin(Math.PI * u);
-          // Sample live 1D wave-line displacement (dy, dz) and packet glint from .home-thread.
-          let pdeY = 0, pdeZ = 0, pdeGlint = 0;
-          if (thread.sample) {
-            thread.sample(u, stringSample);
-            pdeY = stringSample.dy;
-            pdeZ = stringSample.dz;
-            pdeGlint = stringSample.glint;
-          }
-          const wSeed = box.seed || 0;
-          const tideEnergy = box.tideEnergy ?? 0;
-          const tideMix = box.tideMix ?? 0;
-          const tPhase = box.tidePhase ?? (2.65 * t);
-          // Radial tide blooms outward from the actual impact/cursor/touch coordinate originA
-          // with strength driven by accumulated swipe/drop energy (tideEnergy).
-          const originA = box.originA ?? 0;
-          const radA = Math.hypot(a - originA, 0.022) - 0.022;
-          const envTide = dirichlet * Math.exp(-((1.18 * (a - originA)) ** 2)) * (0.94 + 0.06 * Math.cos(0.9 * t + wSeed));
-          const phaseTide = 13.5 * radA - tPhase + 0.48 * row + wSeed * 0.4;
-          const crestTide = Math.sin(phaseTide);
-          const quadZTide = Math.cos(phaseTide);
-          // Settled laminar plane wave with subtle per-session wavelength, drift, and randomness.
-          const kPlane = 9.5 + 1.8 * Math.sin(wSeed);
-          const breath = 0.84 + 0.16 * Math.cos(0.72 * t + wSeed);
-          const drift = 0.18 * Math.sin(0.41 * t + wSeed * 1.7 + row * 0.55) + (s2 - 0.5) * 0.12;
-          const envPlane = dirichlet * (0.42 + 0.58 * Math.exp(-((1.15 * a) ** 2))) * breath;
-          const phasePlane = -kPlane * a - 1.95 * t + 0.44 * row + wSeed + drift;
-          const crestPlane = Math.sin(phasePlane);
-          const quadZPlane = Math.cos(phasePlane);
-          // Blend seamlessly from energy-driven radial tide into serene plane wave.
-          const env = envPlane + (envTide - envPlane) * tideMix;
-          const crest = crestPlane + (crestTide - crestPlane) * tideMix;
-          const quadZ = quadZPlane + (quadZTide - quadZPlane) * tideMix;
-          const energyBoost = Math.min(0.65, Math.max(0, tideEnergy - 0.65));
-          const amp = 0.88 + 0.16 * tideMix + 0.24 * energyBoost;
-          const packetU = fract(t * 0.14 + wSeed * 0.159);
-          const packet = Math.exp(-(((u - packetU) / 0.16) ** 2)) * dirichlet;
-          const focusBell = box.focusA !== null && box.focusAmt > 0.01
-            ? box.focusAmt * Math.exp(-(((a - box.focusA) / 0.15) ** 2))
-            : 0;
-          out.x = a;
-          out.y = (0.21 * (row - 2) + (s1 - 0.5) * 0.036 * (0.25 + 0.75 * env)) * (0.18 + 0.82 * dirichlet)
-            + amp * env * crest - 0.24 * focusBell + (pdeY / box.lift) * 0.92;
-          out.z = (0.15 + 0.03 * tideMix) * env * quadZ + clamp(pdeZ / 15, -0.42, 0.42) + (s2 - 0.5) * 0.012 + (row === 0 ? 0.010 : 0);
-          const lit = 0.5 + 0.5 * crest;
-          const nearZ = 0.5 + 0.5 * quadZ;
-          out.size = (0.84 + 0.46 * env + 0.09 * tideMix * env + 0.08 * energyBoost * env) * (0.93 + 0.14 * s2)
-            * (1 + 0.10 * focusBell + 0.20 * pdeGlint + 0.14 * packet);
-          // Fixed tonal strata preserve the luminous 5-stop green gradation while subtle per-dot
-          // mineral randomness and slow shimmer keep the wave organic.
-          const rowTone = 3.62 - 0.85 * row;
-          const tideSheen = 0.22 * clamp(tideEnergy, 0, 1.35) * Math.max(0, crestTide) * envTide;
-          const dotRand = (s2 - 0.5) * 0.42 + 0.18 * Math.sin(0.95 * t + s1 * 23.7 + wSeed);
-          const excitedTone = clamp(rowTone + 0.32 * lit * env + tideSheen + dotRand + 0.45 * packet + pdeGlint * 1.15, 0, 4);
-          out.tone = box.focusEmail && focusBell > 0.05
-            ? excitedTone + (4 - excitedTone) * focusBell * 0.32
-            : excitedTone;
-          // Sea-glass/teal subsurface caustic along the gliding packet, bloom crests & ripples.
-          const causticRand = s1 * 0.14 * lit * env;
-          out.caustic = clamp((causticRand + 0.14 * tideSheen + 0.16 * packet + 0.24 * pdeGlint + 0.06 * lit * nearZ * env) * (row <= 2 ? 1 : 0.45), 0, 0.38);
-          out.shine = clamp(
-            (row === 0 ? 0.24 + 0.26 * lit * env : (row === 1 ? 0.14 * lit * env : 0.04 * lit * env))
-              + 0.24 * tideSheen + 0.38 * packet + 0.26 * focusBell + 0.62 * pdeGlint,
-            0,
-            1
-          );
-          const baseAlpha = 0.96 - 0.56 * absA;
-          out.alpha = clamp((theme.matches ? baseAlpha : baseAlpha * 0.96) * (0.94 + 0.12 * s1) + 0.14 * packet + 0.18 * focusBell + 0.22 * pdeGlint, 0, 1);
+          const u = dot.nodeU;
+          thread.sample?.(u, stringSample);
+          out.x = 2 * u - 1;
+          out.y = stringSample.dy / box.lift;
+          out.z = stringSample.dz / box.half;
+          out.tone = 3.6 - 0.8 * dot.strand;
+          out.alpha = 0.8;
           return;
         }
 
@@ -1344,7 +1224,7 @@
   const wake = {x: 0, y: 0, vx: 0, vy: 0, strength: 0, touch: false, timestamp: 0};
   const ink = {dipStart: -100, charge: 0, armedAt: 0, lastX: 0, lastY: 0, marks: [], cursor: ""};
   const point = {};
-  const stringSample = {dy: 0, dz: 0, glint: 0};
+  const stringSample = {dy: 0, dz: 0, glint: 0, excitation: 0};
   const rX = new Float32Array(TOTAL);
   const rY = new Float32Array(TOTAL);
   const rZ = new Float32Array(TOTAL);
@@ -1356,25 +1236,25 @@
   const rOrder = new Array(TOTAL);
   const thread = {
     count: 0,
+    canvas: null,
     posX: null,
     posY: null,
     offsets: null,
     focusX: null,
-    focusOffsetPx: 0,
     focusAmt: 0,
     focusKind: "",
-    tideCover: 0,
     sample: null,
     inject: null,
     brush: null,
-    exciteCenter: null,
     wakeUp: null
   };
   let palette = readPalette();
   let evaluate, width, height, boxes, active, perch, focused;
   let last = 0, time = 0, frame = 0, moveStarted = 0;
-  let heroPhase = "branch", heroNextAt = BRANCH_DURATION, waveSeed = 0, waveFormed = false;
-  let tideEnergy = 0, tidePhase = 0, waveOriginA = 0, tideTargetA = 0;
+  let heroPhase = "branch", heroNextAt = BRANCH_DURATION, waveFormed = false;
+  const sceneClock = {branch: INITIAL_BRANCH_AGE, pitcher: 0, craft: 2.55};
+  let sceneReady = true;
+  let waveSweepAt = null, waveJoinFront = 1, waveJoinFrom = "branch";
   let lastScrollY = scrollY, scrollImpulse = 0;
   let flockTop = 0, flockBottom = 0;
   let moves = [];
@@ -1385,6 +1265,73 @@
     moves = nextMoves;
     moveStarted = startAt;
     for (let i = 0; i < TOTAL; i++) dots[i].step = -1;
+  }
+
+  function pluckString() {
+    thread.inject?.(0.88, -4, 2, 0.55);
+  }
+
+  function beginFlight(dot, dest, departAt) {
+    const leaving = dot.form === "wave" && (!dot.waveJoin || dot.joinEntered);
+    dot.form = dest;
+    dot.departAt = departAt;
+    dot.waveJoin = dest === "wave";
+    dot.joinEntered = false;
+    dot.joinRide = 1;
+    dot.joinVelocity = 0;
+    dot.coupled = false;
+    dot.scrollFlight = !dot.waveJoin;
+    dot.flightEntered = false;
+    dot.releaseAt = leaving && dot.scrollFlight ? departAt + (1 - dot.nodeU) / WAVE_SPEED : undefined;
+  }
+
+  // Both the opening and an offscreen scroll return enter through this path.
+  function launchScrollFlight(dest, shiftY, scrollShift = 0) {
+    const targetBox = boxes.anchors[dest];
+    for (const d of dots) {
+      d.y -= scrollShift;
+      if (shiftY) {
+        d.y += shiftY - Math.sign(shiftY) * (8 + 56 * d.seed + 16 * d.curve);
+        d.vy *= 0.25;
+      }
+      beginFlight(d, dest, time);
+      if (shiftY) d.releaseAt = undefined;
+      d.fromOpenTop = d.fromOpenBottom = undefined;
+      d.step = 0;
+      d.anchorX = targetBox.x;
+      d.anchorY = targetBox.y;
+    }
+  }
+
+  function beginCapture(from) {
+    waveJoinFrom = from;
+    waveSweepAt = null;
+    waveJoinFront = 1;
+  }
+
+  // Circularly polarized motion about a moving elastic core. A free transverse
+  // oscillator has radius R exp(-drag t) and phase omega t. Its spatial phase
+  // winds the five strands around the same displaced string in both directions.
+  function orbitPhase(dot, box, u) {
+    return 2 * Math.PI * (box.turns * u + dot.strand / STRANDS) + ORBIT_RATE * time;
+  }
+
+  function followString(dot, box, u, amplitude, out) {
+    thread.sample?.(u, stringSample);
+    const edge = Math.sin(Math.PI * u);
+    const phase = orbitPhase(dot, box, u);
+    const radius = box.lift * Math.sqrt(edge) * Math.max(amplitude, stringSample.excitation);
+    // Stagger projected samples along the axis as the strands separate.
+    const resolved = smoothstep(1.8, 6, radius);
+    out.x = (dot.strand - (STRANDS - 1) / 2) * 1.45 * resolved;
+    out.y = box.y + stringSample.dy + radius * Math.sin(phase);
+    out.z = stringSample.dz + radius * Math.cos(phase);
+    out.shine = stringSample.glint;
+    out.caustic = 0.28 * out.shine;
+    out.tone = 3.6 - 0.8 * dot.strand;
+    // The core bead already represents every tracer at rest. Resolve the
+    // strands by separation, preserving bead diameter even at a crossing.
+    out.alpha = dot.tracer ? (0.52 + 0.36 * edge) * resolved : 0;
   }
 
   function measure() {
@@ -1420,7 +1367,6 @@
     const slots = sections.map(({slot}) => slot.getBoundingClientRect());
     const wide = slots[0]?.left >= column.right;
     const half = clamp((photo.left - 10) / 2.33, 1, photo.width / 2);
-    const middle = photo.top + photo.height / 2;
     const portraitR = photo.width / (2 * half);
     const branch = {
       x: photo.left, y: photo.bottom,
@@ -1432,7 +1378,6 @@
     // so openings hug each actual line and the flock streams cleanly around both flanks.
     const centerX = column.left + column.width * 0.5;
     const textRange = document.createRange();
-    const bioLines = [];
     let bioLeft = name.left;
     let bioRight = name.right;
     let bioTop = name.top;
@@ -1441,7 +1386,6 @@
       textRange.selectNodeContents(el);
       for (const r of textRange.getClientRects()) {
         if (r.width > 1 && r.height > 1) {
-          bioLines.push({left: r.left, right: r.right, top: r.top, bottom: r.bottom});
           if (r.left < bioLeft) bioLeft = r.left;
           if (r.right > bioRight) bioRight = r.right;
           if (r.top < bioTop) bioTop = r.top;
@@ -1449,67 +1393,92 @@
         }
       }
     }
-    bioLines.sort((a, b) => a.top - b.top);
+    const bioPad = width >= 520 ? 12 : 4;
+    const hasSkyway = wide || (width - column.right >= 18);
     const corridor = {
       cx: centerX,
       left: bioLeft,
       right: bioRight,
       halfW: Math.max(centerX - bioLeft, bioRight - centerX),
       top: bioTop - 6,
-      bottom: bioBottom + 6
+      bottom: bioBottom + 6,
+      linksBottom: homeLinks ? homeLinks.bottom + 6 : bioBottom + 48,
+      colRight: column.right,
+      hasSkyway,
+      photoCx: photo.left + photo.width * 0.5,
+      photoCy: photo.top + photo.height * 0.5,
+      photoR: photo.width * 0.5 + 8,
+      photoBottom: photo.bottom
     };
-    // Stage the 780-dot tide-to-plane wave directly over the .home-thread interval
+    // Align the returning filaments directly over the .home-thread interval
     // so u = (a + 1)/2 maps 1:1 between the 1D wave line and the 5-strand ribbon.
     const spread = tr && tr.width > 20 ? tr.width * 0.5 : Math.min(width * 0.44, column.width * 0.485);
     const tideTop = bioBottom + 4;
     const tideBottom = homeLinks ? homeLinks.top - 3 : (tr ? tr.bottom + 4 : bioBottom + 48);
-    const waveGap = Math.max(26, tideBottom - tideTop);
     const waveY = tr && tr.height > 0 ? tr.top + tr.height * 0.5 : (tideTop + tideBottom) * 0.5;
-    const lift = Math.min(clamp(waveGap * 0.285, 9.8, 13.8), spread * 0.043);
     const wave = {
       x: tr && tr.width > 0 ? tr.left + tr.width * 0.5 : centerX,
       y: waveY,
-      half: spread, lift, seed: waveSeed,
-      focusA: null, focusAmt: 0, focusEmail: false,
-      grain: clamp(spread / 210, 1.02, 1.66), count: TOTAL
+      half: spread,
+      lift: Math.max(1, Math.min(17, (tr?.height || 40) * 0.36, (waveY - tideTop) * 0.7, (tideBottom - waveY) * 0.7)),
+      turns: clamp(spread / 91, 2.1, 3.6),
+      grain: clamp(spread / 215, 1.22, 1.42)
     };
-    const wing = wide ? Math.min(half, slots[0].width * 0.46) : half;
-    const soar = {
-      x: wide ? slots[0].left + slots[0].width / 2 : photo.right + half * 0.6,
-      y: clamp(middle + 124, 70, height * 0.30),
-      half: wing, lift: wing, grain: wing * 0.012
-    };
-    const anchors = {branch, wave, soar};
+    // One sample per strand per interior core bead, independent of screen
+    // width. Keep the other particles simulated for the full raven silhouette.
+    if (boxes?.anchors.wave.half !== spread) {
+      const interior = nodeCount(2 * spread) - 2;
+      for (const dot of dots) {
+        const station = Math.floor((dot.column + 0.5) * interior / COLUMNS);
+        dot.nodeU = (station + 1) / (interior + 1);
+        dot.tracer = dot.column === Math.floor((station + 0.5) * COLUMNS / interior);
+      }
+    }
+    const anchors = {branch, wave};
     const top = Math.max(0, (nav ? nav.bottom + 2 : photo.top - 24));
     const openings = [
       {left: 0, top, width, height: Math.max(0, corridor.top - top)}
     ];
-    let bandY = corridor.top;
-    for (const ln of bioLines) {
-      const bandEnd = Math.min(tideTop, ln.bottom + 5);
-      if (bandEnd > bandY) {
-        openings.push(
-          {left: 0, top: bandY, width: Math.max(0, ln.left - 10), height: bandEnd - bandY},
-          {left: ln.right + 10, top: bandY, width: Math.max(0, width - (ln.right + 10)), height: bandEnd - bandY}
-        );
-        bandY = bandEnd;
-      }
+    // Keep the entire centered intro text block (I'm Tommy., subtitle, bio) as one
+    // solid exclusion zone so dots never peek or flicker in horizontal gaps between lines.
+    const bioBandEnd = Math.min(tideTop, corridor.bottom);
+    if (bioBandEnd > corridor.top) {
+      openings.push(
+        {left: 0, top: corridor.top, width: Math.max(0, corridor.left - bioPad), height: bioBandEnd - corridor.top},
+        {left: corridor.right + bioPad, top: corridor.top, width: Math.max(0, width - (corridor.right + bioPad)), height: bioBandEnd - corridor.top}
+      );
     }
-    if (tideTop > bandY) {
-      openings.push({left: 0, top: bandY, width, height: tideTop - bandY});
+    if (tideTop > bioBandEnd) {
+      openings.push({left: 0, top: bioBandEnd, width, height: tideTop - bioBandEnd});
     }
     openings.push({left: 0, top: tideTop, width, height: Math.max(0, tideBottom - tideTop)});
     if (homeLinks) {
       openings.push(
-        {left: 0, top: tideBottom, width: Math.max(0, homeLinks.left - 12), height: Math.max(0, homeLinks.bottom + 6 - tideBottom)},
-        {left: homeLinks.right + 12, top: tideBottom, width: Math.max(0, width - (homeLinks.right + 12)), height: Math.max(0, homeLinks.bottom + 6 - tideBottom)},
-        {left: 0, top: homeLinks.bottom + 4, width: wide ? width : column.right, height: Math.max(0, introRect.bottom + 24 - (homeLinks.bottom + 4))}
+        {left: 0, top: tideBottom, width: Math.max(0, homeLinks.left - bioPad), height: Math.max(0, homeLinks.bottom + 6 - tideBottom)},
+        {left: homeLinks.right + bioPad, top: tideBottom, width: Math.max(0, width - (homeLinks.right + bioPad)), height: Math.max(0, homeLinks.bottom + 6 - tideBottom)},
+        {left: 0, top: homeLinks.bottom + 4, width: hasSkyway ? width : column.right, height: Math.max(0, introRect.bottom + 24 - (homeLinks.bottom + 4))}
       );
     }
-    if (wide) openings.push({left: column.right + 3, top: 0, width: Math.max(0, width - column.right - 3), height});
+    const firstH2El = sections[0]?.section?.querySelector("h2");
+    if (firstH2El) {
+      const fr = firstH2El.getBoundingClientRect();
+      const gapTop = introRect.bottom + 20;
+      if (fr.bottom > gapTop) {
+        const hr = document.createRange();
+        hr.selectNodeContents(firstH2El);
+        let h2Right = fr.left;
+        for (const cr of hr.getClientRects()) if (cr.width > 1 && cr.right > h2Right) h2Right = cr.right;
+        const rightEdge = hasSkyway ? width : column.right;
+        openings.push(
+          {left: 0, top: gapTop, width: rightEdge, height: Math.max(0, fr.top - 4 - gapTop)},
+          {left: h2Right + 10, top: fr.top - 4, width: Math.max(0, rightEdge - (h2Right + 10)), height: Math.max(0, fr.bottom + 2 - (fr.top - 4))}
+        );
+      }
+    }
+    if (hasSkyway) openings.push({left: column.right + 3, top: 0, width: Math.max(0, width - column.right - 3), height});
 
     const sceneExtents = {
-      pitcher: {left: 1.38, right: 0.85, top: 0.45, bottom: 0.365},
+      pitcher: {left: 1.42, right: 0.85, top: 0.45, bottom: 0.415},
       quill: {left: 0.62, right: 0.76, top: 0.72, bottom: 0.58},
       craft: {left: 0.80, right: 0.80, top: 0.73, bottom: 0.555}
     };
@@ -1584,11 +1553,13 @@
             x, y, half: size, lift: size,
             grain: Math.max(0.70, size * 0.0113),
             size, bayTop, textRight,
+            openTop: bayTop - 6,
+            openBottom: endY,
             opening: {
               left: Math.max(column.left, textRight + 14),
               top: bayTop - 6,
               width: Math.max(0, width - Math.max(column.left, textRight + 14)),
-              height: bayH + 12
+              height: bayH + 6
             }
           };
         }
@@ -1607,7 +1578,9 @@
 
     const end = Math.max(0, document.documentElement.scrollHeight - height);
     let closest = perch || "branch";
-    if (!wide && slots.length) {
+    if (scrollY <= 8) {
+      closest = "branch";
+    } else if (!wide && slots.length) {
       // A tall section can occupy the screen while its closing link is still
       // below the fold. Follow the visible illustration nearest the middle.
       closest = "branch";
@@ -1622,8 +1595,6 @@
           distance = score;
         }
       });
-    } else if (scrollY <= 8) {
-      closest = "branch";
     } else {
       const ranked = [
         {form: "branch", el: intro},
@@ -1657,53 +1628,30 @@
           continue;
         }
       }
-      // Account for asymmetric drawings and leave space for the motion button.
+      // Account for asymmetric drawings inside the mobile margin slot.
       let x = rect.left + rect.width / 2;
       let y = rect.top + rect.height / 2;
       let size = Math.min(rect.width * 0.49, rect.height * 0.68);
       if (!wide) {
-        const room = Math.max(1, rect.width - 22);
+        const room = Math.max(1, rect.width - 8);
         size = Math.min(room / (ext.left + ext.right), (rect.height - 8) / (ext.top + ext.bottom));
-        x = rect.right - 20 - size * ext.right;
+        x = rect.right - 4 - size * ext.right;
         y += size * (ext.top - ext.bottom) / 2;
-        openings.push(rect);
+        openings.push(hasSkyway
+          ? {left: rect.left, top: rect.top, width: Math.max(0, width - rect.left), height: rect.height}
+          : rect);
       }
       anchors[form] = {
-        x, y, half: size, lift: size, grain: Math.max(0.70, size * 0.0113), slot: rect
+        x, y, half: size, lift: size, grain: Math.max(0.70, size * 0.0113), slot: rect,
+        openTop: rect.top, openBottom: rect.bottom
       };
     }
     if (focused) closest = focused;
 
-    const anchor = anchors[closest];
-    const besideLink = !wide && closest !== "branch";
-    let controlX, controlY;
-    if (closest === "branch") {
-      // Rest discreetly on the tide horizon at the right column margin when room allows,
-      // or tucked quietly beneath the outer wave tail on narrower viewports.
-      const marginRoom = width - (wave.x + wave.half);
-      if (marginRoom >= 36) {
-        controlX = wave.x + wave.half + 20;
-        controlY = wave.y - 16;
-      } else {
-        controlX = wave.x + wave.half * 0.84;
-        controlY = wave.y + 15;
-      }
-    } else if (besideLink) {
-      controlX = anchor.slot.right + 1;
-      controlY = anchor.slot.top + anchor.slot.height / 2 - 16;
-    } else {
-      const ext = sceneExtents[closest] || {right: 0.82, bottom: 0.60};
-      controlX = anchor.x + anchor.half * ext.right + 18;
-      controlY = anchor.y + anchor.lift * ext.bottom - 24;
-    }
-    // A native pan can move the document between canvas frames. On touch
-    // screens carry the last painted frame with the page until the next draw.
-    const parent = button.offsetParent?.getBoundingClientRect();
-    const pageY = touchScreen.matches ? scrollY : 0;
+    // Native touch scrolling carries the canvas with the document between draws.
+    const maxPageY = Math.max(0, document.documentElement.scrollHeight - height);
+    const pageY = touchScreen.matches ? clamp(scrollY, 0, maxPageY) : 0;
     canvas.style.transform = pageY ? 'translateY(' + pageY + 'px)' : '';
-    const buttonX = clamp(controlX - 16, 4, width - 36) - (parent?.left || 0);
-    const buttonY = clamp(controlY, nav ? nav.bottom + 4 : 4, height - 36) - (parent?.top || 0);
-    button.style.transform = 'translate(' + Math.round(buttonX) + 'px,' + Math.round(buttonY) + 'px)';
     const visible = openings.filter(rect => rect.top < height && rect.top + rect.height > 0);
     boxes = {anchors, closest, wide, openings: visible, threadRect: tr, corridor};
     dirty = false;
@@ -1713,7 +1661,6 @@
   const motion = {
     branch: {pull: 2.25, damping: 0.92},
     wave: {pull: 4.4, damping: 0.92},
-    soar: {pull: 2.7, damping: 0.90},
     quill: {pull: 2.8, damping: 0.90},
     pitcher: {pull: 2.95, damping: 0.91},
     craft: {pull: 2.95, damping: 0.91}
@@ -1721,8 +1668,8 @@
 
   // Exact damped oscillator over a frame. The same coefficients apply to all
   // three axes, with independent velocity and natural frequency for every dot.
-  function advance(dot, x, y, z, dt, {pull, damping}) {
-    const frequency = pull * dot.rate;
+  function advance(dot, x, y, z, dt, {pull, damping, coherent = false}) {
+    const frequency = pull * (coherent ? 1 : dot.rate);
     const decay = damping * frequency;
     const oscillation = frequency * Math.sqrt(1 - damping * damping);
     const envelope = Math.exp(-decay * dt);
@@ -1749,7 +1696,10 @@
     last = now;
     const reduceMotion = reduced.matches;
     const still = reduceMotion || held;
-    if (button.hidden !== reduceMotion) button.hidden = reduceMotion;
+    if (button.hidden !== reduceMotion) {
+      button.hidden = reduceMotion;
+      dirty = true;
+    }
     if (!still) time += dt;
     if (dirty) layout();
     const {anchors, closest, wide, openings, corridor} = boxes;
@@ -1757,34 +1707,67 @@
       perch = closest;
       active = closest === "branch" && waveFormed && !reduceMotion ? "wave" : closest;
       heroPhase = active === "wave" ? "wave" : "branch";
-      heroNextAt = heroPhase === "wave" ? Infinity : time + (BRANCH_DURATION - INITIAL_BRANCH_AGE);
-      moves = [];
-      snap = true;
+      const playOpening = active === "branch" && !still && scrollY <= 8;
+      if (playOpening) {
+        sceneReady = false;
+        sceneClock.branch = 0;
+        heroNextAt = Infinity;
+        const source = anchors.wave;
+        for (const d of dots) {
+          d.form = "wave";
+          d.x = source.x + (d.nodeU * 2 - 1) * source.half;
+          d.y = source.y;
+          d.z = d.vx = d.vy = d.vz = 0;
+          d.radius = source.grain;
+          d.alpha = 0;
+          d.rgb = [...palette.colors[2]];
+        }
+        pluckString();
+        launchScrollFlight("branch", 0);
+        moves = [];
+        snap = false;
+      } else {
+        heroNextAt = heroPhase === "wave" ? Infinity : time + (BRANCH_DURATION - INITIAL_BRANCH_AGE);
+        sceneReady = true;
+        if (active in sceneClock) sceneClock[active] = active === "branch" ? INITIAL_BRANCH_AGE : (active === "craft" ? 2.55 : 0);
+        moves = [];
+        snap = true;
+      }
     } else if (perch !== closest) {
       perch = closest;
       const dest = closest === "branch" && waveFormed && !reduceMotion ? "wave" : closest;
       active = dest;
       if (still) {
+        sceneReady = true;
+        if (dest in sceneClock) sceneClock[dest] = dest === "craft" ? 2.55 : 0;
         moves = [];
         snap = true;
       } else {
-        // Codewhale offscreen entry clamp: if the entire flock is outside the viewport,
-        // bring it just past the edge so you always watch it glide into the new section.
-        let startAt = time;
-        const above = -120 - flockBottom;
-        const below = height + 120 - flockTop;
+        sceneReady = false;
+        if (dest in sceneClock) sceneClock[dest] = dest === "pitcher" ? -0.18 : (dest === "craft" ? 2.55 : 0);
+        // Bring offscreen flocks just past the viewport edge and launch them
+        // immediately as a ribbon so fast scroll jumps never vanish offscreen.
+        const scrollShift = scrollY - lastScrollY;
+        const projTop = flockTop - scrollShift;
+        const projBottom = flockBottom - scrollShift;
+        const above = -16 - projBottom;
+        const below = height + 16 - projTop;
         const shiftY = above > 0 ? above : (below < 0 ? below : 0);
-        if (shiftY !== 0) {
-          for (let i = 0; i < TOTAL; i++) dots[i].y += shiftY;
-          startAt -= 0.85;
-        }
-        const after = shiftY !== 0 || !wide ? 0 : 0.14;
         if (closest === "branch") {
           heroPhase = dest;
-          heroNextAt = dest === "wave" ? Infinity : startAt + after + BRANCH_DURATION;
+          heroNextAt = Infinity;
+          if (dest === "wave") beginCapture("lower");
         }
-        // Let the reader register the new section before departure.
-        queueMoves([{form: dest, after}], startAt);
+        if (shiftY !== 0) {
+          launchScrollFlight(dest, shiftY, scrollShift);
+          moves = [];
+        } else {
+          if (dots.some(dot => dot.form === "wave") && dest !== "wave") {
+            pluckString();
+          }
+          // Let the reader register the new section before departure.
+          queueMoves([{form: dest, after: wide ? 0.14 : 0}], time);
+        }
       }
     }
     const scrollDy = scrollY - lastScrollY;
@@ -1795,6 +1778,7 @@
     } else {
       scrollImpulse = 0;
     }
+    let threadDisturbed = false;
     if (reduceMotion) {
       moves = [];
       active = closest;
@@ -1805,49 +1789,33 @@
           if (time >= moveStarted + moves[s].after) active = moves[s].form;
         }
       }
-      // One-shot hero narrative: perform on the branch, then condense into
-      // the serene plane wave and stay there for the rest of the session
-      // (still transitioning normally when scrolling to lower sections).
+      // One-shot hero narrative: perform on the branch, then stream off the right
+      // side to grow along the host line, braid and fuse into its resting beads.
       if (!held && perch === "branch" && !waveFormed && heroPhase === "branch" && time >= heroNextAt) {
         waveFormed = true;
         heroPhase = "wave";
-        waveSeed = Math.random() * Math.PI * 2;
-        // Single unified energy model: the raven's landing imparts full splash energy (1.35)
-        // so the wave still completes >1 full radial tide sweep after the flock settles onto the line.
-        tideEnergy = 1.35;
-        tidePhase = 0;
-        waveOriginA = 0;
-        tideTargetA = 0;
-        if (anchors.wave) {
-          anchors.wave.seed = waveSeed;
-        }
+
+        beginCapture("branch");
         heroNextAt = Infinity;
-        if (thread.exciteCenter) thread.exciteCenter(1.1);
         queueMoves([{form: "wave", after: 0, ripple: true}], time);
       }
-      if (!still && dt > 0 && heroPhase === "wave") {
-        // Unified nonlinear water decay: full crests carry across the span before
-        // tapering smoothly back into the calm 5-strand plane wave (~8-10s from full drop).
-        const decayRate = tideEnergy > 0.70 ? 0.16 : (tideEnergy > 0.35 ? 0.24 : 0.34);
-        tideEnergy *= Math.exp(-decayRate * dt);
-        if (tideEnergy < 0.004) tideEnergy = 0;
-        waveOriginA += (tideTargetA - waveOriginA) * (1 - Math.exp(-4.5 * dt));
-        tidePhase += dt * (2.55 + 0.95 * Math.min(1.2, tideEnergy));
+      // Start from actual contact. The sweep travels at the simulated
+      // string's wave speed, including on the return from a lower scene.
+      if (!still && perch === "branch" && heroPhase === "wave" && waveJoinFront > 0) {
+        if (waveSweepAt === null) {
+          const arrived = dots.reduce((n, d) => n + (d.form === "wave" && d.joinEntered ? 1 : 0), 0);
+          if (arrived >= TOTAL * 0.5) waveSweepAt = time;
+        }
+        if (waveSweepAt !== null) waveJoinFront = Math.max(0, 1 - WAVE_SPEED * (time - waveSweepAt));
       }
     }
     const lookGoal = thread.focusX !== null && perch === "branch" ? 0.11 + 0.09 * thread.focusX : 0;
     linkLook += (lookGoal - linkLook) * (still ? 1 : 1 - Math.exp(-5 * dt));
     if (anchors.branch) anchors.branch.linkLook = linkLook;
-    if (anchors.wave) {
-      anchors.wave.focusA = thread.focusX !== null ? clamp(thread.focusOffsetPx / anchors.wave.half, -0.95, 0.95) : null;
-      anchors.wave.focusAmt = thread.focusAmt;
-      anchors.wave.focusEmail = thread.focusKind === "email";
-    }
     const tRect = boxes.threadRect;
     const tActive = !still && tRect && tRect.width > 0 && tRect.bottom > -60 && tRect.top < height + 60 &&
       thread.count > 0 && thread.posX && thread.offsets;
     const tCY = tRect ? tRect.top + tRect.height * 0.5 : 0;
-    let threadDisturbed = false;
     let nextTop = Infinity, nextBottom = -Infinity;
     ctx.clearRect(0, 0, width, height);
     ctx.save();
@@ -1858,35 +1826,41 @@
     wake.strength *= Math.exp(-(wake.touch ? 8 : 4.5) * dt);
     const isDark = theme.matches;
     const useBloom = isDark && palette.glow > 0 && palette.sprites;
-    // On small screens successive rows can pass by in a single swipe.
-    // Shorten the flight, then resume the normal animation speed on arrival.
     const lagScale = wide ? 1 : 0.30;
-    const travel = !wide && moves.length && !moves[0].ripple
-      ? 1 - smoothstep(0.9, 1.65, time - moveStarted) : 0;
     const tint = snap ? 1 : 1 - Math.exp(-3.2 * dt);
     const splashDecay = Math.exp(-2.1 * dt);
     let rCount = 0;
-    let inTideBand = 0;
+    let wrapScene = false;
+    let sceneArrived = 0;
     for (let i = 0; i < TOTAL; i++) {
       const dot = dots[i];
       const prevForm = dot.form;
+      // Carry every dot before changing its destination, including a scroll that
+      // also selects a new section. Changing anchors must not teleport the flock.
+      const previousBox = anchors[prevForm];
+      if (!snap && previousBox) {
+        const carryY = previousBox.y - dot.anchorY;
+        dot.x += previousBox.x - dot.anchorX;
+        dot.y += carryY;
+        if (dot.fromOpenTop !== undefined) {
+          dot.fromOpenTop += carryY;
+          dot.fromOpenBottom += carryY;
+        }
+      }
       let change = false;
       if (!snap && !held && moves.length) {
         while (dot.step + 1 < moves.length) {
           const mv = moves[dot.step + 1];
-          const stepLag = mv.ripple
-            ? (mv.quick ? 0.28 * dot.curve : dot.rippleLag)
-            : dot.lag * lagScale;
+          const stepLag = mv.ripple ? dot.rippleLag : (prevForm === "wave" ? 0 : dot.lag * lagScale);
           if (time < moveStarted + mv.after + stepLag) break;
           dot.step++;
           const destination = mv.form;
           if (dot.form !== destination) {
-            dot.form = destination;
-            dot.since = moveStarted + mv.after;
-            dot.departAt = moveStarted + mv.after + stepLag;
-            dot.mastheadFlight = (prevForm === "branch" && destination === "wave") ||
-              (prevForm === "wave" && destination === "branch");
-            dot.condensed = destination !== "wave";
+            const source = anchors[prevForm];
+            const inSource = source?.openTop !== undefined && dot.y >= source.openTop && dot.y <= source.openBottom;
+            dot.fromOpenTop = inSource ? source.openTop : undefined;
+            dot.fromOpenBottom = inSource ? source.openBottom : undefined;
+            beginFlight(dot, destination, moveStarted + mv.after + stepLag);
             change = true;
           }
         }
@@ -1895,9 +1869,10 @@
         const destination = active;
         if (dot.form !== destination) {
           dot.form = destination;
-          dot.since = destination === "branch" && time < 0.05 ? -INITIAL_BRANCH_AGE : time;
           dot.departAt = time;
-          dot.mastheadFlight = false;
+          dot.waveJoin = false;
+          dot.scrollFlight = false;
+          dot.releaseAt = undefined;
         }
       }
       const form = dot.form;
@@ -1905,53 +1880,40 @@
       if (form === "quill") {
         box.quillDipAge = reduceMotion ? -1 : time - ink.dipStart;
         box.quillInk = reduceMotion ? 0 : ink.charge;
-      } else if (form === "wave") {
-        box.tideEnergy = reduceMotion ? 0 : tideEnergy;
-        box.tideMix = reduceMotion ? 0 : smoothstep(0.04, 0.78, tideEnergy);
-        box.tidePhase = tidePhase;
-        box.originA = waveOriginA;
       }
-      evaluate(form, i, reduceMotion ? 1.8 : time - dot.since, point, box);
-      const onWater = form === "wave";
+      const evalT = reduceMotion ? 1.8 : (form in sceneClock ? Math.max(0, sceneClock[form]) : time - dot.departAt);
+      evaluate(form, i, evalT, point, box);
+      const isWave = form === "wave";
       // Keep orthographic projection on the branch so depth never balloons the right-perch
       // raven sideways relative to box.x (photo.left); dot radius still encodes depth shading.
-      const perspective = onWater || form === "branch" ? 1 : 1 / (1 - point.z * 0.16);
+      const perspective = isWave || form === "branch" ? 1 : 1 / (1 - point.z * 0.16);
       const x = box.x + point.x * box.half * perspective;
       const y = box.y + point.y * box.lift * perspective;
       const z = point.z * box.half;
+      let onString = held && !snap && dot.onString;
       if (snap) {
         dot.x = x;
         dot.y = y;
         dot.z = z;
         dot.vx = dot.vy = dot.vz = 0;
         dot.splash = 0;
-        dot.mastheadFlight = false;
-      } else if (held) {
-        dot.x += box.x - dot.anchorX;
-        dot.y += box.y - dot.anchorY;
-      } else {
-        if (change && dot.mastheadFlight) {
-          // Split cleanly into left & right flank streams around the centered bio text.
-          const bias = 0.62 * (dot.x - corridor.cx) + 0.38 * (x - corridor.cx);
-          dot.flank = Math.abs(bias) > 6 ? (bias >= 0 ? 1 : -1) : ((i & 1) ? 1 : -1);
-          // Equal-and-opposite downward recoil impulse into the resting wave line left behind.
-          if (prevForm === "wave" && form === "branch" && thread.inject && anchors.wave) {
-            const uDep = clamp(0.5 + (dot.x - anchors.wave.x) / (2 * anchors.wave.half), 0.02, 0.98);
-            thread.inject(uDep, 0.95 + 0.65 * dot.curve, -dot.flank * 0.65, 0.010);
-            threadDisturbed = true;
-          }
-          dot.vx += dot.flank * (145 + 95 * dot.curve);
-          dot.vy += (form === "wave" ? 28 : -38) * dot.curve;
-        } else if (change && !moves[dot.step].ripple) {
+        dot.waveJoin = false;
+        dot.scrollFlight = false;
+        dot.releaseAt = undefined;
+        dot.joinEntered = false;
+        if (isWave) point.alpha = 0;
+      } else if (!held) {
+        if (change && dot.waveJoin) {
+          // Launch cohesively out the right flank as one living liquid ribbon.
+          dot.vx += (waveJoinFrom === "branch" ? 90 : 65) + 45 * dot.curve;
+          dot.vy += waveJoinFrom === "branch" ? (10 * dot.curve - 14) : (-40 - 30 * dot.curve);
+        } else if (change && dot.releaseAt === undefined && !moves[dot.step].ripple) {
           const dx = x - dot.x;
           const dy = y - dot.y;
           const arc = Math.min(1, 260 / (Math.hypot(dx, dy) || 1)) * dot.curve;
-          dot.vx -= dy * arc;
+          dot.vx += dot.scrollFlight && corridor.hasSkyway ? Math.abs(dy) * arc * 0.65 + 75 * dot.curve : -dy * arc;
           dot.vy += dx * arc;
         } else if (!change) {
-          // Lock settled formations 1:1 with their hairline rule (matching Codewhale carry()).
-          dot.x += box.x - dot.anchorX;
-          dot.y += box.y - dot.anchorY;
           if (scrollImpulse) dot.vy += scrollImpulse * (0.3 + 0.7 * dot.curve);
         }
         if (wake.strength > 0.01) {
@@ -1969,7 +1931,7 @@
         // Two-way breakthrough coupling when the raven's flock pierces the
         // dotted hairline on scroll between the bough and lower margin scenes.
         dot.splash *= splashDecay;
-        if (tActive && form !== "wave" && prevForm !== "wave") {
+        if (tActive && form !== "wave" && prevForm !== "wave" && dot.releaseAt === undefined) {
           const vDist = Math.abs(dot.y - tCY);
           if (vDist < 36 && dot.x > tRect.left - 30 && dot.x < tRect.right + 30) {
             const spd = Math.hypot(dot.vx, dot.vy);
@@ -2013,124 +1975,334 @@
           : motion[form];
         let flowX = x;
         let flowY = y;
-        const flightAge = time - (dot.departAt || 0);
-        if (dot.mastheadFlight && flightAge < 1.65) {
-          const uFlight = clamp(flightAge / 1.38, 0, 1);
-          const arcBell = Math.sin(Math.PI * smoothstep(0, 0.92, uFlight));
-          const inTextY = smoothstep(corridor.top - 22, corridor.top + 6, dot.y) *
-            (1 - smoothstep(corridor.bottom - 6, corridor.bottom + 22, dot.y));
-          const detour = Math.max(arcBell * 0.90, inTextY);
-          const flank = dot.flank || 1;
-          const clearHalf = Math.min(corridor.halfW + 26 + 42 * dot.seed, width * 0.5 - 12);
-          const laneX = corridor.cx + flank * clearHalf;
-          if (detour > 0.005 && flank * (flowX - corridor.cx) < flank * (laneX - corridor.cx)) {
-            flowX += (laneX - flowX) * detour;
+        let flowZ = z;
+        let joinInkDark = 0;
+        let joinRimShine = 0;
+        let customSpring = null;
+        const flightAge = time - dot.departAt;
+        if (dot.releaseAt !== undefined && time < dot.releaseAt + 0.68 + 0.5 * dot.seed) {
+          const releaseAge = time - dot.releaseAt;
+          // A travelling pluck unwinds the same strands that catch arrivals.
+          const u = dot.nodeU;
+          followString(dot, anchors.wave, u, smoothstep(0, 0.72, releaseAge), point);
+          flowX = anchors.wave.x + (u * 2 - 1) * anchors.wave.half;
+          flowY = point.y;
+          flowZ = point.z;
+          onString = true;
+        } else if (dot.waveJoin && heroPhase === "wave") {
+          const uDot = dot.nodeU;
+          const narrow = width < 520;
+          const entryU = 0.52 + 0.46 * dot.seed;
+          const waveRightX = anchors.wave.x + (entryU * 2 - 1) * anchors.wave.half;
+          const rightGateX = wide
+            ? Math.min(width - 14, corridor.colRight + 22 + 40 * dot.seed)
+            : Math.min(width - 8, Math.max(waveRightX + (narrow ? 0 : 12), corridor.right + (narrow ? 6 : 22)) + (narrow ? 4 : 26) * dot.seed);
+          const underRimY = Math.min(corridor.top - 10, Math.max(corridor.photoBottom + 8, (corridor.photoBottom + corridor.top) * 0.5));
+          const angle = orbitPhase(dot, box, entryU);
+          const cosH = Math.cos(angle);
+          const sinH = Math.sin(angle);
+          if (!dot.joinEntered && Math.hypot(dot.x - waveRightX, dot.y - anchors.wave.y) < 22) {
+            dot.joinEntered = true;
+            dot.contactAt = time;
+            // Transfer a fraction of the incoming momentum to the two
+            // transverse polarizations. The pinned ends reflect the packet.
+            const impact = clamp(Math.hypot(dot.vx, dot.vy, dot.vz) / 120, 0, 1);
+            thread.inject?.(entryU, dot.vy * 0.0008, (dot.vz - dot.vx * 0.35) * 0.0007, impact * 0.035);
+            threadDisturbed = true;
+            dot.joinRide = clamp(0.5 + (dot.x - anchors.wave.x) / (2 * anchors.wave.half), 0, 1);
           }
-          // Glide outward past the text column's shoulders before descending or ascending.
-          const insideX = 1 - smoothstep(corridor.halfW - 14, corridor.halfW + 18, Math.abs(dot.x - corridor.cx));
-          if (insideX > 0.01 && uFlight < 0.72) {
-            const safeY = form === "wave" ? corridor.top - 12 : corridor.bottom + 10;
-            flowY += (safeY - flowY) * insideX * (1 - smoothstep(0.45, 0.72, uFlight));
+          if (!dot.joinEntered && Math.abs(dot.y - anchors.wave.y) < 24) {
+            flowX = waveRightX;
+            flowY = anchors.wave.y + sinH * (narrow ? 6 : 9);
+            flowZ = cosH * (narrow ? 6 : 9);
+            customSpring = {pull: 4.6, damping: 0.96};
+          } else if (!dot.joinEntered && waveJoinFrom === "branch") {
+            // Sweep off the branch along the lower rim of the portrait into ONE cohesive right ribbon.
+            const aboveBio = dot.y < corridor.top - 6;
+            const swayR = (narrow ? 5 : 12) * Math.sin(flightAge * 3.6 + dot.curve * 4.2);
+            const laneR = Math.min(width - 8, rightGateX + swayR);
+            const wrapSafe = corridor.photoR + 5;
+            const aroundLeft = aboveBio && dot.x < corridor.photoCx + wrapSafe * 0.72;
+            flowX = aroundLeft ? corridor.photoCx + wrapSafe : laneR;
+            flowY = aboveBio && dot.x < corridor.right + (narrow ? 4 : 18) ? underRimY : anchors.wave.y;
+            if (aroundLeft) {
+              const rx = Math.max(-wrapSafe, Math.min(wrapSafe, dot.x - corridor.photoCx));
+              const arcY = corridor.photoCy + Math.sqrt(Math.max(0, wrapSafe * wrapSafe - rx * rx)) + 2;
+              flowY = Math.min(corridor.top - 8, Math.max(flowY, arcY));
+            }
+            flowZ = 16 * sinH * dot.curve;
+            joinInkDark = 0.65;
+            joinRimShine = 0.25 * Math.max(0, cosH);
+            customSpring = {pull: 5.6, damping: 0.90};
+          } else if (!dot.joinEntered && waveJoinFrom === "lower") {
+            // Climb straight up the open right-margin skyway (outside Homebrew Core. / text bands)
+            // before pouring leftward into the right end of .home-thread.
+            if (corridor.hasSkyway) {
+              const gutter = width - corridor.colRight;
+              const skyMin = corridor.colRight + clamp(gutter * 0.25, 4, 10);
+              const laneLo = Math.min(width - 6, skyMin + 2);
+              const laneHi = Math.max(laneLo, width - (gutter >= 48 ? 10 : 5));
+              const laneSpan = Math.min(48, Math.max(0, laneHi - laneLo));
+              const swayR = gutter >= 48 ? 8 * Math.sin(flightAge * 3.2 + dot.seed * 6.28) : 0;
+              const laneR = clamp(laneLo + laneSpan * dot.seed + swayR, laneLo, laneHi);
+              flowX = laneR;
+              flowY = anchors.wave.y;
+              if (dot.x < skyMin) {
+                flowY = dot.fromOpenTop !== undefined && dot.y > dot.fromOpenTop + 6
+                  ? Math.max(dot.fromOpenTop + 6, dot.y - 8)
+                  : dot.y;
+
+              }
+            } else {
+              flowX = Math.min(width - 8, anchors.wave.x + anchors.wave.half * (0.72 + 0.28 * dot.seed));
+              flowY = anchors.wave.y;
+            }
+            flowZ = 14 * sinH * dot.curve;
+            joinInkDark = 0.55;
+            joinRimShine = 0.22 * Math.max(0, cosH);
+            customSpring = {pull: 5.8, damping: 0.90};
+          } else {
+            // A critically damped axial spring spreads the fan leftward
+            // without collecting the particles at the moving wavefront.
+            const goal = uDot + (1 - uDot) * waveJoinFront * 0.45;
+            const offset = dot.joinRide - goal;
+            const velocity = dot.joinVelocity;
+            const decay = Math.exp(-3.2 * dt);
+            dot.joinRide = goal + (offset + (velocity + 3.2 * offset) * dt) * decay;
+            dot.joinVelocity = (velocity - 3.2 * (velocity + 3.2 * offset) * dt) * decay;
+            flowX = box.x + (dot.joinRide * 2 - 1) * box.half;
+            onString = true;
           }
-        } else if (dot.mastheadFlight) {
-          dot.mastheadFlight = false;
+          point.shine = Math.max(point.shine, joinRimShine);
+        } else if (isWave) {
+          onString = true;
+        } else if (dot.scrollFlight && corridor.hasSkyway) {
+          // Route cross-section scroll flights cleanly along the right edge skyway whenever
+          // the dot is outside its target bay's vertical window, on desktop, split-screen, and mobile.
+          const gutter = width - corridor.colRight;
+          const skyMin = corridor.colRight + clamp(gutter * 0.25, 4, 10);
+          const laneLo = Math.min(width - 6, skyMin + 2);
+          const laneHi = Math.max(laneLo, width - (gutter >= 48 ? 10 : 5));
+          const laneSpan = Math.min(52, Math.max(0, laneHi - laneLo));
+          const baseMarginX = laneLo + laneSpan * dot.seed;
+          const bandLo = box.openTop !== undefined ? Math.min(box.openTop + 4, y - 4) : y - 28;
+          const bandHi = box.openBottom !== undefined ? Math.max(box.openBottom - 4, y + 4) : y + 28;
+          const inTargetBand = dot.flightEntered || (dot.y >= bandLo && dot.y <= bandHi);
+          // Once through the bay entrance, follow the scene's own moving targets.
+          // A bird above the shelf must not be sent back to the skyway each frame.
+          if (inTargetBand) dot.flightEntered = true;
+          const waveSway = gutter >= 60 && !inTargetBand
+            ? 9 * Math.sin(flightAge * 3.1 + dot.curve * 4.2 + dot.seed * 6.28)
+            : 0;
+          const laneMargin = clamp(baseMarginX + waveSway, laneLo, laneHi);
+          const underRimY = Math.min(corridor.top - 10, Math.max(corridor.photoBottom + 8, (corridor.photoBottom + corridor.top) * 0.5));
+          if (!inTargetBand) {
+            flowX = laneMargin;
+            if (dot.x < skyMin) {
+              // Peel horizontally past the text/heading rule BEFORE climbing or descending.
+              const goingUp = y < dot.y;
+              if (goingUp && dot.fromOpenTop !== undefined) {
+                flowY = clamp(dot.y, dot.fromOpenTop + 8, dot.fromOpenBottom - 8);
+              } else if (!goingUp && dot.fromOpenBottom !== undefined) {
+                flowY = clamp(dot.y, dot.fromOpenTop + 8, dot.fromOpenBottom - 8);
+              } else if (dot.releaseAt !== undefined) {
+                const phase = orbitPhase(dot, anchors.wave, dot.nodeU);
+                flowY = anchors.wave.y + 0.67 * anchors.wave.lift * Math.sin(phase);
+                flowZ = 0.67 * anchors.wave.lift * Math.cos(phase);
+              } else if (dot.y < corridor.top + 8) {
+                flowY = underRimY;
+              } else if (dot.y < corridor.linksBottom + 12) {
+                flowY = anchors.wave.y;
+              } else {
+                flowY = dot.y;
+              }
+
+            }
+            customSpring = {pull: 5.4, damping: 0.90};
+          } else if (dot.x >= skyMin - 2 && Math.abs(dot.y - y) > 48) {
+            flowX = Math.max(flowX, laneMargin * 0.5 + flowX * 0.5);
+          }
+          // Subtle 3D weaving depth & sheen while gliding through the right-margin skyway.
+          const sArc = Math.sin(Math.PI * clamp(flightAge / 1.8, 0, 1));
+          flowZ += 14 * Math.sin(flightAge * 2.8 + dot.seed * 6.28) * sArc;
+          point.shine = Math.max(point.shine, 0.14 * sArc);
+          if (inTargetBand && Math.hypot(dot.x - x, dot.y - y) < 8 && Math.hypot(dot.vx, dot.vy) < 24) {
+            dot.scrollFlight = false;
+          }
+        } else if (dot.scrollFlight) {
+          dot.scrollFlight = false;
         }
-        if (onWater && moves[0]?.ripple) {
-          const settle = smoothstep(0, 1.55, flightAge);
-          const pull = 3.6 + (spring.pull - 3.6) * settle;
-          advance(dot, flowX, flowY, z, dt, {pull, damping: spring.damping});
+        if (!dot.scrollFlight) dot.releaseAt = undefined;
+        if (isWave && onString) {
+          // Axial motion feeds the orbit. Once the wave passes, drag
+          // dissipates the remaining transverse energy continuously.
+          const passage = waveSweepAt === null ? time : waveSweepAt + (1 - dot.nodeU) / WAVE_SPEED;
+          const age = dot.waveJoin ? Math.max(0, time - Math.max(passage, dot.contactAt)) : 0;
+          if (age > 0 && !dot.coupled) {
+            // Axial braking loads the string in the direction of the twist.
+            // Drive each bead once, then let tension carry the reflected wave.
+            dot.coupled = true;
+            const angle = box.turns * 2 * Math.PI * dot.nodeU;
+            const impulse = Math.min(1, Math.abs(dot.vx) / box.half * 4) * 0.16;
+            thread.inject?.(dot.nodeU, impulse * Math.cos(angle), impulse * Math.sin(angle), 0.018);
+          }
+          const amplitude = dot.waveJoin ? Math.exp(-ORBIT_DRAG * age) : 0;
+          followString(dot, box, dot.waveJoin ? dot.joinRide : dot.nodeU, amplitude, point);
+          flowY = point.y;
+          flowZ = point.z;
+          if (amplitude * box.lift < 0.5 && Math.abs(dot.x - x) < 1) dot.waveJoin = false;
+        }
+        if (onString) {
+          flowX += point.x;
+          point.size = anchors.wave.grain / (box.grain * perspective);
+          point.pulse = 0;
+          customSpring = {pull: 10, damping: 0.85, coherent: true};
+        } else if (dot.scrollFlight || dot.waveJoin) {
+          // Resolve more beads as the stream opens into a scene. Keep a
+          // stable subset in the narrow skyway so the flight stays dotted.
+          const assemble = dot.scrollFlight ? 1 - smoothstep(8, 70, Math.hypot(dot.x - x, dot.y - y)) : 0;
+          const visible = dot.seed2 < clamp((width - corridor.colRight) / 470, 0.17, 0.36);
+          const grain = anchors.wave.grain / (box.grain * perspective);
+          const alpha = visible ? 0.76 : 0;
+          point.size = grain + (point.size - grain) * assemble;
+          point.alpha = alpha + (point.alpha - alpha) * assemble;
+          if (!isWave) point.tone = 2.5 + (point.tone - 2.5) * assemble;
+          point.pulse *= assemble;
+          point.shine *= 0.32 + 0.68 * assemble;
+        }
+        if (customSpring) {
+          // A bounded spring force gives long flights a finite cruising speed.
+          // Keep integrating real frame time; never fast-forward a late arrival.
+          const dx = flowX - dot.x;
+          const dy = flowY - dot.y;
+          const reach = Math.hypot(dx, dy);
+          const forceScale = 1 / Math.sqrt(1 + (reach / 130) ** 2);
+          advance(dot, dot.x + dx * forceScale, dot.y + dy * forceScale, flowZ, dt, customSpring);
         } else if (point.leaf) {
-          advance(dot, flowX, flowY, z, dt, leafSpring);
+          advance(dot, flowX, flowY, flowZ, dt, leafSpring);
         } else {
-          advance(dot, flowX, flowY, z, dt * (1 + 0.85 * travel), spring);
+          advance(dot, flowX, flowY, flowZ, dt, spring);
+        }
+        // Deflect AFTER advance(), including bough recoil on narrow screens,
+        // so spring integration never pulls any dot behind the portrait circle.
+        if (dot.waveJoin || dot.scrollFlight || form === "branch") {
+          const pdx = dot.x - corridor.photoCx;
+          const pdy = dot.y - corridor.photoCy;
+          const pDist = Math.hypot(pdx, pdy);
+          const pSafe = corridor.photoR + (dot.waveJoin || dot.scrollFlight ? 4 : 1);
+          if (pDist < pSafe) {
+            const nx = pDist > 0.5 ? pdx / pDist : 1;
+            const ny = pDist > 0.5 ? pdy / pDist : 0.2;
+            dot.x = corridor.photoCx + nx * pSafe;
+            dot.y = corridor.photoCy + ny * pSafe;
+            const vn = dot.vx * nx + dot.vy * ny;
+            if (vn < 0) {
+              dot.vx -= 1.15 * vn * nx;
+              dot.vy -= 1.15 * vn * ny;
+            }
+          }
+        }
+        if (joinInkDark > 0.01) {
+          point.tone = Math.max(0, point.tone * (1 - joinInkDark * 0.78));
         }
       }
       dot.anchorX = box.x;
       dot.anchorY = box.y;
-      if (form === "wave" && !dot.condensed && !snap && !still &&
-          Math.abs(dot.y - anchors.wave.y) < 22 &&
-          Math.abs(dot.x - anchors.wave.x) < anchors.wave.half * 0.98) {
-        // Momentum conservation on condensation (branch -> wave): incoming quanta deposit
-        // their transverse landing velocity into the live 1D open-string PDE field.
-        dot.condensed = true;
-        if (thread.inject) {
-          const uLand = clamp(0.5 + (dot.x - anchors.wave.x) / (2 * anchors.wave.half), 0.02, 0.98);
-          thread.inject(
-            uLand,
-            clamp(dot.vy * 0.0085, -1.6, 1.6),
-            clamp((dot.vx * 0.006 + (dot.flank || 1) * 0.45), -1.4, 1.4),
-            0.011
-          );
-          threadDisturbed = true;
-        }
-      }
-      if ((form === "wave" || dot.mastheadFlight) &&
-          Math.abs(dot.y - anchors.wave.y) < 34 &&
-          Math.abs(dot.x - anchors.wave.x) < anchors.wave.half * 1.05) {
-        inTideBand++;
+      dot.onString = onString;
+      if (!sceneReady && form === active && Math.hypot(dot.x - x, dot.y - y) < 18 && Math.hypot(dot.vx, dot.vy) < 72) {
+        sceneArrived++;
       }
       if (dot.y < nextTop) nextTop = dot.y;
       if (dot.y > nextBottom) nextBottom = dot.y;
-      const depth = clamp(dot.z / box.half, -1, 1);
-      // A short flash would otherwise fade behind the moving pulse.
-      const inkRate = tint + (1 - tint) * point.pulse;
-      const colors = form === "wave" ? palette.tide : palette.colors;
-      const highlight = form === "wave" ? colors[4] : palette.colors[3];
-      const tone = clamp(point.tone, 0, colors.length - 1);
+      let depth = clamp(dot.z / box.half, -1, 1);
+      if (onString) {
+        const core = anchors.wave;
+        const coreU = clamp(0.5 + (dot.x - core.x) / (2 * core.half), 0, 1);
+        thread.sample?.(coreU, stringSample);
+        depth = clamp((dot.z - stringSample.dz) / Math.max(4, core.lift * 0.9), -1, 1);
+      }
+      if (held && !snap) depth = dot.renderDepth ?? depth;
+      else dot.renderDepth = depth;
+      // Freeze rendered appearance on pause (including mid-join darkening, fade,
+      // pulse tint, and bloom sprite choice) while still allowing scroll shifts.
+      const heldFrame = held && !snap;
+      const inkRate = snap ? 1 : (held ? 0 : tint + (1 - tint) * point.pulse);
+      const useTide = isWave || onString;
+      const colors = useTide ? palette.tide : palette.colors;
+      const highlight = useTide ? colors[4] : palette.colors[3];
+      const rawTone = clamp(point.tone, 0, colors.length - 1);
+      const rawCaustic = useTide ? point.caustic : 0;
+      if (!heldFrame) {
+        dot.tone = rawTone;
+        dot.caustic = rawCaustic;
+        dot.fade = point.fade;
+      }
+      const tone = heldFrame ? dot.tone : rawTone;
+      const caustic = heldFrame ? dot.caustic : rawCaustic;
+      const fade = heldFrame ? dot.fade : point.fade;
       const low = Math.floor(tone);
       const high = Math.ceil(tone);
       const fraction = tone - low;
-      const caustic = form === "wave" ? point.caustic : 0;
-      for (let channel = 0; channel < 3; channel++) {
-        const base = colors[low][channel];
-        let ink = base + (colors[high][channel] - base) * fraction;
-        if (caustic > 0.005) ink += (palette.causticColor[channel] - ink) * caustic;
-        let light = ink + (highlight[channel] - ink) * point.shine;
-        if (dot.splash > 0.01) {
-          const mist = palette.colors[dot.splash > 0.55 ? 3 : 4][channel];
-          light += (mist - light) * dot.splash * 0.72;
+      if (!heldFrame) {
+        for (let channel = 0; channel < 3; channel++) {
+          const base = colors[low][channel];
+          let ink = base + (colors[high][channel] - base) * fraction;
+          if (caustic > 0.005) ink += (palette.causticColor[channel] - ink) * caustic;
+          let light = ink + (highlight[channel] - ink) * point.shine;
+          if (dot.splash > 0.01) {
+            const mist = palette.colors[dot.splash > 0.55 ? 3 : 4][channel];
+            light += (mist - light) * dot.splash * 0.72;
+          }
+          if (onString) {
+            const near = Math.max(0, depth);
+            const far = Math.max(0, -depth);
+            light = light * (1 - 0.30 * far) + (highlight[channel] - light) * 0.25 * near;
+          }
+          dot.rgb[channel] += (light - dot.rgb[channel]) * inkRate;
         }
-        dot.rgb[channel] += (light - dot.rgb[channel]) * inkRate;
-      }
-      dot.radius += (point.size * box.grain * perspective - dot.radius) * inkRate;
-      dot.alpha += (point.alpha - dot.alpha) * inkRate;
-      if (useBloom) {
-        let targetGlow = 0;
-        if (form === "wave") {
-          targetGlow = clamp(Math.max((tone - 1.55) / 2.45, point.shine), 0, 1);
+        dot.radius += (point.size * box.grain * perspective - dot.radius) * inkRate;
+        dot.alpha += (point.alpha - dot.alpha) * inkRate;
+        if (useBloom) {
+          let targetGlow = 0;
+          if (useTide) {
+            targetGlow = clamp(Math.max((tone - 1.55) / 2.45, point.shine), 0, 1) * 0.4;
+          } else {
+            targetGlow = clamp(point.shine * 0.72 + (point.pulse || 0) * 0.85, 0, 1);
+          }
+          if (dot.splash > 0.05) targetGlow = Math.max(targetGlow, dot.splash * 0.65);
+          if (dot.scrollFlight && !onString) targetGlow = Math.min(targetGlow, 0.18);
+          dot.glow += (targetGlow - dot.glow) * inkRate;
         } else {
-          targetGlow = clamp(point.shine * 0.72 + (point.pulse || 0) * 0.85, 0, 1);
+          dot.glow = 0;
         }
-        if (dot.splash > 0.05) targetGlow = Math.max(targetGlow, dot.splash * 0.65);
-        dot.glow += (targetGlow - dot.glow) * inkRate;
-      } else {
-        dot.glow = 0;
       }
       // In a narrow layout the clipping windows can be hundreds of pixels
       // apart. Keep the springs running without painting invisible particles.
       if (!wide && !openings.some(rect => inside(rect, dot.x, dot.y, 6))) continue;
-      const alpha = clamp(dot.alpha * point.fade * (1 + depth * 0.28 + dot.splash * 0.16), 0, 1);
+      const alpha = clamp(dot.alpha * fade * (1 + depth * 0.28 + dot.splash * 0.16), 0, 1);
       if (alpha < 0.004) continue;
-      const radius = Math.max(0.25, dot.radius * (1 + 0.32 * depth + 0.18 * dot.splash));
+      if (onString) wrapScene = true;
+      const depthScale = isWave || dot.scrollFlight ? 0.11 : 0.32;
+      const radius = Math.max(0.25, dot.radius * (1 + depthScale * depth + 0.18 * dot.splash));
       rX[i] = dot.x;
       rY[i] = dot.y;
-      rZ[i] = dot.z;
+      rZ[i] = depth;
       rR[i] = radius;
       rA[i] = alpha;
       rGlow[i] = dot.glow;
       rFill[i] = 'rgb(' + Math.round(dot.rgb[0]) + ',' + Math.round(dot.rgb[1]) + ',' + Math.round(dot.rgb[2]) + ')';
       if (useBloom && dot.glow > 0.03) {
         const sp = palette.sprites;
-        if (form === "wave" && caustic > 0.13) {
+        if (useTide && caustic > 0.13) {
           rSprite[i] = sp.water;
-        } else if (form !== "wave" && (dot.splash > 0.35 || (tone > 3.5 && tone < 4.5))) {
+        } else if (!useTide && (dot.splash > 0.35 || (tone > 3.5 && tone < 4.5))) {
           rSprite[i] = sp.water;
         } else if (tone > 6.3) {
           rSprite[i] = sp.violet;
         } else if (tone > 4.5 && tone < 5.6) {
           rSprite[i] = sp.rose;
         } else {
-          const maxTone = form === "wave" ? 4 : 3;
+          const maxTone = useTide ? 4 : 3;
           const seaIdx = Math.min(7, Math.max(0, Math.round((1 - clamp(tone / maxTone, 0, 1)) * 7)));
           rSprite[i] = sp.sea[seaIdx];
         }
@@ -2139,10 +2311,13 @@
       }
       rOrder[rCount++] = i;
     }
-    const nextCover = smoothstep(35, 420, inTideBand);
-    if (Math.abs(nextCover - thread.tideCover) > 0.004) {
-      thread.tideCover = nextCover;
-      thread.wakeUp?.();
+    if (thread.canvas) thread.canvas.style.visibility = wrapScene ? "hidden" : "";
+    if (!still && !reduceMotion && active in sceneClock) {
+      if (!sceneReady && sceneArrived >= TOTAL * 0.82) {
+        sceneReady = true;
+        if (active === "branch" && !waveFormed) heroNextAt = time + BRANCH_DURATION;
+      }
+      if (sceneReady && dt > 0) sceneClock[active] += dt;
     }
     if (nextTop <= nextBottom) { flockTop = nextTop; flockBottom = nextBottom; }
     // Sort active slice back-to-front so far strands sit behind near crests.
@@ -2151,29 +2326,39 @@
       activeOrder.sort((a, b) => (rZ[a] - rZ[b]) || (a - b));
       for (let k = 0; k < rCount; k++) rOrder[k] = activeOrder[k];
     }
-    // Pass 1: velvety soft quadratic-falloff halos drawn under ALL crisp dots,
-    // matching codewhale.net's two-pass renderer (radius * 5.2, strength 0.34).
-    if (useBloom) {
+    function paintLayer(front) {
+      // Render bloom and crisp beads together on each side of the host, so a
+      // far-side halo cannot be painted over a foreground crossing.
+      if (useBloom) {
+        for (let k = 0; k < rCount; k++) {
+          const idx = rOrder[k];
+          if (wrapScene && (rZ[idx] >= 0) !== front) continue;
+          const glow = rGlow[idx];
+          const sprite = rSprite[idx];
+          if (!sprite || glow <= 0.03) continue;
+          const haloR = rR[idx] * 5.2;
+          ctx.globalAlpha = clamp(rA[idx] * glow * 0.34, 0, 1);
+          ctx.drawImage(sprite, rX[idx] - haloR, rY[idx] - haloR, haloR * 2, haloR * 2);
+        }
+      }
       for (let k = 0; k < rCount; k++) {
         const idx = rOrder[k];
-        const glow = rGlow[idx];
-        const sprite = rSprite[idx];
-        if (!sprite || glow <= 0.03) continue;
-        const haloR = rR[idx] * 5.2;
-        ctx.globalAlpha = clamp(rA[idx] * glow * 0.34, 0, 1);
-        ctx.drawImage(sprite, rX[idx] - haloR, rY[idx] - haloR, haloR * 2, haloR * 2);
+        if (wrapScene && (rZ[idx] >= 0) !== front) continue;
+        ctx.globalAlpha = rA[idx];
+        ctx.fillStyle = rFill[idx];
+        ctx.beginPath();
+        ctx.arc(rX[idx], rY[idx], rR[idx], 0, Math.PI * 2);
+        ctx.fill();
       }
     }
-    // Pass 2: razor-sharp solid dots cleanly on top of the atmospheric bloom.
-    for (let k = 0; k < rCount; k++) {
-      const idx = rOrder[k];
-      ctx.globalAlpha = rA[idx];
-      ctx.fillStyle = rFill[idx];
-      ctx.beginPath();
-      ctx.arc(rX[idx], rY[idx], rR[idx], 0, Math.PI * 2);
-      ctx.fill();
+    if (wrapScene && thread.canvas && tRect?.width && tRect?.height) {
+      paintLayer(false);
+      ctx.globalAlpha = 1;
+      ctx.drawImage(thread.canvas, tRect.left, tRect.top, tRect.width, tRect.height);
+      paintLayer(true);
+    } else {
+      paintLayer(true);
     }
-    if (nextTop <= nextBottom) { flockTop = nextTop; flockBottom = nextBottom; }
     if (threadDisturbed) {
       for (let j = 1; j < thread.count - 1; j++) {
         const off = thread.offsets[j];
@@ -2222,27 +2407,25 @@
     schedule();
   }
 
-  function init([perched, flying]) {
+  function init(perched) {
     const bird = cellsToModel(sample(perched, 52, 39, FALLBACK_PERCH_52), 52, 39, -0.82, 0.57);
     const mini = cellsToModel(sample(perched, 36, 27, FALLBACK_MINI_36), 36, 27, -0.82, 0.57);
-    const wing = cellsToModel(sample(flying, 60, 45, FALLBACK_SOAR_60), 60, 45, -0.78, -0.45);
-    const flight = [];
     for (let i = 0; i < TOTAL; i++) {
       const seed = fract(Math.sin(37.719 + (i + 1) * 91.173) * 24634.6345);
       const seed2 = fract(Math.sin(19.311 + (i + 1) * 53.791) * 31415.9265);
-      const feather = wing[Math.floor(i * wing.length / TOTAL)];
-      flight.push(feather);
       dots.push({
         x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, radius: 0, alpha: 0, glow: 0,
+        tone: 0, caustic: 0, fade: 1,
         rgb: [0, 0, 0], seed, seed2,
         rate: 0.8 + 0.42 * seed, curve: 0.24 + 0.32 * seed,
         // Peel beak to tail, then let the bough follow briskly off the branch snap.
         rippleLag: bird[i] ? 0.02 + 0.34 * bird[i].along + 0.04 * seed : 0,
-        lag: 1.25 * (bird[i] || feather).along + 0.42 * seed,
-        step: -1, since: 0, splash: 0
+        lag: 1.25 * (bird[i] ? bird[i].along : i / TOTAL) + 0.42 * seed,
+        step: -1, departAt: 0, splash: 0
       });
     }
-    evaluate = createSceneEvaluator(bird, mini, flight);
+    evaluate = createSceneEvaluator(bird, mini);
+    document.querySelector("nav#main")?.appendChild(button);
     for (const [id, form] of [["research", "pitcher"], ["blog", "quill"], ["projects", "craft"]]) {
       const section = document.getElementById(id)?.closest(".outline-2");
       const closing = section?.querySelector(".outline-text-2 > p:last-of-type");
@@ -2412,7 +2595,7 @@
     });
     theme.addEventListener("change", () => {
       palette = readPalette();
-      snap = true;
+      snap = reduced.matches || held;
       schedule();
     });
     measure();
@@ -2428,18 +2611,18 @@
     if (!host || host.querySelector("canvas")) return;
     const threadCanvas = document.createElement("canvas");
     host.appendChild(threadCanvas);
+    thread.canvas = threadCanvas;
     const tCtx = threadCanvas.getContext("2d");
     if (!tCtx) return;
 
-    const MAX_COUNT = 92;
     const wakeT = {x: 0, y: 0, vx: 0, vy: 0, strength: 0, ts: 0};
-    const offsets = Array.from({length: MAX_COUNT}, () => ({
-      dx: 0, dy: 0, dz: 0, vx: 0, vy: 0, vz: 0, glint: 0
+    const offsets = Array.from({length: MAX_NODES}, () => ({
+      dx: 0, dy: 0, dz: 0, vx: 0, vy: 0, vz: 0, glint: 0, excitation: 0
     }));
-    const posX = new Float32Array(MAX_COUNT);
-    const posY = new Float32Array(MAX_COUNT);
-    const vyPrev = new Float32Array(MAX_COUNT);
-    const vzPrev = new Float32Array(MAX_COUNT);
+    const posX = new Float32Array(MAX_NODES);
+    const posY = new Float32Array(MAX_NODES);
+    const vyPrev = new Float32Array(MAX_NODES);
+    const vzPrev = new Float32Array(MAX_NODES);
     thread.posX = posX;
     thread.posY = posY;
     thread.offsets = offsets;
@@ -2447,12 +2630,18 @@
     let stringActive = false;
     let tw = 0, th = 0, tdpr = 1, tVisible = true, tFrame = 0, tLast = 0;
 
+    function focusAt(u) {
+      return thread.focusX !== null && thread.focusAmt > 0.01
+        ? thread.focusAmt * Math.exp(-(((u * 2 - 1 - thread.focusX) / 0.13) ** 2))
+        : 0;
+    }
+
     // Continuous linear interpolation of the transverse wave displacement (dy, dz)
     // and local energy glint at normalized wave coordinate u in [0, 1].
     thread.sample = (u, outObj) => {
       const count = thread.count;
       if (count < 4) {
-        outObj.dy = outObj.dz = outObj.glint = 0;
+        outObj.dy = outObj.dz = outObj.glint = outObj.excitation = 0;
         return;
       }
       const s = clamp(u, 0, 1) * (count - 1);
@@ -2461,18 +2650,19 @@
       const f = s - i0;
       const o0 = offsets[i0];
       const o1 = offsets[i1];
-      outObj.dy = o0.dy + (o1.dy - o0.dy) * f;
+      outObj.dy = o0.dy + (o1.dy - o0.dy) * f - 3 * focusAt(u);
       outObj.dz = o0.dz + (o1.dz - o0.dz) * f;
+      outObj.excitation = o0.excitation + (o1.excitation - o0.excitation) * f;
       outObj.glint = o0.glint + (o1.glint - o0.glint) * f;
     };
 
     // Localized transverse momentum transfer into the pinned wave line (respecting
     // fixed endpoints idx = 0 and idx = count - 1), launching smooth left/right packets.
     thread.inject = (u, impulseY, impulseZ, glintAdd = 0) => {
-      const count = thread.count || MAX_COUNT;
+      const count = thread.count || MAX_NODES;
       if (reduced.matches || held || count < 6) return;
       const center = clamp(u, 0.02, 0.98) * (count - 1);
-      const rad = 6.5;
+      const rad = 0.066 * (count - 1);
       const lo = Math.max(1, Math.floor(center - rad));
       const hi = Math.min(count - 2, Math.ceil(center + rad));
       for (let j = lo; j <= hi; j++) {
@@ -2488,22 +2678,6 @@
       scheduleThread();
     };
 
-    function exciteCenterPulse(gain = 1) {
-      const count = thread.count || MAX_COUNT;
-      if (reduced.matches || held || count < 4) return;
-      for (let i = 1; i < count - 1; i++) {
-        const u = i / (count - 1);
-        const a = u * 2 - 1;
-        const env = Math.exp(-((a * 2.6) ** 2));
-        offsets[i].vy += 58 * gain * env;
-        offsets[i].vz += 46 * gain * a * env;
-        offsets[i].glint = Math.min(1, offsets[i].glint + 0.34 * gain * env);
-      }
-      stringActive = true;
-      scheduleThread();
-    }
-    thread.exciteCenter = exciteCenterPulse;
-
     function resizeThread() {
       const r = host.getBoundingClientRect();
       if (!r.width || !r.height) return;
@@ -2513,6 +2687,7 @@
       threadCanvas.width = Math.round(tw * tdpr);
       threadCanvas.height = Math.round(th * tdpr);
       tCtx.setTransform(tdpr, 0, 0, tdpr, 0, 0);
+      cancelAnimationFrame(tFrame);
       drawThread(performance.now());
     }
 
@@ -2522,12 +2697,12 @@
       tFrame = 0;
       if (!tw || !th || document.hidden) return;
       const still = reduced.matches || held;
-      const dt = tLast && !still ? clamp((now - tLast) / 1000, 0.001, 0.05) : 0;
+      const dt = tLast && !still ? clamp((now - tLast) / 1000, 0, 0.05) : 0;
       tLast = now;
       wakeT.strength *= Math.exp(-5.2 * dt);
 
-      const focusGoal = thread.focusX !== null ? 1 : 0;
-      thread.focusAmt += (focusGoal - thread.focusAmt) * (still ? 1 : 1 - Math.exp(-7 * dt));
+      const focusGoal = thread.focusX !== null && !reduced.matches ? 1 : 0;
+      thread.focusAmt += (focusGoal - thread.focusAmt) * (reduced.matches ? 1 : 1 - Math.exp(-7 * dt));
 
       const dark = theme.matches;
       const restColor = dark ? palette.sea[3] : palette.colors[1];
@@ -2536,8 +2711,7 @@
       const glintColor = dark ? palette.sea[0] : palette.colors[0];
       const linkTint = palette.linkTints[thread.focusKind] || palette.colors[4];
       const threadBloom = dark && palette.glow > 0 && palette.sprites;
-      const t = reduced.matches ? 0 : time;
-      const COUNT = tw < 340 ? 64 : MAX_COUNT;
+      const COUNT = nodeCount(tw);
       thread.count = COUNT;
       const midY = th * 0.5;
 
@@ -2545,10 +2719,10 @@
       // endpoints at idx = 0 and idx = COUNT - 1.
       if (!still && dt > 0) {
         offsets[0].dx = offsets[0].dy = offsets[0].dz = 0;
-        offsets[0].vx = offsets[0].vy = offsets[0].vz = offsets[0].glint = 0;
+        offsets[0].vx = offsets[0].vy = offsets[0].vz = offsets[0].glint = offsets[0].excitation = 0;
         const lastIdx = COUNT - 1;
         offsets[lastIdx].dx = offsets[lastIdx].dy = offsets[lastIdx].dz = 0;
-        offsets[lastIdx].vx = offsets[lastIdx].vy = offsets[lastIdx].vz = offsets[lastIdx].glint = 0;
+        offsets[lastIdx].vx = offsets[lastIdx].vy = offsets[lastIdx].vz = offsets[lastIdx].glint = offsets[lastIdx].excitation = 0;
 
         // Local pointer brush injects pure transverse (vy, vz) wave packets (keeping
         // longitudinal spacing uniform) that split left/right and reflect off pinned ends.
@@ -2574,13 +2748,12 @@
           }
         }
 
-        const scale2 = (lastIdx / (MAX_COUNT - 1)) ** 2;
-        const tension = 12800 * scale2;
+        const scale2 = (lastIdx / (MAX_NODES - 1)) ** 2;
+        const tension = (WAVE_SPEED * lastIdx) ** 2;
         // Kelvin-Voigt Laplacian velocity damping kills high-frequency zigzag modes
         // while leaving smooth long wave packets lively and luminous.
-        const visc = 18 * scale2;
-        const k0 = 11;
-        const damp = 1.65;
+        const visc = 4.5 * scale2;
+        const damp = 0.38;
         const maxDisp = 11.0;
         const SUB = 8;
         const h = dt / SUB;
@@ -2595,8 +2768,8 @@
             const lapZ = offsets[i - 1].dz - 2 * o.dz + offsets[i + 1].dz;
             const lapVy = vyPrev[i - 1] - 2 * vyPrev[i] + vyPrev[i + 1];
             const lapVz = vzPrev[i - 1] - 2 * vzPrev[i] + vzPrev[i + 1];
-            o.vy += (tension * lapY + visc * lapVy - k0 * o.dy - damp * o.vy) * h;
-            o.vz += (tension * lapZ + visc * lapVz - k0 * o.dz - damp * o.vz) * h;
+            o.vy += (tension * lapY + visc * lapVy - damp * o.vy) * h;
+            o.vz += (tension * lapZ + visc * lapVz - damp * o.vz) * h;
           }
           for (let i = 1; i < lastIdx; i++) {
             const o = offsets[i];
@@ -2632,118 +2805,102 @@
           }
           const slopeY = (offsets[i + 1].dy - offsets[i - 1].dy) * 0.5;
           const slopeZ = (offsets[i + 1].dz - offsets[i - 1].dz) * 0.5;
-          const eDensity = Math.hypot(o.vy, o.vz) * 0.0055 + Math.hypot(slopeY, slopeZ) * Math.sqrt(tension) * 0.0045;
-          o.glint = Math.max(o.glint * glintDecay, clamp(eDensity - 0.06, 0, 1));
+          // Local wave energy per unit mass is (v² + c² |slope|²) / 2.
+          // Its square root drives the tracers. Only the light has an afterglow.
+          const speed2 = o.vy ** 2 + o.vz ** 2;
+          const strain2 = tension * (slopeY ** 2 + slopeZ ** 2);
+          o.excitation = Math.min(1, Math.sqrt(speed2 + strain2) / 90);
+          o.glint = Math.max(o.glint * glintDecay, o.excitation);
         }
-      } else if (still) {
+      } else if (reduced.matches) {
         for (let i = 0; i < COUNT; i++) {
           const o = offsets[i];
-          o.dx = o.dy = o.dz = o.vx = o.vy = o.vz = o.glint = 0;
+          o.dx = o.dy = o.dz = o.vx = o.vy = o.vz = o.glint = o.excitation = 0;
         }
       }
 
       let maxEnergy = 0;
       tCtx.clearRect(0, 0, tw, th);
-      const restingFade = 1 - 0.96 * thread.tideCover;
-      if (restingFade > 0.015) {
-        const tDots = [];
+      const tDots = [];
 
-        for (let idx = 0; idx < COUNT; idx++) {
-          const u = idx / (COUNT - 1);
-          const a = u * 2 - 1;
-          // Keep the resting single wave clearest over the central link column while
-          // pinning both endpoints at u = 0, 1 so reflected packets light them up.
-          const sinU = Math.sin(Math.PI * u);
-          const edge = sinU ** 1.75;
-          const waveReach = sinU ** 0.55;
-          const focusBell = thread.focusX !== null && thread.focusAmt > 0.01
-            ? thread.focusAmt * Math.exp(-(((a - thread.focusX) / 0.13) ** 2))
-            : 0;
-          const breathe = still ? 0 : 0.42 * edge * Math.sin(0.95 * t - Math.abs(a) * 4.2);
+      for (let idx = 0; idx < COUNT; idx++) {
+        const u = idx / (COUNT - 1);
+        // Keep the resting single wave clearest over the central link column while
+        // pinning both endpoints at u = 0, 1 so reflected packets light them up.
+        const sinU = Math.sin(Math.PI * u);
+        const edge = sinU ** 1.75;
+        const waveReach = sinU ** 0.55;
+        const focusBell = focusAt(u);
+        const off = offsets[idx];
+        const energy = Math.abs(off.dy) + Math.abs(off.dz) + Math.abs(off.dx)
+          + (Math.abs(off.vy) + Math.abs(off.vz)) * 0.03 + off.glint;
+        if (energy > maxEnergy) maxEnergy = energy;
 
-          const off = offsets[idx];
-          const energy = Math.abs(off.dy) + Math.abs(off.dz) + Math.abs(off.dx)
-            + (Math.abs(off.vy) + Math.abs(off.vz)) * 0.03 + off.glint;
-          if (energy > maxEnergy) maxEnergy = energy;
+        const px = u * tw + off.dx;
+        const py = midY - 3.0 * focusBell + off.dy;
+        posX[idx] = px;
+        posY[idx] = py;
 
-          const px = u * tw + off.dx;
-          const py = midY + breathe - 3.0 * focusBell + off.dy;
-          posX[idx] = px;
-          posY[idx] = py;
+        const amp = Math.hypot(off.dy, off.dz);
+        const vib = smoothstep(0.16, 4.4, amp) * waveReach;
+        const zNorm = clamp(off.dz / 6.0, -1, 1);
+        const localGlint = off.glint * waveReach;
+        const nearBoost = Math.max(0, zNorm) * vib;
+        const farBoost = Math.max(0, -zNorm) * vib;
+        const glow = clamp(Math.max(localGlint, nearBoost * 0.72), 0, 1);
 
-          const amp = Math.hypot(off.dy, off.dz);
-          const vib = smoothstep(0.16, 4.4, amp) * waveReach;
-          const zNorm = clamp(off.dz / 6.0, -1, 1);
-          const localGlint = off.glint * waveReach;
-          const nearBoost = Math.max(0, zNorm) * vib;
-          const farBoost = Math.max(0, -zNorm) * vib;
-          const glow = clamp(Math.max(localGlint, nearBoost * 0.72), 0, 1);
+        const depthScale = 1 + 0.26 * zNorm * vib;
+        const rad = Math.max(
+          0.70,
+          (1.02 + 0.46 * Math.max(edge, vib * 0.85)) * depthScale * (1 + 0.34 * localGlint + 0.14 * focusBell)
+        );
+        const alpha = clamp(
+          (dark ? 0.58 : 0.78) * (0.04 + 0.96 * edge) * (1 - 0.18 * farBoost)
+          + glow * 0.44
+          + vib * 0.22
+          + focusBell * 0.28,
+          0,
+          1
+        );
 
-          const depthScale = 1 + 0.26 * zNorm * vib;
-          const rad = Math.max(
-            0.70,
-            (1.02 + 0.46 * Math.max(edge, vib * 0.85)) * depthScale * (1 + 0.34 * localGlint + 0.14 * focusBell)
-          );
-          const alpha = restingFade * clamp(
-            (dark ? 0.58 : 0.78) * (0.04 + 0.96 * edge) * (1 - 0.18 * farBoost)
-            + glow * 0.44
-            + vib * 0.22
-            + focusBell * 0.28,
-            0,
-            1
-          );
-
-          for (let ch = 0; ch < 3; ch++) {
-            let c = restColor[ch];
-            if (focusBell > 0.01) c += (linkTint[ch] - c) * focusBell * 0.74;
-            if (vib > 0.005) {
-              const polCol = zNorm >= 0
-                ? restColor[ch] + (nearColor[ch] - restColor[ch]) * (0.35 + 0.65 * zNorm)
-                : restColor[ch] + (farColor[ch] - restColor[ch]) * (0.32 + 0.68 * (-zNorm));
-              c += (polCol - c) * vib * 0.90;
-            }
-            if (localGlint > 0.01) c += (glintColor[ch] - c) * localGlint * 0.85;
-            colMix[ch] = Math.round(clamp(c, 0, 255));
+        for (let ch = 0; ch < 3; ch++) {
+          let c = restColor[ch];
+          if (focusBell > 0.01) c += (linkTint[ch] - c) * focusBell * 0.74;
+          if (vib > 0.005) {
+            const polCol = zNorm >= 0
+              ? restColor[ch] + (nearColor[ch] - restColor[ch]) * (0.35 + 0.65 * zNorm)
+              : restColor[ch] + (farColor[ch] - restColor[ch]) * (0.32 + 0.68 * (-zNorm));
+            c += (polCol - c) * vib * 0.90;
           }
-          const rgbStr = "rgb(" + colMix[0] + "," + colMix[1] + "," + colMix[2] + ")";
-          tDots.push({ px, py, rad, alpha, glow: Math.max(glow, focusBell * 0.55), rgbStr, isEmail: thread.focusKind === "email" && focusBell > 0.2 });
+          if (localGlint > 0.01) c += (glintColor[ch] - c) * localGlint * 0.85;
+          colMix[ch] = Math.round(clamp(c, 0, 255));
         }
-        if (threadBloom) {
-          const sp = palette.sprites;
-          for (let k = 0; k < tDots.length; k++) {
-            const d = tDots[k];
-            if (d.glow <= 0.05) continue;
-            const haloR = d.rad * 4.6;
-            tCtx.globalAlpha = clamp(d.alpha * d.glow * 0.28, 0, 1);
-            tCtx.drawImage(d.isEmail ? sp.water : sp.sea[1], d.px - haloR, d.py - haloR, haloR * 2, haloR * 2);
-          }
-        }
+        const rgbStr = "rgb(" + colMix[0] + "," + colMix[1] + "," + colMix[2] + ")";
+        tDots.push({ px, py, rad, alpha, glow: Math.max(glow, focusBell * 0.55), rgbStr, isEmail: thread.focusKind === "email" && focusBell > 0.2 });
+      }
+      if (threadBloom) {
+        const sp = palette.sprites;
         for (let k = 0; k < tDots.length; k++) {
           const d = tDots[k];
-          tCtx.globalAlpha = d.alpha;
-          tCtx.fillStyle = d.rgbStr;
-          tCtx.beginPath();
-          tCtx.arc(d.px, d.py, d.rad, 0, Math.PI * 2);
-          tCtx.fill();
+          if (d.glow <= 0.05) continue;
+          const haloR = d.rad * 4.6;
+          tCtx.globalAlpha = clamp(d.alpha * d.glow * 0.28, 0, 1);
+          tCtx.drawImage(d.isEmail ? sp.water : sp.sea[1], d.px - haloR, d.py - haloR, haloR * 2, haloR * 2);
         }
-      } else {
-        for (let idx = 0; idx < COUNT; idx++) {
-          const u = idx / (COUNT - 1);
-          const off = offsets[idx];
-          posX[idx] = u * tw + off.dx;
-          posY[idx] = midY + off.dy;
-          const energy = Math.abs(off.dy) + Math.abs(off.dz) + Math.abs(off.dx)
-            + (Math.abs(off.vy) + Math.abs(off.vz)) * 0.03 + off.glint;
-          if (energy > maxEnergy) maxEnergy = energy;
-        }
+      }
+      for (let k = 0; k < tDots.length; k++) {
+        const d = tDots[k];
+        tCtx.globalAlpha = d.alpha;
+        tCtx.fillStyle = d.rgbStr;
+        tCtx.beginPath();
+        tCtx.arc(d.px, d.py, d.rad, 0, Math.PI * 2);
+        tCtx.fill();
       }
 
       stringActive = maxEnergy > 0.025 || wakeT.strength > 0.01
         || Math.abs(focusGoal - thread.focusAmt) > 0.005;
       tCtx.globalAlpha = 1;
-      if (!still && (tVisible || stringActive)) {
-        tFrame = requestAnimationFrame(drawThread);
-      }
+      if (!still && stringActive) tFrame = requestAnimationFrame(drawThread);
     }
 
     function scheduleThread() {
@@ -2768,7 +2925,6 @@
           if (br.width > 0) {
             const linkCenter = (er.left + er.right) * 0.5;
             thread.focusX = clamp((linkCenter - br.left) / (br.width * 0.5) - 1, -0.92, 0.92);
-            thread.focusOffsetPx = linkCenter - (br.left + br.right) * 0.5;
           }
           thread.focusKind = kind;
           scheduleThread();
@@ -2777,7 +2933,6 @@
         const clearFocus = () => {
           if (thread.focusKind === kind) {
             thread.focusX = null;
-            thread.focusOffsetPx = 0;
             thread.focusKind = "";
             scheduleThread();
             schedule();
@@ -2797,18 +2952,6 @@
       Object.assign(wakeT, {x, y, vx, vy, strength: 1});
       scheduleThread();
     };
-    const addWaveEnergy = (u, amount, impulseY = 0.85, impulseZ = 0, glint = 0.40) => {
-      if (held || reduced.matches || perch !== "branch" || heroPhase !== "wave") return;
-      const uClamped = clamp(u, 0.06, 0.94);
-      tideTargetA = uClamped * 2 - 1;
-      // Gentle snap on low energy so a fresh tap blooms right where you touched; smooth glide once active.
-      if (tideEnergy < 0.14) waveOriginA = tideTargetA;
-      tideEnergy = clamp(tideEnergy + amount, 0, 1.35);
-      if (glint > 0 || Math.abs(impulseY) > 0.05) {
-        thread.inject(uClamped, impulseY, impulseZ, glint);
-      }
-      invalidate();
-    };
     host.addEventListener("pointermove", event => {
       if (held || reduced.matches) return;
       const rect = host.getBoundingClientRect();
@@ -2816,27 +2959,12 @@
       const ny = event.clientY - rect.top;
       const elapsed = wakeT.ts > 0 ? (event.timeStamp - wakeT.ts) / 1000 : 1;
       const dtMove = Math.max(0.008, elapsed);
-      const isTouch = event.pointerType === "touch";
       const moveX = event.movementX || (elapsed < 0.14 ? nx - wakeT.x : 0);
       const moveY = event.movementY || (elapsed < 0.14 ? ny - wakeT.y : 0);
       wakeT.ts = event.timeStamp;
       const vx = clamp(moveX / dtMove, -750, 750);
       const vy = clamp(moveY / dtMove, -750, 750);
       thread.brush(nx, ny, vx, vy);
-      if (perch === "branch" && heroPhase === "wave" && rect.width > 0) {
-        const distMove = Math.min(60, Math.hypot(moveX, moveY));
-        const speed = Math.hypot(vx, vy);
-        const gain = (distMove * 0.009 + clamp(speed / 900, 0, 0.24) * Math.min(dtMove * 12, 0.4))
-          * (isTouch ? 1.3 : 1);
-        const inj = speed > 55;
-        addWaveEnergy(
-          nx / rect.width,
-          gain,
-          inj ? clamp(vy * 0.0022, -1.1, 1.1) || 0.72 : 0,
-          inj ? clamp(vx * 0.0018, -0.9, 0.9) : 0,
-          inj ? 0.30 : 0
-        );
-      }
     });
     host.addEventListener("pointerdown", event => {
       if (held || reduced.matches) return;
@@ -2846,9 +2974,7 @@
       wakeT.x = nx;
       wakeT.y = ny;
       wakeT.ts = event.timeStamp;
-      if (perch === "branch" && heroPhase === "wave" && rect.width > 0) {
-        addWaveEnergy(nx / rect.width, 0.46, 0.95, 0, 0.44);
-      }
+      if (rect.width > 0) thread.inject(nx / rect.width, 4.2, 2.1, 0.85);
     });
     host.addEventListener("pointerleave", () => {
       wakeT.strength *= 0.25;
@@ -2862,7 +2988,11 @@
         tVisible = entry.isIntersecting;
         tLast = 0;
         if (tVisible) scheduleThread();
-        else { wakeT.strength = 0; cancelAnimationFrame(tFrame); tFrame = 0; }
+        else {
+          wakeT.strength = 0;
+          // Let an offscreen pulse dissipate before the next visit.
+          if (!stringActive) { cancelAnimationFrame(tFrame); tFrame = 0; }
+        }
       }).observe(host);
     }
     if (window.ResizeObserver) new ResizeObserver(resizeThread).observe(host);
@@ -2873,5 +3003,5 @@
     resizeThread();
   }
 
-  Promise.all([loadImage("./raven.svg"), loadImage("./raven-soar.svg")]).then(init);
+  loadImage("./raven.svg").then(init);
 })();
