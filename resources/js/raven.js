@@ -143,11 +143,18 @@
       const dp = Math.min(depthMap.get(c.gx + "," + c.gy) || 0, 5) / 5;
       const proj = (nx - 0.85) * axisX + (ny + 0.56) * axisY;
       const along = clamp(proj / 1.95, 0, 1);
+      // Give each feather a fixed position across the bird. Narrow the
+      // cross-section at the head, beak, tail and feet for front views.
+      const head = smoothstep(0.06, 0.49, nx) * (1 - smoothstep(-0.41, -0.15, ny));
+      const span = smoothstep(-0.99, -0.24, nx) * (1 - smoothstep(0.57, 0.94, nx));
+      const foot = smoothstep(0.21, 0.34, ny) * smoothstep(-0.12, 0.02, nx);
+      const girth = 0.09 + span * (0.31 - 0.18 * head - 0.30 * foot);
+      const seed = fract(Math.sin(c.gx * 12.9898 + c.gy * 78.233) * 43758.5453);
+      const lateral = girth * Math.sqrt(0.29 + 0.71 * dp) * (2 * seed - 1);
       list.push({
-        nx, ny,
+        nx, ny, head, lateral, seed,
         depth: dp,
         along,
-        seed: fract(Math.sin(c.gx * 12.9898 + c.gy * 78.233) * 43758.5453),
         baseTone: c.sheen
           ? 2.5 + 0.35 * dp
           : clamp(1.72 - 0.82 * (ny / aspect) - 0.5 * dp + 0.36 * nx, 0.06, 2.05)
@@ -609,15 +616,14 @@
       dot.strand = k % STRANDS;
       dot.column = COLUMNS - 1 - Math.floor(k / STRANDS);
     });
-    const tailDots = dots.slice(0, pLen).filter((dot, i) => perchModel[i].nx < -0.60);
+    const tailDots = perchModel.flatMap((d, i) => d.nx < -0.60 ? [dots[i]] : []);
     const pitcher = pitcherDots();
     const quill = quillDots();
     const terminal = terminalDots(TOTAL - mLen);
 
     // Articulate the head at the neck and leave the feet on the perch.
     function bird(d, scale, x, y, facing, time, tilt, out) {
-      const head = smoothstep(0.06, 0.49, d.nx) * (1 - smoothstep(-0.41, -0.15, d.ny));
-      const turn = tilt * head;
+      const turn = tilt * d.head;
       const neckX = d.nx - 0.44;
       const neckY = d.ny + 0.28;
       const breath = 0.011 * Math.sin(1.15 * time) * (1 - smoothstep(0, 0.40, d.ny));
@@ -693,20 +699,15 @@
           const fy = (target.y / scale - 0.575) * (1 + puff * 0.65);
           const rx = fx * Math.cos(footBow) - fy * Math.sin(footBow);
           const ry = fx * Math.sin(footBow) + fy * Math.cos(footBow);
-          const face = Math.cos(yaw);
-          const edgeFade = Math.abs(face);
-          const dZ = target.z;
-          // Pure coherent mirror-flip (no random horizontal scatter) with a soft fade
-          // through edge-on so the crisp dot-matrix lattice stays consistent on both sides.
-          target.x = perchX + face * scale * rx;
+          // The head leads slightly. Rotate the same dots through a rounded
+          // front view, returning to the exact grid at either profile.
+          const angle = yaw + 0.20 * Math.sin(yaw) * d.head;
+          const face = Math.cos(angle), side = Math.sin(angle);
+          target.x = perchX + scale * (face * rx + side * d.lateral);
           const seat = clamp((target.x - perchX) * slope, -0.15, 0.15) * seatMask;
           target.y = perchY + hopY + scale * ry + seat;
-          // Keep the raven's body convex toward the viewer when facing left (yaw = pi)
-          // instead of inverting depth behind the z=0 branch & foliage plane.
-          target.z = edgeFade * dZ;
-          // Fade completely before |cos(yaw)| compresses dots into a bright vertical band.
-          const fadeVis = smoothstep(0.18, 0.56, edgeFade);
-          target.fade = fadeVis * fadeVis;
+          target.z = Math.abs(face) * target.z + side * scale * 0.10 * (0.35 + rx);
+          target.fade = 1 - 0.24 * side * side;
         };
 
         const slopeL = (cradleY(xL + 0.08, box) - cradleY(xL - 0.08, box)) / 0.16;
@@ -737,9 +738,11 @@
 
         if (u <= 0) {
           evalLeftPose(out);
+          out.turning = (t >= 9 && t < 10.48) || (t >= 15.60 && t < 17.08);
           if ((t >= 8.90 && t <= 17.20) || (t >= 19.50 && t <= 21.55)) out.wink = 3;
         } else if (u >= 1) {
           evalRightPose(out);
+          out.turning = t >= 31.20 && t < 32.68;
           if ((t >= 24.45 && t <= 28.30) || (t >= 31.10 && t <= 35.90) || t >= RELEASE - 1.9) out.wink = 2;
         } else {
           const leftP = {x: 0, y: 0, z: 0, size: 1, tone: 1, shine: 0};
@@ -1135,6 +1138,7 @@
       out.alpha = 0.95;
       out.fade = 1;
       out.wink = 0;
+      out.turning = false;
       out.leaf = false;
       out.pulse = 0;
       switch (form) {
@@ -1706,6 +1710,8 @@
     {pull: 8.5, damping: 0.90},
     {pull: 5.2, damping: 0.91}
   ];
+  // Keep all feathers on the same clock through the hop and landing.
+  const turnSpring = {pull: 7.8, damping: 0.91, coherent: true};
   const stringSpring = {pull: 10, damping: 0.85, coherent: true};
   const leafSpring = {pull: 10, damping: 0.58};
   const motion = {
@@ -1939,11 +1945,11 @@
     } else if (!change && scrollImpulse) {
       dot.vy += scrollImpulse * (0.3 + 0.7 * dot.curve);
     }
-    if (wake.strength > 0.01) {
+    if (!wake.touch && wake.strength > 0.01) {
       const dx = dot.x - wake.x;
       const dy = dot.y - wake.y;
       const distance = Math.hypot(dx, dy);
-      const radius = wake.touch ? 54 : Math.min(96, box.half * 0.58);
+      const radius = Math.min(96, box.half * 0.58);
       if (distance < radius) {
         const impulse = (1 - distance / radius) ** 2 * wake.strength * dt;
         const repel = 14 * radius / Math.max(1, distance);
@@ -2187,6 +2193,8 @@
       const reach = Math.hypot(dx, dy);
       const forceScale = 1 / Math.sqrt(1 + (reach / 130) ** 2);
       advance(dot, dot.x + dx * forceScale, dot.y + dy * forceScale, flow.z, dt, flow.spring);
+    } else if (point.turning) {
+      advance(dot, flow.x, flow.y, flow.z, dt, turnSpring);
     } else if (point.leaf) {
       advance(dot, flow.x, flow.y, flow.z, dt, leafSpring);
     } else {
@@ -2196,6 +2204,23 @@
     }
     if (dot.waveJoin || dot.scrollFlight || form === "branch") deflectPortrait(dot, corridor);
     return onString;
+  }
+
+  // Keep the finger ripple local to the paint pass. A long swipe should
+  // leave the underlying perch, flight and string physics undisturbed.
+  function touchOffset(dot, rate) {
+    let x = 0, y = 0;
+    if (wake.touch && wake.strength > 0.01 && !dot.onString) {
+      const dx = dot.x - wake.x, dy = dot.y - wake.y;
+      const distance2 = (dx * dx + dy * dy) / (54 * 54);
+      if (distance2 < 1) {
+        const weight = wake.strength * (1 - distance2) ** 2;
+        x = weight * (0.34 * dx + 0.008 * wake.vx);
+        y = weight * (0.34 * dy + 0.008 * wake.vy);
+      }
+    }
+    dot.brushX += (x - dot.brushX) * rate;
+    dot.brushY += (y - dot.brushY) * rate;
   }
 
   function stageDot(i, dot, box, perspective, tint, useBloom) {
@@ -2269,8 +2294,8 @@
     if (alpha < 0.004) return false;
     const depthScale = isWave || dot.scrollFlight ? 0.11 : 0.32;
     const radius = Math.max(0.25, dot.radius * (1 + depthScale * depth + 0.18 * dot.splash));
-    rX[i] = dot.x;
-    rY[i] = dot.y;
+    rX[i] = dot.x + dot.brushX;
+    rY[i] = dot.y + dot.brushY;
     rZ[i] = depth;
     rR[i] = radius;
     rA[i] = alpha;
@@ -2399,7 +2424,8 @@
     ctx.beginPath();
     for (const rect of openings) ctx.rect(rect.left, rect.top, rect.width, rect.height);
     ctx.clip();
-    wake.strength *= Math.exp(-(wake.touch ? 8 : 4.5) * dt);
+    wake.strength = still ? 0 : wake.strength * Math.exp(-(wake.touch ? 8 : 4.5) * dt);
+    const brushRate = snap ? 1 : 1 - Math.exp(-18 * dt);
     const useBloom = theme.matches && !!palette.sprites;
     const lagScale = wide ? 1 : 0.30;
     const tint = snap ? 1 : 1 - Math.exp(-3.2 * dt);
@@ -2449,6 +2475,7 @@
       dot.anchorX = box.x;
       dot.anchorY = box.y;
       dot.onString = onString;
+      touchOffset(dot, brushRate);
       if (!sceneReady && form === active && Math.hypot(dot.x - x, dot.y - y) < 18 && Math.hypot(dot.vx, dot.vy) < 72) {
         sceneArrived++;
       }
@@ -2506,7 +2533,7 @@
       const seed2 = fract(Math.sin(19.311 + (i + 1) * 53.791) * 31415.9265);
       dots.push({
         x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, radius: 0, alpha: 0, glow: 0,
-        tone: 0, caustic: 0, fade: 1,
+        tone: 0, caustic: 0, fade: 1, brushX: 0, brushY: 0,
         rgb: [0, 0, 0], seed, seed2,
         rate: 0.8 + 0.42 * seed, curve: 0.24 + 0.32 * seed,
         // Peel beak to tail, then let the bough follow briskly off the branch snap.
@@ -2557,7 +2584,7 @@
     }
 
     // Chrome cancels pointer events once it takes over a pan. Passive touch
-    // samples keep a sideways brush responsive without blocking page scrolling.
+    // samples keep the brush responsive without blocking page scrolling.
     let stroke;
     function brush(event) {
       const start = event.type === "touchstart";
@@ -2565,13 +2592,9 @@
         stroke = null;
         return;
       }
-      const {clientX: x, clientY: y} = event.touches[0];
-      if (start) {
-        stroke = {x, y, startX: x, startY: y, at: event.timeStamp};
-      } else if (!stroke || Math.abs(y - stroke.startY) > Math.max(10, Math.abs(x - stroke.startX))) {
-        stroke = null;
-        return;
-      }
+      const {identifier, clientX: x, clientY: y} = event.touches[0];
+      if (start) stroke = {identifier, x, y, at: event.timeStamp};
+      if (stroke?.identifier !== identifier) return;
       const dt = Math.max(0.012, (event.timeStamp - stroke.at) / 1000);
       const vx = clamp((x - stroke.x) / dt, -700, 700);
       const vy = clamp((y - stroke.y) / dt, -700, 700);
@@ -2667,8 +2690,6 @@
     touchScreen.addEventListener("change", () => { resizeDirty = true; invalidate(); });
     window.addEventListener("resize", () => { resizeDirty = true; schedule(); });
     window.addEventListener("scroll", () => {
-      stroke = null;
-      if (wake.touch) wake.strength = 0;
       focused = null;
       scrollDirty = true;
       schedule();
