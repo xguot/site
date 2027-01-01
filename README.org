@@ -1,27 +1,11 @@
 #+title: xguo.info
 #+options: toc:nil num:nil
 
-Personal site at [[https://xguo.info][xguo.info]], written in Org mode and published with Emacs.
+My personal site ([[https://xguo.info][xguo.info]]), written in Org mode and published with Emacs.
 
-* Build
-
-Requires Emacs 28+, =htmlize=, and Make (=python3= for =serve=, =pdflatex= for =cv=).
+Requires Emacs 28+, =htmlize=, and Make (=python3= to preview).
 
 #+begin_src sh
-make          # build public/
-make check    # build and validate links/feeds
-make serve    # preview at http://localhost:8000
-make cv       # rebuild CV PDF into static/
-make clean    # remove generated files
+make serve    # build and preview at localhost:8000
+make check    # build and check links/feeds
 #+end_src
-
-* Layout
-
-| Path | Role |
-|------+------|
-| =org/= | Pages and blog posts |
-| =resources/= | CSS, fonts, and =raven.js= |
-| =static/= | Images, SVGs, demos, and CV PDF |
-| =publish.el= | Build, templates, feeds, and checks |
-| =docs/= | CV LaTeX source |
-| =.github/workflows/pages.yml= | GitHub Pages deploy |
