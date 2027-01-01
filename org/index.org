@@ -44,8 +44,6 @@
 
 [[file:research.org][All research →]]
 
-#+include: "recent-posts.inc.org" :minlevel 1
-
 * Selected Software
   :PROPERTIES:
   :CUSTOM_ID: projects
@@ -57,6 +55,8 @@
 - Contributions to [[https://github.com/quantumlib/Stim/pull/1099][Stim]] and [[https://github.com/neovim/neovim/pulls?q=is%3Apr+author%3Axguot][Neovim]].
 
 [[file:software.org][All software →]]
+
+#+include: "recent-posts.inc.org" :minlevel 1
 
 #+begin_export html
 <aside class="name-note" id="tommy-note" role="doc-footnote">

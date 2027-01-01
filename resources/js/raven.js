@@ -1498,7 +1498,7 @@
       }
       const startY = h2Rect ? h2Rect.bottom + 8 : secRect.top + 8;
       // Rest every scene flush on an existing site hairline rule:
-      // the next section's h2 border-bottom (research/writing), or .name-note border-top (software).
+      // the next section's h2 border-bottom (research/software), or .name-note border-top (writing).
       const note = section.querySelector(".name-note");
       const nextH2Rect = nextH2 ? nextH2.getBoundingClientRect() : null;
       const shelfY = note ? note.getBoundingClientRect().top : (nextH2Rect ? nextH2Rect.bottom : secRect.bottom);
@@ -2544,7 +2544,7 @@
     }
     evaluate = createSceneEvaluator(bird, mini);
     document.querySelector("nav#main")?.appendChild(button);
-    for (const [id, form] of [["research", "pitcher"], ["blog", "quill"], ["projects", "craft"]]) {
+    for (const [id, form] of [["research", "pitcher"], ["projects", "craft"], ["blog", "quill"]]) {
       const section = document.getElementById(id)?.closest(".outline-2");
       const closing = section?.querySelector(".outline-text-2 > p:last-of-type");
       if (!closing) continue;
