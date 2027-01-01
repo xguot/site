@@ -601,6 +601,7 @@
     branch.forEach((twig, index) => {
       const dot = dots[pLen + index];
       dot.rippleLag = 0.42 * (1 - stemPosition(twig)) + 0.05 * dot.curve;
+      dot.tipLag = stemPosition(twig) >= 0.94 ? (pLen + tipCount) / TOTAL : 0;
     });
     // Assign the outer fork, beak, tail and bough in order along the filament.
     dots.forEach((dot, i) => {
@@ -1215,8 +1216,8 @@
     pendingMove = {form, start: time + delay, ripple};
   }
 
-  function pluckString(u = 0.88) {
-    thread.inject?.(u, -4, 2, 0.55);
+  function pluckString() {
+    thread.inject?.(0.88, -4, 2, 0.55);
   }
 
   function beginFlight(dot, dest, departAt) {
@@ -1230,9 +1231,9 @@
     dot.coupled = false;
     dot.scrollFlight = !dot.waveJoin;
     dot.flightEntered = false;
-    // Grow the hero branch from trunk (u=0) through bird to outer tip (u=1)
-    // so the fork leaves arrive last instead of floating alone in mid-air.
-    const wavePos = dest === "branch" ? dot.nodeU : 1 - dot.nodeU;
+    // Delay only the outer fork on opening so it lands with its shoot while
+    // every other particle keeps its original right-to-left release timing.
+    const wavePos = 1 - dot.nodeU + (dest === "branch" ? (dot.tipLag || 0) : 0);
     dot.releaseAt = leaving && dot.scrollFlight ? departAt + wavePos / WAVE_SPEED : undefined;
   }
 
@@ -1758,7 +1759,7 @@
           d.alpha = 0;
           d.rgb = [...palette.colors[2]];
         }
-        pluckString(0.12);
+        pluckString();
         launchScrollFlight("branch", 0);
         pendingMove = null;
         snap = false;
