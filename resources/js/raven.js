@@ -1150,42 +1150,6 @@
   const ctx = canvas?.getContext("2d");
   if (!ctx) return;
 
-  // Sample the SVGs into the same canvas before sizing it to the viewport.
-  // Local file previews can block pixel reads, so keep the pre-sampled grids.
-  async function loadImage(path) {
-    const image = new Image();
-    image.src = path;
-    try {
-      await image.decode();
-      return image;
-    } catch {
-      return null;
-    }
-  }
-
-  function sample(image, cols, rows, fallback) {
-    if (!image) return rowsToCells(fallback);
-    canvas.width = cols;
-    canvas.height = rows;
-    ctx.drawImage(image, 0, 0, cols, rows);
-    let pixels;
-    try {
-      pixels = ctx.getImageData(0, 0, cols, rows).data;
-    } catch {
-      return rowsToCells(fallback);
-    }
-    const cells = [];
-    for (let gy = 0; gy < rows; gy++) {
-      for (let gx = 0; gx < cols; gx++) {
-        const offset = (gy * cols + gx) * 4;
-        if (pixels[offset + 3] < 112) continue;
-        if (cols === 36 && gx === 29 && gy === 3) continue;
-        cells.push({gx, gy, sheen: pixels[offset + 1] > 100});
-      }
-    }
-    return cells.length > 80 ? cells : rowsToCells(fallback);
-  }
-
   const content = document.getElementById("content");
   const intro = document.querySelector(".home-intro");
   const portrait = document.querySelector(".hero-portrait");
@@ -1214,6 +1178,7 @@
   const rGlow = new Float32Array(TOTAL);
   const rSprite = new Array(TOTAL);
   const rFill = new Array(TOTAL);
+  const rColor = new Int32Array(TOTAL).fill(-1);
   const rOrder = [];
   const thread = {
     count: 0,
@@ -1231,7 +1196,8 @@
     wakeUp: null
   };
   let palette = readPalette();
-  let evaluate, width, height, renderScale = 1, boxes, active, perch, focused;
+  let evaluate, width, height, renderScale = 1, geom, boxes, active, perch, focused;
+  let bufferCssH = 0, canvasShiftY = 0, lastTransform = "", lastWrapHidden = false;
   let last = 0, time = 0, frame = 0;
   let heroPhase = "branch", heroNextAt = BRANCH_DURATION, waveFormed = false;
   const sceneClock = {branch: INITIAL_BRANCH_AGE, pitcher: 0, craft: 2.55};
@@ -1240,7 +1206,7 @@
   let lastScrollY = scrollY, scrollImpulse = 0;
   let flockTop = 0, flockBottom = 0;
   let pendingMove = null;
-  let dirty = true, held = false, snap = true, recolor = false;
+  let dirty = true, scrollDirty = true, resizeDirty = false, held = false, snap = true, recolor = false;
   let linkLook = 0;
 
   // A new destination supersedes the previous one. Each dot departs once,
@@ -1324,19 +1290,32 @@
 
   function measure() {
     const nextWidth = document.documentElement.clientWidth;
-    if (nextWidth !== width) snap = true;
+    const nextHeight = innerHeight;
+    const nextScale = canvasScale(nextWidth, nextHeight);
+    const widthChanged = nextWidth !== width;
+    const scaleChanged = nextScale !== renderScale;
+    if (widthChanged) snap = true;
     width = nextWidth;
-    height = innerHeight;
-    renderScale = canvasScale(width, height);
-    // Mobile Chrome's 100vh includes the space behind its retractable bars.
-    // Keep the drawing surface in the same CSS pixels as the text rectangles.
-    canvas.style.height = height + "px";
+    height = nextHeight;
+    renderScale = nextScale;
     const pixelsX = Math.round(width * renderScale);
-    const pixelsY = Math.round(height * renderScale);
-    if (canvas.width !== pixelsX) canvas.width = pixelsX;
-    if (canvas.height !== pixelsY) canvas.height = pixelsY;
+    const targetY = Math.round(height * renderScale);
+    // Keep the backing store height steady across mobile URL-bar collapse/expand
+    // so WebKit does not reallocate and clear a full-screen buffer mid-scroll.
+    const toolbarChurn = touchScreen.matches && !widthChanged && !scaleChanged &&
+      canvas.height >= targetY && canvas.height - targetY <= Math.round(180 * renderScale);
+    const pixelsY = toolbarChurn ? canvas.height : targetY;
+    if (canvas.width !== pixelsX || canvas.height !== pixelsY) {
+      canvas.width = pixelsX;
+      canvas.height = pixelsY;
+    }
+    bufferCssH = pixelsY / renderScale;
+    const nextStyleH = bufferCssH + "px";
+    if (canvas.style.height !== nextStyleH) canvas.style.height = nextStyleH;
     ctx.setTransform(renderScale, 0, 0, renderScale, 0, 0);
-    invalidate();
+    dirty = true;
+    scrollDirty = true;
+    resizeDirty = false;
   }
 
   function inside(rect, x, y, pad = 0) {
@@ -1344,7 +1323,10 @@
       x >= rect.left - pad && x <= rect.left + rect.width + pad;
   }
 
-  function layout() {
+  // Measure DOM/text geometry once into document coordinates so scrolling only
+  // shifts cached rects instead of calling getClientRects() on every tick.
+  function measureGeometry() {
+    const sy0 = scrollY;
     const photo = portrait.getBoundingClientRect();
     const name = heading.getBoundingClientRect();
     const nav = document.querySelector("nav#main")?.getBoundingClientRect();
@@ -1357,7 +1339,7 @@
     const half = clamp((photo.left - 10) / 2.33, 1, photo.width / 2);
     const portraitR = photo.width / (2 * half);
     const branch = {
-      x: photo.left, y: photo.bottom,
+      x: photo.left, docY: photo.bottom + sy0,
       R: portraitR, cx: portraitR, gap: clamp(10.5 / half, 0.11, 0.22),
       half, lift: half, grain: Math.max(0.58, half * 0.0145),
       linkLook
@@ -1386,14 +1368,14 @@
     const corridor = {
       left: bioLeft,
       right: bioRight,
-      top: bioTop - 6,
-      bottom: bioBottom + 6,
-      linksBottom: homeLinks ? homeLinks.bottom + 6 : bioBottom + 48,
+      docTop: bioTop - 6 + sy0,
+      docBottom: bioBottom + 6 + sy0,
+      docLinksBottom: (homeLinks ? homeLinks.bottom + 6 : bioBottom + 48) + sy0,
       colRight: column.right,
       hasSkyway,
-      underRimY: Math.min(bioTop - 16, Math.max(photo.bottom + 8, (photo.bottom + bioTop - 6) * 0.5)),
+      docUnderRimY: Math.min(bioTop - 16, Math.max(photo.bottom + 8, (photo.bottom + bioTop - 6) * 0.5)) + sy0,
       photoCx: photo.left + photo.width * 0.5,
-      photoCy: photo.top + photo.height * 0.5,
+      docPhotoCy: photo.top + photo.height * 0.5 + sy0,
       photoR: photo.width * 0.5 + 8
     };
     // Both directions use the same clear lane outside the text column.
@@ -1411,7 +1393,7 @@
     const waveY = tr && tr.height > 0 ? tr.top + tr.height * 0.5 : (tideTop + tideBottom) * 0.5;
     const wave = {
       x: tr && tr.width > 0 ? tr.left + tr.width * 0.5 : centerX,
-      y: waveY,
+      docY: waveY + sy0,
       half: spread,
       lift: Math.max(1, Math.min(17, (tr?.height || 40) * 0.36, (waveY - tideTop) * 0.7, (tideBottom - waveY) * 0.7)),
       turns: clamp(spread / 91, 2.1, 3.6),
@@ -1419,7 +1401,7 @@
     };
     // One sample per strand per interior core bead, independent of screen
     // width. Keep the other particles simulated for the full raven silhouette.
-    if (boxes?.anchors.wave.half !== spread) {
+    if (geom?.anchors.wave.half !== spread) {
       const interior = nodeCount(2 * spread) - 2;
       for (const dot of dots) {
         const station = Math.floor((dot.column + 0.5) * interior / COLUMNS);
@@ -1430,26 +1412,27 @@
     const anchors = {branch, wave};
     const top = Math.max(0, (nav ? nav.bottom + 2 : photo.top - 24));
     const openings = [
-      {left: 0, top, width, height: Math.max(0, corridor.top - top)}
+      {left: 0, docTop: top + sy0, width, height: Math.max(0, bioTop - 6 - top)}
     ];
     // Keep the entire centered intro text block (I'm Tommy., subtitle, bio) as one
     // solid exclusion zone so dots never peek or flicker in horizontal gaps between lines.
-    const bioBandEnd = Math.min(tideTop, corridor.bottom);
-    if (bioBandEnd > corridor.top) {
+    const bioBandStart = bioTop - 6;
+    const bioBandEnd = Math.min(tideTop, bioBottom + 6);
+    if (bioBandEnd > bioBandStart) {
       openings.push(
-        {left: 0, top: corridor.top, width: Math.max(0, corridor.left - bioPad), height: bioBandEnd - corridor.top},
-        {left: corridor.right + bioPad, top: corridor.top, width: Math.max(0, width - (corridor.right + bioPad)), height: bioBandEnd - corridor.top}
+        {left: 0, docTop: bioBandStart + sy0, width: Math.max(0, corridor.left - bioPad), height: bioBandEnd - bioBandStart},
+        {left: corridor.right + bioPad, docTop: bioBandStart + sy0, width: Math.max(0, width - (corridor.right + bioPad)), height: bioBandEnd - bioBandStart}
       );
     }
     if (tideTop > bioBandEnd) {
-      openings.push({left: 0, top: bioBandEnd, width, height: tideTop - bioBandEnd});
+      openings.push({left: 0, docTop: bioBandEnd + sy0, width, height: tideTop - bioBandEnd});
     }
-    openings.push({left: 0, top: tideTop, width, height: Math.max(0, tideBottom - tideTop)});
+    openings.push({left: 0, docTop: tideTop + sy0, width, height: Math.max(0, tideBottom - tideTop)});
     if (homeLinks) {
       openings.push(
-        {left: 0, top: tideBottom, width: Math.max(0, homeLinks.left - bioPad), height: Math.max(0, homeLinks.bottom + 6 - tideBottom)},
-        {left: homeLinks.right + bioPad, top: tideBottom, width: Math.max(0, width - (homeLinks.right + bioPad)), height: Math.max(0, homeLinks.bottom + 6 - tideBottom)},
-        {left: 0, top: homeLinks.bottom + 4, width: hasSkyway ? width : column.right, height: Math.max(0, introRect.bottom + 24 - (homeLinks.bottom + 4))}
+        {left: 0, docTop: tideBottom + sy0, width: Math.max(0, homeLinks.left - bioPad), height: Math.max(0, homeLinks.bottom + 6 - tideBottom)},
+        {left: homeLinks.right + bioPad, docTop: tideBottom + sy0, width: Math.max(0, width - (homeLinks.right + bioPad)), height: Math.max(0, homeLinks.bottom + 6 - tideBottom)},
+        {left: 0, docTop: homeLinks.bottom + 4 + sy0, width: hasSkyway ? width : column.right, height: Math.max(0, introRect.bottom + 24 - (homeLinks.bottom + 4))}
       );
     }
     const firstH2El = sections[0]?.section?.querySelector("h2");
@@ -1463,12 +1446,12 @@
         for (const cr of hr.getClientRects()) if (cr.width > 1 && cr.right > h2Right) h2Right = cr.right;
         const rightEdge = hasSkyway ? width : column.right;
         openings.push(
-          {left: 0, top: gapTop, width: rightEdge, height: Math.max(0, fr.top - 4 - gapTop)},
-          {left: h2Right + 10, top: fr.top - 4, width: Math.max(0, rightEdge - (h2Right + 10)), height: Math.max(0, fr.bottom + 2 - (fr.top - 4))}
+          {left: 0, docTop: gapTop + sy0, width: rightEdge, height: Math.max(0, fr.top - 4 - gapTop)},
+          {left: h2Right + 10, docTop: fr.top - 4 + sy0, width: Math.max(0, rightEdge - (h2Right + 10)), height: Math.max(0, fr.bottom + 2 - (fr.top - 4))}
         );
       }
     }
-    if (hasSkyway) openings.push({left: column.right + 3, top: 0, width: Math.max(0, width - column.right - 3), height});
+    if (hasSkyway) openings.push({left: column.right + 3, width: Math.max(0, width - column.right - 3), viewport: true});
 
     const sceneExtents = {
       pitcher: {left: 1.42, right: 0.85, top: 0.45, bottom: 0.415},
@@ -1543,14 +1526,14 @@
           const x = column.right - size * ext.right;
           const y = endY - size * ext.bottom - size * 0.012;
           best = {
-            x, y, half: size, lift: size,
+            x, docY: y + sy0, half: size, lift: size,
             grain: Math.max(0.70, size * 0.0113),
             size, bayTop, textRight,
-            openTop: bayTop - 6,
-            openBottom: endY,
+            docOpenTop: bayTop - 6 + sy0,
+            docOpenBottom: endY + sy0,
             opening: {
               left: Math.max(column.left, textRight + 14),
-              top: bayTop - 6,
+              docTop: bayTop - 6 + sy0,
               width: Math.max(0, width - Math.max(column.left, textRight + 14)),
               height: bayH + 6
             }
@@ -1560,53 +1543,6 @@
       return best;
     }
 
-    // Codewhale-style visibility-share + center-pull ranking with 0.12 hysteresis:
-    // never jump to the next section before the reader actually sees it enter view.
-    function visibilityShare(el) {
-      if (!el) return 0;
-      const r = el.getBoundingClientRect();
-      if (!r.width || !r.height) return 0;
-      return Math.max(0, Math.min(r.bottom, height) - Math.max(r.top, 0)) / Math.min(r.height, height);
-    }
-
-    const end = Math.max(0, document.documentElement.scrollHeight - height);
-    let closest = perch || "branch";
-    if (scrollY <= 8) {
-      closest = "branch";
-    } else if (!wide && slots.length) {
-      // A tall section can occupy the screen while its closing link is still
-      // below the fold. Follow the visible illustration nearest the middle.
-      closest = "branch";
-      let distance = Infinity;
-      slots.forEach((rect, index) => {
-        const center = rect.top + rect.height / 2;
-        if (rect.bottom < 0 || rect.top > height) return;
-        const form = sections[index].form;
-        const score = Math.abs(center - height / 2) - (form === perch ? 24 : 0);
-        if (score < distance) {
-          closest = form;
-          distance = score;
-        }
-      });
-    } else {
-      const ranked = [
-        {form: "branch", el: intro},
-        ...sections.map(({form, section}) => ({form, el: section}))
-      ].map(({form, el}) => {
-        const share = visibilityShare(el);
-        const r = el.getBoundingClientRect();
-        const centerDist = Math.abs((r.top + r.bottom) * 0.5 / height - 0.5);
-        return {form, share, pull: share - 1.15 * centerDist};
-      }).sort((a, b) => b.pull - a.pull);
-
-      const best = ranked[0];
-      const current = ranked.find(item => item.form === perch);
-      if (scrollY >= end - 6 && sections.length && visibilityShare(sections[sections.length - 1].section) > 0.42) {
-        closest = sections[sections.length - 1].form;
-      } else if (best && best.share > 0.40 && (!current || current.share < 0.25 || best.pull > current.pull + 0.12)) {
-        closest = best.form;
-      }
-    }
     for (const [index, {form, section}] of sections.entries()) {
       const rect = slots[index];
       const ext = sceneExtents[form];
@@ -1631,24 +1567,133 @@
         x = rect.right - 4 - size * ext.right;
         y += size * (ext.top - ext.bottom) / 2;
         openings.push(hasSkyway
-          ? {left: rect.left, top: rect.top, width: Math.max(0, width - rect.left), height: rect.height}
-          : rect);
+          ? {left: rect.left, docTop: rect.top + sy0, width: Math.max(0, width - rect.left), height: rect.height}
+          : {left: rect.left, docTop: rect.top + sy0, width: rect.width, height: rect.height});
       }
       anchors[form] = {
-        x, y, half: size, lift: size, grain: Math.max(0.70, size * 0.0113), slot: rect,
-        openTop: rect.top, openBottom: rect.bottom
+        x, docY: y + sy0, half: size, lift: size, grain: Math.max(0.70, size * 0.0113),
+        docOpenTop: rect.top + sy0, docOpenBottom: rect.bottom + sy0
       };
+    }
+
+    const toDocBand = rect => rect && rect.width && rect.height
+      ? {docTop: rect.top + sy0, docBottom: rect.bottom + sy0, height: rect.height}
+      : null;
+    const sectionDocs = sections.map(({form, section}) => ({form, band: toDocBand(section.getBoundingClientRect())}));
+    const slotDocs = slots.map((rect, index) => ({
+      form: sections[index].form,
+      docTop: rect.top + sy0,
+      docBottom: rect.bottom + sy0,
+      height: rect.height
+    }));
+    const threadDoc = tr ? {
+      left: tr.left, docTop: tr.top + sy0, right: tr.right, docBottom: tr.bottom + sy0,
+      width: tr.width, height: tr.height
+    } : null;
+
+    geom = {
+      anchors, corridor, skyway, wide, openings, threadDoc,
+      introDoc: toDocBand(introRect), sectionDocs, slotDocs,
+      docHeight: document.documentElement.scrollHeight
+    };
+    dirty = false;
+    scrollDirty = true;
+  }
+
+  function updateScrollLayout() {
+    const sy = scrollY;
+    const {anchors: gAnchors, corridor: gc, skyway, wide, openings: gOpenings, threadDoc, introDoc, sectionDocs, slotDocs, docHeight} = geom;
+    const anchors = {
+      branch: {...gAnchors.branch, y: gAnchors.branch.docY - sy, linkLook},
+      wave: {...gAnchors.wave, y: gAnchors.wave.docY - sy}
+    };
+    for (const {form} of sections) {
+      const a = gAnchors[form];
+      anchors[form] = {...a, y: a.docY - sy, openTop: a.docOpenTop - sy, openBottom: a.docOpenBottom - sy};
+    }
+    const corridor = {
+      ...gc,
+      top: gc.docTop - sy,
+      bottom: gc.docBottom - sy,
+      linksBottom: gc.docLinksBottom - sy,
+      underRimY: gc.docUnderRimY - sy,
+      photoCy: gc.docPhotoCy - sy
+    };
+    const threadRect = threadDoc ? {
+      left: threadDoc.left,
+      top: threadDoc.docTop - sy,
+      right: threadDoc.right,
+      bottom: threadDoc.docBottom - sy,
+      width: threadDoc.width,
+      height: threadDoc.height
+    } : null;
+
+    // Codewhale-style visibility-share + center-pull ranking with 0.12 hysteresis:
+    // never jump to the next section before the reader actually sees it enter view.
+    function visibilityShare(band) {
+      if (!band) return 0;
+      const top = band.docTop - sy;
+      const bottom = band.docBottom - sy;
+      return Math.max(0, Math.min(bottom, height) - Math.max(top, 0)) / Math.min(band.height, height);
+    }
+
+    const end = Math.max(0, docHeight - height);
+    let closest = perch || "branch";
+    if (sy <= 8) {
+      closest = "branch";
+    } else if (!wide && slotDocs.length) {
+      // A tall section can occupy the screen while its closing link is still
+      // below the fold. Follow the visible illustration nearest the middle.
+      closest = "branch";
+      let distance = Infinity;
+      for (const slot of slotDocs) {
+        const top = slot.docTop - sy;
+        const bottom = slot.docBottom - sy;
+        if (bottom < 0 || top > height) continue;
+        const center = top + slot.height / 2;
+        const score = Math.abs(center - height / 2) - (slot.form === perch ? 24 : 0);
+        if (score < distance) {
+          closest = slot.form;
+          distance = score;
+        }
+      }
+    } else {
+      const ranked = [{form: "branch", band: introDoc}, ...sectionDocs].map(({form, band}) => {
+        const share = visibilityShare(band);
+        const center = band ? ((band.docTop + band.docBottom) * 0.5 - sy) / height : 0;
+        return {form, share, pull: share - 1.15 * Math.abs(center - 0.5)};
+      }).sort((a, b) => b.pull - a.pull);
+
+      const best = ranked[0];
+      const current = ranked.find(item => item.form === perch);
+      const lastSec = sectionDocs[sectionDocs.length - 1];
+      if (sy >= end - 6 && lastSec && visibilityShare(lastSec.band) > 0.42) {
+        closest = lastSec.form;
+      } else if (best && best.share > 0.40 && (!current || current.share < 0.25 || best.pull > current.pull + 0.12)) {
+        closest = best.form;
+      }
     }
     if (focused) closest = focused;
 
+    const visible = [];
+    for (const o of gOpenings) {
+      const top = o.viewport ? 0 : o.docTop - sy;
+      const h = o.viewport ? height : o.height;
+      if (top < height && top + h > 0) visible.push({left: o.left, top, width: o.width, height: h});
+    }
+
     // Native touch scrolling carries the canvas with the document between draws.
-    const maxPageY = Math.max(0, document.documentElement.scrollHeight - height);
-    const rawPageY = touchScreen.matches ? clamp(scrollY, 0, maxPageY) : 0;
+    const maxPageY = Math.max(0, docHeight - bufferCssH);
+    const rawPageY = touchScreen.matches ? clamp(sy, 0, maxPageY) : 0;
     const pageY = Math.round(rawPageY * renderScale) / renderScale;
-    canvas.style.transform = pageY ? 'translateY(' + pageY + 'px)' : '';
-    const visible = openings.filter(rect => rect.top < height && rect.top + rect.height > 0);
-    boxes = {anchors, closest, wide, openings: visible, threadRect: tr, corridor, skyway};
-    dirty = false;
+    canvasShiftY = touchScreen.matches ? sy - pageY : 0;
+    const nextTransform = pageY ? 'translateY(' + pageY + 'px)' : '';
+    if (nextTransform !== lastTransform) {
+      lastTransform = nextTransform;
+      canvas.style.transform = nextTransform;
+    }
+    boxes = {anchors, closest, wide, openings: visible, threadRect, corridor, skyway};
+    scrollDirty = false;
   }
 
   const detailSprings = [
@@ -2218,7 +2263,14 @@
     rR[i] = radius;
     rA[i] = alpha;
     rGlow[i] = dot.glow;
-    rFill[i] = 'rgb(' + Math.round(dot.rgb[0]) + ',' + Math.round(dot.rgb[1]) + ',' + Math.round(dot.rgb[2]) + ')';
+    const rr = clamp(Math.round(dot.rgb[0]), 0, 255);
+    const rg = clamp(Math.round(dot.rgb[1]), 0, 255);
+    const rb = clamp(Math.round(dot.rgb[2]), 0, 255);
+    const packed = (rr << 16) | (rg << 8) | rb;
+    if (rColor[i] !== packed) {
+      rColor[i] = packed;
+      rFill[i] = 'rgb(' + rr + ',' + rg + ',' + rb + ')';
+    }
     if (useBloom && dot.glow > 0.03) {
       const sp = palette.sprites;
       if (useTide && caustic > 0.13) {
@@ -2318,14 +2370,18 @@
       dirty = true;
     }
     if (!still) time += dt;
-    if (dirty) layout();
+    if (resizeDirty) measure();
+    if (dirty || !geom) measureGeometry();
+    if (scrollDirty || !boxes) updateScrollLayout();
     updateScene(dt, still, reduceMotion);
     const {anchors, wide, openings} = boxes;
     const tRect = boxes.threadRect;
     const tActive = !still && tRect && tRect.width > 0 && tRect.bottom > -60 && tRect.top < height + 60 &&
       thread.count > 0 && thread.posX && thread.offsets;
     let nextTop = Infinity, nextBottom = -Infinity;
-    ctx.clearRect(0, 0, width, height);
+    ctx.setTransform(renderScale, 0, 0, renderScale, 0, 0);
+    ctx.clearRect(0, 0, width, bufferCssH);
+    if (canvasShiftY) ctx.translate(0, canvasShiftY);
     ctx.save();
     // Keep every flight path and pointer wake clear of the text.
     ctx.beginPath();
@@ -2390,7 +2446,10 @@
       if (onString) wrapScene = true;
       rOrder[rCount++] = i;
     }
-    if (thread.canvas) thread.canvas.style.visibility = wrapScene ? "hidden" : "";
+    if (thread.canvas && wrapScene !== lastWrapHidden) {
+      lastWrapHidden = wrapScene;
+      thread.canvas.style.visibility = wrapScene ? "hidden" : "";
+    }
     if (!still && active in sceneClock) {
       if (!sceneReady && sceneArrived >= TOTAL * 0.82) {
         sceneReady = true;
@@ -2425,9 +2484,11 @@
     schedule();
   }
 
-  function init(perched) {
-    const bird = cellsToModel(sample(perched, 52, 39, FALLBACK_PERCH_52), 52, 39, -0.82, 0.57);
-    const mini = cellsToModel(sample(perched, 36, 27, FALLBACK_MINI_36), 36, 27, -0.82, 0.57);
+  function init() {
+    // Use pre-sampled grids directly so CoreGraphics (Safari) and Skia (Chrome)
+    // render the exact same bird silhouette, eye, sheen, and branch dot count.
+    const bird = cellsToModel(rowsToCells(FALLBACK_PERCH_52), 52, 39, -0.82, 0.57);
+    const mini = cellsToModel(rowsToCells(FALLBACK_MINI_36), 36, 27, -0.82, 0.57);
     for (let i = 0; i < TOTAL; i++) {
       const seed = fract(Math.sin(37.719 + (i + 1) * 91.173) * 24634.6345);
       const seed2 = fract(Math.sin(19.311 + (i + 1) * 53.791) * 31415.9265);
@@ -2591,13 +2652,14 @@
     });
     new ResizeObserver(invalidate).observe(content);
     document.fonts.ready.then(invalidate);
-    touchScreen.addEventListener("change", measure);
-    window.addEventListener("resize", measure);
+    touchScreen.addEventListener("change", () => { resizeDirty = true; invalidate(); });
+    window.addEventListener("resize", () => { resizeDirty = true; schedule(); });
     window.addEventListener("scroll", () => {
       stroke = null;
       if (wake.touch) wake.strength = 0;
       focused = null;
-      invalidate();
+      scrollDirty = true;
+      schedule();
     }, {passive: true});
     document.addEventListener("visibilitychange", () => { last = 0; invalidate(); });
     reduced.addEventListener("change", () => {
@@ -2621,6 +2683,7 @@
     });
     measure();
     mountDividerThread();
+    schedule();
   }
 
   // Quiet single-row dotted hairline echoing Org-mode rules between the bio and
@@ -2705,8 +2768,12 @@
       tw = r.width;
       th = r.height;
       tdpr = canvasScale(tw, th);
-      threadCanvas.width = Math.round(tw * tdpr);
-      threadCanvas.height = Math.round(th * tdpr);
+      const nextW = Math.round(tw * tdpr);
+      const nextH = Math.round(th * tdpr);
+      if (threadCanvas.width !== nextW || threadCanvas.height !== nextH) {
+        threadCanvas.width = nextW;
+        threadCanvas.height = nextH;
+      }
       tCtx.setTransform(tdpr, 0, 0, tdpr, 0, 0);
       cancelAnimationFrame(tFrame);
       drawThread(performance.now());
@@ -3033,5 +3100,5 @@
     resizeThread();
   }
 
-  loadImage("./raven.svg").then(init);
+  init();
 })();
