@@ -1126,6 +1126,52 @@ html[data-raven-living="true"] .dot-raven {
 }
 
 /* Print-friendly rules for CV and articles */
+a[aria-haspopup="dialog"] {
+  cursor: zoom-in;
+}
+
+html:has(.photo-viewer[open]) {
+  overflow: hidden;
+}
+
+.photo-viewer {
+  border: 0;
+  border-radius: 8px;
+  padding: 0;
+  background: var(--background);
+  cursor: zoom-out;
+}
+
+.photo-viewer::backdrop {
+  background: rgb(12 14 16 / 82%);
+}
+
+.photo-viewer img {
+  display: block;
+  max-width: 94vw;
+  max-height: 90vh;
+  max-height: 90dvh;
+  object-fit: contain;
+}
+
+.photo-viewer button {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  border-radius: 50%;
+  color: white;
+  background: rgb(12 14 16 / 70%);
+  font: 1.65rem/1 var(--sans);
+  cursor: pointer;
+}
+
+.photo-viewer button:focus-visible {
+  outline-color: white;
+}
+
 @media print {
   :root {
     color-scheme: light;
