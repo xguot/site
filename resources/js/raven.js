@@ -2130,11 +2130,14 @@
     flow.z = z;
     flow.spring = null;
     const flightAge = time - dot.departAt;
-    if (dot.releaseAt !== undefined && time < dot.releaseAt + 0.68 + 0.5 * dot.seed) {
+    const releaseHold = dot.releaseAt !== undefined ? 0.92 + 0.45 * dot.seed : 0;
+    if (dot.releaseAt !== undefined && time < dot.releaseAt + releaseHold) {
       const releaseAge = time - dot.releaseAt;
       // A travelling pluck unwinds the same strands that catch arrivals.
       const u = dot.nodeU;
       followString(dot, anchors.wave, u, smoothstep(0, 0.72, releaseAge), point);
+      // Let energy gather briefly at full coil before each dot lets go.
+      point.shine = Math.max(point.shine, 0.18 * smoothstep(0.58, releaseHold, releaseAge));
       flow.x = anchors.wave.x + (u * 2 - 1) * anchors.wave.half;
       flow.y = point.y;
       flow.z = point.z;
@@ -2146,6 +2149,11 @@
       onString = true;
     } else if (dot.scrollFlight && corridor.hasSkyway) {
       guideScrollFlight(dot, box, flow, flightAge);
+      if (dot.releaseAt !== undefined && flow.spring) {
+        // Ease from the poised coil into full skyway cruising speed.
+        const launch = smoothstep(0, 0.48, time - (dot.releaseAt + releaseHold));
+        flow.spring = {pull: 2.8 + 2.6 * launch, damping: 0.93 - 0.03 * launch};
+      }
     } else if (dot.scrollFlight) {
       dot.scrollFlight = false;
     }
