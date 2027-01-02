@@ -1,11 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>希</title>
   <style>
-    path { stroke: #486e61; }
+    path { fill: #3b6859; }
     @media (prefers-color-scheme: dark) {
-      path { stroke: #77aa99; }
+      path { fill: #8ec0b0; }
     }
   </style>
-  <path fill="none" stroke-width="3.2" stroke-linecap="round"
-        d="M2 10c3.5 0 3.5 4 7 4s3.5-4 7-4 3.5 4 7 4 3.5-4 7-4
-           M2 18c3.5 0 3.5 4 7 4s3.5-4 7-4 3.5 4 7 4 3.5-4 7-4"/>
+  <path d="M7 1 Q18 3 27 8 L25 10.5 Q15 5.5 5.5 4 Z
+           M23 0.5 L26.5 2.5 Q18 8 5 10.5 L4 8 Q16 5.5 23 0.5 Z
+           M1 12.5 H31 V15.5 H1 Z
+           M13 9.5 L17 10 Q11 21 2 25 L0.5 22 Q9 18 13 9.5 Z
+           M8 20 H28 V26 Q28 30 24 30 H22 L21 27 H23 Q24.5 27 24.5 25.5 V23 H11.5 V30 H8 Z
+           M16 17 H19.5 V31.5 H16 Z"/>
 </svg>
