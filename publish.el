@@ -376,7 +376,6 @@
    "<nav class=\"footer-links\" aria-label=\"Contact and subscriptions\">"
    "<a href=\"mailto:mhn4xq@virginia.edu\">Email</a>"
    "<a href=\"https://github.com/xguot\" rel=\"noreferrer external\">GitHub</a>"
-   "<a href=\"https://linkedin.com/in/xiyuan-tommy-guo\" rel=\"noreferrer external\">LinkedIn</a>"
    (format "<a href=\"%s/rss.xml\">RSS</a></nav>\n" root)
    "</div>"))
 
@@ -443,7 +442,7 @@
             (format "<meta name=\"twitter:description\" content=\"%s\" />" (site-esc desc))
             (format "<meta name=\"twitter:image\" content=\"%s/social-preview.png\" />" site-url)
             (when home
-              "<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@graph\":[{\"@type\":\"WebSite\",\"name\":\"Xiyuan Guo\",\"alternateName\":[\"Xiyuan (Tommy) Guo\",\"xguo.info\"],\"url\":\"https://xguo.info/\"},{\"@type\":\"Person\",\"name\":\"Xiyuan Guo\",\"alternateName\":\"Tommy Guo\",\"url\":\"https://xguo.info/\",\"sameAs\":[\"https://github.com/xguot\",\"https://linkedin.com/in/xiyuan-tommy-guo\"]}]}</script>")
+              "<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@graph\":[{\"@type\":\"WebSite\",\"name\":\"Xiyuan Guo\",\"alternateName\":[\"Xiyuan (Tommy) Guo\",\"xguo.info\"],\"url\":\"https://xguo.info/\"},{\"@type\":\"Person\",\"name\":\"Xiyuan Guo\",\"alternateName\":\"Tommy Guo\",\"url\":\"https://xguo.info/\",\"sameAs\":[\"https://github.com/xguot\"]}]}</script>")
             (format "<link rel=\"icon\" type=\"image/svg+xml\" href=\"%s/favicon.svg\" />" root)
             (format "<link rel=\"alternate\" type=\"application/rss+xml\" title=\"Xiyuan (Tommy) Guo — RSS\" href=\"%s/rss.xml\" />" root)
             (format "<link rel=\"stylesheet\" href=\"%s/resources/style/org.css?v=%s\" type=\"text/css\" />"
