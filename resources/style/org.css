@@ -998,26 +998,15 @@ a.tag.tag-pill {
   line-height: 1.4;
 }
 
-/* Living dot-matrix raven canvas and margin slots */
+/* The raven canvas ends at the homepage divider. */
 canvas.living-raven {
-  position: fixed;
-  inset: 0;
+  position: absolute;
+  top: 0;
+  left: 0;
   width: 100%;
-  height: 100vh;
+  height: 0;
   pointer-events: none;
   z-index: 4;
-}
-
-.raven-perch {
-  position: relative;
-  aspect-ratio: 4 / 3;
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.raven-perch.raven-margin {
-  width: clamp(12rem, 48vw, 15rem);
-  margin: 0.85rem auto 1.35rem;
 }
 
 .dot-raven {
@@ -1180,7 +1169,6 @@ html:has(.photo-viewer[open]) {
   a.skip-link,
   .blog-nav-links,
   .toc-bar,
-  .raven-perch,
   canvas.living-raven,
   #postamble {
     display: none !important;

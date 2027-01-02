@@ -452,6 +452,8 @@
               (format "<link rel=\"stylesheet\" href=\"%s/resources/style/index.css?v=%s\" type=\"text/css\" />"
                       root (site-asset-version "resources/style/index.css")))
             (when home
+              (format "<!-- A second raven perches in %s/resources/js/raven.art.js (turn off word wrap). -->" root))
+            (when home
               (format "<script defer src=\"%s/resources/js/raven.js?v=%s\"></script>"
                       root (site-asset-version "resources/js/raven.js")))
             (format "<script defer src=\"%s/resources/js/photos.js?v=%s\"></script>"
@@ -650,7 +652,7 @@
                      "picture.jpg" "button.jpg" "difi-demo.gif" "zsweep-demo.gif"
                      "sanjaya.png" "social-preview.png" "social-preview.svg"
                      "raven.svg" "raven-dots.svg" "resources/js/raven.js"
-                     "resources/js/photos.js"
+                     "resources/js/raven.art.js" "resources/js/photos.js"
                      "favicon.svg" "resources/style/org.css" "resources/style/index.css"
                      "resources/fonts/droid-serif.woff2"
                      "resources/fonts/droid-serif-italic.woff2"
