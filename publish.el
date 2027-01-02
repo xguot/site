@@ -428,6 +428,7 @@
             "<meta name=\"theme-color\" content=\"#77aa99\" media=\"(prefers-color-scheme: light)\" />"
             "<meta name=\"theme-color\" content=\"#131515\" media=\"(prefers-color-scheme: dark)\" />"
             (format "<link rel=\"canonical\" href=\"%s\" />" (site-esc canonical))
+            (format "<meta property=\"og:site_name\" content=\"Xiyuan Guo\" />")
             (format "<meta property=\"og:title\" content=\"%s\" />" (site-esc full-title))
             (format "<meta property=\"og:type\" content=\"%s\" />" og-type)
             (format "<meta property=\"og:url\" content=\"%s\" />" (site-esc canonical))
@@ -441,6 +442,8 @@
             (format "<meta name=\"twitter:title\" content=\"%s\" />" (site-esc full-title))
             (format "<meta name=\"twitter:description\" content=\"%s\" />" (site-esc desc))
             (format "<meta name=\"twitter:image\" content=\"%s/social-preview.png\" />" site-url)
+            (when home
+              "<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@graph\":[{\"@type\":\"WebSite\",\"name\":\"Xiyuan Guo\",\"alternateName\":[\"Xiyuan (Tommy) Guo\",\"xguo.info\"],\"url\":\"https://xguo.info/\"},{\"@type\":\"Person\",\"name\":\"Xiyuan Guo\",\"alternateName\":\"Tommy Guo\",\"url\":\"https://xguo.info/\",\"sameAs\":[\"https://github.com/xguot\",\"https://linkedin.com/in/xiyuan-tommy-guo\"]}]}</script>")
             (format "<link rel=\"icon\" type=\"image/svg+xml\" href=\"%s/favicon.svg\" />" root)
             (format "<link rel=\"alternate\" type=\"application/rss+xml\" title=\"Xiyuan (Tommy) Guo — RSS\" href=\"%s/rss.xml\" />" root)
             (format "<link rel=\"stylesheet\" href=\"%s/resources/style/org.css?v=%s\" type=\"text/css\" />"
