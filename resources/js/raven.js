@@ -16,7 +16,7 @@
   const RELEASE = BRANCH_DURATION - 0.12;
 
   /* Dot grid sampled from the site’s raven silhouette. */
-  const FALLBACK_PERCH_52 = [
+  const RAVEN_GRID = [
     "",
     "",
     ".........................................###",
@@ -79,32 +79,30 @@
     return isNaN(n) ? fallback : [(n >> 16) & 255, (n >> 8) & 255, n & 255];
   }
 
-  function computeDepthMap(cells) {
-    // Peel one layer of boundary pixels at a time, from silhouette to center.
+  function buildRaven(grid, cols, rows) {
+    const cells = [];
+    const stride = cols + 2; // Leave a gap between rows for the left and right neighbors.
+    for (const [gy, row] of grid.entries()) {
+      for (let gx = 0; gx < row.length; gx++) {
+        if (row[gx] !== ".") cells.push({gx, gy, sheen: row[gx] === "o", key: gy * stride + gx});
+      }
+    }
+
+    // Peel one layer at a time. Only the outer five layers affect the shading.
     const depth = new Map();
-    let frontier = new Set(cells.map(({gx, gy}) => gx + "," + gy));
-    for (let d = 0; frontier.size; d++) {
-      const next = new Set();
-      for (const key of frontier) {
-        const [x, y] = key.split(",").map(Number);
-        if (
-          frontier.has((x - 1) + "," + y) &&
-          frontier.has((x + 1) + "," + y) &&
-          frontier.has(x + "," + (y - 1)) &&
-          frontier.has(x + "," + (y + 1))
-        ) {
-          next.add(key);
+    let layer = new Set(cells.map(c => c.key));
+    for (let d = 0; d < 5 && layer.size; d++) {
+      const inside = new Set();
+      for (const k of layer) {
+        if (layer.has(k - 1) && layer.has(k + 1) && layer.has(k - stride) && layer.has(k + stride)) {
+          inside.add(k);
         } else {
-          depth.set(key, d);
+          depth.set(k, d);
         }
       }
-      frontier = next;
+      layer = inside;
     }
-    return depth;
-  }
 
-  function cellsToModel(cells, cols, rows, axisX, axisY) {
-    const depthMap = computeDepthMap(cells);
     const halfC = cols / 2;
     const halfR = rows / 2;
     const aspect = rows / cols;
@@ -112,8 +110,8 @@
     for (const c of cells) {
       const nx = ((c.gx + 0.5) / halfC) - 1;
       const ny = (((c.gy + 0.5) / halfR) - 1) * aspect;
-      const dp = Math.min(depthMap.get(c.gx + "," + c.gy) || 0, 5) / 5;
-      const proj = (nx - 0.85) * axisX + (ny + 0.56) * axisY;
+      const dp = (depth.get(c.key) ?? 5) / 5;
+      const proj = (nx - 0.85) * -0.82 + (ny + 0.56) * 0.57;
       const along = clamp(proj / 1.95, 0, 1);
       // Give each feather a fixed position across the bird. Narrow the
       // cross-section at the head, beak, tail and feet for front views.
@@ -136,22 +134,7 @@
     return list;
   }
 
-  function rowsToCells(rowsArr) {
-    const cells = [];
-    for (let gy = 0; gy < rowsArr.length; gy++) {
-      const r = rowsArr[gy];
-      for (let gx = 0; gx < r.length; gx++) {
-        const ch = r.charAt(gx);
-        if (ch === "#" || ch === "o") {
-          cells.push({ gx, gy, sheen: ch === "o" });
-        }
-      }
-    }
-    return cells;
-  }
-
-  /* Pre-bake a 64x64 radial sprite with exact quadratic falloff (1 - r)^2,
-     matching codewhale.net's WebGL point-halo shader at 60fps in Canvas 2D. */
+  // Precompute the quadratic falloff once per glow color.
   function makeGlowSprite(rgb) {
     const size = 64;
     const half = size / 2;
@@ -391,7 +374,7 @@
     return branch;
   }
 
-  function createSceneEvaluator(perchModel) {
+  function createBranch(perchModel) {
     const pLen = perchModel.length;
     const branch = branchDots(TOTAL - pLen);
     // The outer fork starts the wave, followed by the beak, tail and trunk.
@@ -428,18 +411,21 @@
       out.shine = 0.44 * shine;
     }
 
-    function evaluateBranch(i, t, out, box) {
+    // Compute both poses once per frame. Only the feather offsets vary by dot.
+    const leftP = {}, rightP = {};
+    return function prepareBranch(t, box) {
       // Perch left, turn and hop, then cross under the portrait at 21.5s.
       // The final tug on the right shoot launches the wave.
-      const turnOutL = smoothstep(9.00, 9.48, t) * (1 - smoothstep(15.60, 16.08, t));
-      const hopTurnL1 = Math.sin(Math.PI * smoothstep(9.00, 9.48, t));
-      const hopTurnL2 = Math.sin(Math.PI * smoothstep(15.60, 16.08, t));
+      const turnAway = smoothstep(9.00, 9.48, t);
+      const turnBack = smoothstep(15.60, 16.08, t);
+      const turnOutL = turnAway * (1 - turnBack);
+      const hopL = Math.sin(Math.PI * turnAway) + Math.sin(Math.PI * turnBack);
       const stepInL = smoothstep(19.60, 20.65, t);
       const hopStepL = Math.sin(Math.PI * stepInL);
       const xL = box.cx - box.R - 0.74 - 0.24 * turnOutL + 0.08 * stepInL;
 
       const turnOutR = smoothstep(31.20, 31.68, t);
-      const hopTurnR1 = Math.sin(Math.PI * smoothstep(31.20, 31.68, t));
+      const hopR = Math.sin(Math.PI * turnOutR);
       const reach = smoothstep(RELEASE - 1.65, RELEASE - 0.76, t);
       const pull = smoothstep(RELEASE - 0.50, RELEASE, t);
       const relax = smoothstep(RELEASE, RELEASE + 0.50, t);
@@ -447,8 +433,7 @@
       const tension = pull * (1 - smoothstep(RELEASE, RELEASE + 0.18, t));
       const xRBase = box.cx + box.R + 0.68 + 0.34 * turnOutR;
 
-      // Weight & damped elastic bounce: stiff, subtle woody settle on the thick left limb
-      // vs. pronounced cantilever sag + spring oscillations on the whippy right shoot.
+      // The slender right shoot bends farther and rings longer after landing.
       const springBounce = (dtB, freq, decay) =>
         dtB > 0 ? smoothstep(0, 0.14, dtB) * Math.exp(-decay * dtB) * Math.sin(freq * dtB) : 0;
       const onLeft = 1 - smoothstep(21.10, 21.85, t);
@@ -456,7 +441,7 @@
         + 0.018 * springBounce(t - 9.40, 9.6, 3.4)
         + 0.018 * springBounce(t - 16.00, 9.6, 3.4)
         + 0.016 * springBounce(t - 20.45, 9.6, 3.4);
-      const leftFlex = 0.014 * onLeft - 0.008 * (hopTurnL1 + hopTurnL2 + hopStepL) + leftBounce;
+      const leftFlex = 0.014 * onLeft - 0.008 * (hopL + hopStepL) + leftBounce;
       const yL = cradleY(xL, box) + leftFlex;
 
       const onRight = smoothstep(24.42, 25.12, t);
@@ -465,80 +450,68 @@
       const rightBounce = 0.135 * landingBounce
         + 0.062 * springBounce(t - 31.60, 5.6, 1.9)
         + 0.10 * springBounce(t - RELEASE, 10, 3);
-      const rightFlex = (0.076 + 0.035 * lean) * onRight - 0.030 * hopTurnR1 + rightBounce;
+      const rightFlex = (0.076 + 0.035 * lean) * onRight - 0.030 * hopR + rightBounce;
       const xR = xRBase + 0.28 * rightFlex;
       const yR = cradleY(xRBase, box) + rightFlex;
 
       const fluffL = smoothstep(13.60, 13.90, t) * (1 - smoothstep(14.35, 14.70, t));
 
-      if (i < pLen) {
-        const d = perchModel[i];
+      const look = 0.06 * Math.sin(t * 0.95) * Math.max(0, Math.sin(t * 0.44)) ** 6 + (box.linkLook || 0);
+      const slope = x => (cradleY(x + 0.08, box) - cradleY(x - 0.08, box)) / 0.16;
+      const glance = (angle, a, b, c, d) => angle * smoothstep(a, b, t) * (1 - smoothstep(c, d, t));
+      const lift = smoothstep(20.90, 21.50, t) * (1 - smoothstep(22.20, 22.90, t));
+      const left = {
+        perchX: xL, perchY: yL, slope: slope(xL), yaw: Math.PI * turnOutL,
+        bow: 0.05 * (hopL + hopStepL) - 0.05 * lift,
+        hopY: -0.038 * hopL - 0.044 * hopStepL - 0.018 * lift,
+        tilt: look - glance(0.15, 5.30, 5.95, 7.10, 7.75) - glance(0.13, 10.90, 11.55, 12.80, 13.45) - 0.11 * lift
+      };
+      const right = {
+        perchX: xR, perchY: yR, slope: slope(xRBase), yaw: Math.PI * (1 - turnOutR),
+        bow: 0.05 * hopR + 0.36 * rightBounce + 0.28 * lean,
+        hopY: -0.038 * hopR,
+        tilt: look - glance(0.12, 27.40, 28.05, 29.25, 29.90) - glance(0.12, 33.10, 33.75, 35.00, 35.65)
+          - 0.16 * rightBounce
+          + 0.44 * smoothstep(RELEASE - 1.35, RELEASE - 0.72, t) - 0.18 * pull - 0.27 * relax
+      };
+
+      function placeOnPerch(d, target, {perchX, perchY, slope, yaw, bow, hopY, tilt}, puff = 0) {
+        const scale = 0.82;
+        bird(d, scale, t, tilt, target);
+        // Anchor the ankles and let only the toes follow the branch slope.
+        const legBow = smoothstep(0.28, 0.46, d.ny) * smoothstep(-0.04, 0.08, d.nx);
+        const seatMask = smoothstep(0.42, 0.56, d.ny) * smoothstep(-0.04, 0.08, d.nx);
+        const footBow = bow * (1 - legBow);
+        const fx = (target.x / scale - 0.26) * (1 + puff);
+        const fy = (target.y / scale - 0.575) * (1 + puff * 0.65);
+        const rx = fx * Math.cos(footBow) - fy * Math.sin(footBow);
+        const ry = fx * Math.sin(footBow) + fy * Math.cos(footBow);
+        // The head leads slightly. Rotate the same dots through a rounded
+        // front view, returning to the exact grid at either profile.
+        const angle = yaw + 0.20 * Math.sin(yaw) * d.head;
+        const face = Math.cos(angle), side = Math.sin(angle);
+        target.x = perchX + scale * (face * rx + side * d.lateral);
+        const seat = clamp((target.x - perchX) * slope, -0.15, 0.15) * seatMask;
+        target.y = perchY + hopY + scale * ry + seat;
+        target.z = Math.abs(face) * target.z + side * scale * 0.10 * (0.35 + rx);
+        target.fade = 1 - 0.24 * side * side;
+      }
+
+      function feather(d, out) {
         const stagger = 0.62 * d.along + 0.22 * d.seed;
         const u = smoothstep(0, 1, (t - 21.50 - stagger) / 2.50);
-        const lookBase = 0.06 * Math.sin(t * 0.95) * Math.max(0, Math.sin(t * 0.44)) ** 6 + (box.linkLook || 0);
-        const scale = 0.82;
-
-        const placeOnPerch = (target, perchX, perchY, yaw, bow, hopY, tilt, puff, slope) => {
-          bird(d, scale, t, tilt, target);
-          // Keep the torso and thighs rigid during bounce/lean/slope seating:
-          // only ankles resist bow rotation, and only the toes conform to the branch slope.
-          const legBow = smoothstep(0.28, 0.46, d.ny) * smoothstep(-0.04, 0.08, d.nx);
-          const seatMask = smoothstep(0.42, 0.56, d.ny) * smoothstep(-0.04, 0.08, d.nx);
-          const footBow = bow * (1 - legBow);
-          const fx = (target.x / scale - 0.26) * (1 + puff);
-          const fy = (target.y / scale - 0.575) * (1 + puff * 0.65);
-          const rx = fx * Math.cos(footBow) - fy * Math.sin(footBow);
-          const ry = fx * Math.sin(footBow) + fy * Math.cos(footBow);
-          // The head leads slightly. Rotate the same dots through a rounded
-          // front view, returning to the exact grid at either profile.
-          const angle = yaw + 0.20 * Math.sin(yaw) * d.head;
-          const face = Math.cos(angle), side = Math.sin(angle);
-          target.x = perchX + scale * (face * rx + side * d.lateral);
-          const seat = clamp((target.x - perchX) * slope, -0.15, 0.15) * seatMask;
-          target.y = perchY + hopY + scale * ry + seat;
-          target.z = Math.abs(face) * target.z + side * scale * 0.10 * (0.35 + rx);
-          target.fade = 1 - 0.24 * side * side;
-        };
-
-        const slopeL = (cradleY(xL + 0.08, box) - cradleY(xL - 0.08, box)) / 0.16;
-        const slopeR = (cradleY(xRBase + 0.08, box) - cradleY(xRBase - 0.08, box)) / 0.16;
-
-        const evalLeftPose = target => {
-          // Upright, poised head glances (upward toward portrait & open horizon, never pecking down).
-          const gazePortrait = -0.15 * smoothstep(5.30, 5.95, t) * (1 - smoothstep(7.10, 7.75, t));
-          const gazeHorizon = -0.13 * smoothstep(10.90, 11.55, t) * (1 - smoothstep(12.80, 13.45, t));
-          const liftLaunch = smoothstep(20.90, 21.50, t) * (1 - smoothstep(22.20, 22.90, t));
-          const yaw = Math.PI * turnOutL;
-          const bow = 0.05 * (hopTurnL1 + hopTurnL2 + hopStepL) - 0.05 * liftLaunch;
-          const hopY = -0.038 * (hopTurnL1 + hopTurnL2) - 0.044 * hopStepL - 0.018 * liftLaunch;
-          const tilt = lookBase + gazePortrait + gazeHorizon - 0.11 * liftLaunch;
-          const puff = fluffL > 0.001 ? 0.048 * fluffL * (0.5 + 0.5 * Math.sin(t * 20 + d.seed * 6)) : 0;
-          placeOnPerch(target, xL, yL, yaw, bow, hopY, tilt, puff, slopeL);
-        };
-
-        const evalRightPose = target => {
-          const gazeIn = -0.12 * smoothstep(27.40, 28.05, t) * (1 - smoothstep(29.25, 29.90, t));
-          const gazeOut = -0.12 * smoothstep(33.10, 33.75, t) * (1 - smoothstep(35.00, 35.65, t));
-          const yaw = Math.PI * (1 - turnOutR);
-          const bow = 0.05 * hopTurnR1 + 0.36 * rightBounce + 0.28 * lean;
-          const tilt = lookBase + gazeIn + gazeOut - 0.16 * rightBounce
-            + 0.44 * smoothstep(RELEASE - 1.35, RELEASE - 0.72, t) - 0.18 * pull - 0.27 * relax;
-          placeOnPerch(target, xR, yR, yaw, bow, -0.038 * hopTurnR1, tilt, 0, slopeR);
-        };
-
+        const puff = fluffL > 0.001 ? 0.048 * fluffL * (0.5 + 0.5 * Math.sin(t * 20 + d.seed * 6)) : 0;
         if (u <= 0) {
-          evalLeftPose(out);
+          placeOnPerch(d, out, left, puff);
           out.turning = (t >= 9 && t < 10.48) || (t >= 15.60 && t < 17.08);
-          if ((t >= 8.90 && t <= 17.20) || (t >= 19.50 && t <= 21.55)) out.wink = 3;
+          if ((t >= 8.90 && t <= 17.20) || (t >= 19.50 && t <= 21.55)) out.detail = glideSpring;
         } else if (u >= 1) {
-          evalRightPose(out);
+          placeOnPerch(d, out, right);
           out.turning = t >= 31.20 && t < 32.68;
-          if ((t >= 24.45 && t <= 28.30) || (t >= 31.10 && t <= 35.90) || t >= RELEASE - 1.9) out.wink = 2;
+          if ((t >= 24.45 && t <= 28.30) || (t >= 31.10 && t <= 35.90) || t >= RELEASE - 1.9) out.detail = shootSpring;
         } else {
-          const leftP = {x: 0, y: 0, z: 0, size: 1, tone: 1, shine: 0};
-          const rightP = {x: 0, y: 0, z: 0, size: 1, tone: 1, shine: 0};
-          evalLeftPose(leftP);
-          evalRightPose(rightP);
+          placeOnPerch(d, leftP, left, puff);
+          placeOnPerch(d, rightP, right);
           // Slow polar ribbon glide around portrait center (box.cx, -box.R).
           const phi0 = Math.atan2(leftP.x - box.cx, leftP.y + box.R);
           const r0 = Math.hypot(leftP.x - box.cx, leftP.y + box.R);
@@ -558,128 +531,117 @@
           out.tone = leftP.tone + (streamTone - leftP.tone) * (mid ** 0.65);
           out.shine = leftP.shine * (1 - mid) + (0.20 + 0.48 * Math.max(0, cosB)) * mid;
           out.size = leftP.size * (1 - 0.10 * mid) + 0.20 * mid * Math.max(0, cosB);
-          out.wink = 3;
+          out.detail = glideSpring;
         }
-        return;
       }
-      const twig = branch[i - pLen];
+
       const leftEnd = box.cx - box.R - 1.66;
       const rightEnd = box.cx + box.R + 1.80;
       const span = rightEnd - leftEnd;
-      let bx, by;
-      let flutter = 0;
-      if (twig.kind === "stem") {
-        bx = leftEnd + span * twig.u;
-        by = cradleY(bx, box) + (twig.layer || 0);
-      } else if (twig.kind === "twig") {
-        const ax = leftEnd + span * twig.uStem + twig.ox;
-        const ay = cradleY(leftEnd + span * twig.uStem, box) + twig.oy;
-        const u = twig.u;
-        bx = ax + twig.tx * u + twig.cx * u * u;
-        by = ay + twig.ty * u + twig.cy * u * u;
-      } else {
-        const ax = leftEnd + span * twig.uStem + twig.ox;
-        const ay = cradleY(leftEnd + span * twig.uStem, box) + twig.oy;
-        // Rotate the blade about its stem as the shoot dips. The tips
-        // travel furthest and flutter briefly on the rebound.
-        if (twig.uStem >= 0.74 && landing > 0 && landing < 3.5) {
-          flutter = 0.38 * landingBounce + 0.72 * springBounce(landing - 0.06, 13 + 4 * twig.dy, 2.7);
+      return function evaluateBranch(i, out) {
+        if (i < pLen) return feather(perchModel[i], out);
+        const twig = branch[i - pLen];
+        let bx, by;
+        let flutter = 0;
+        if (twig.kind === "stem") {
+          bx = leftEnd + span * twig.u;
+          by = cradleY(bx, box) + (twig.layer || 0);
+        } else if (twig.kind === "twig") {
+          const ax = leftEnd + span * twig.uStem + twig.ox;
+          const ay = cradleY(leftEnd + span * twig.uStem, box) + twig.oy;
+          const u = twig.u;
+          bx = ax + twig.tx * u + twig.cx * u * u;
+          by = ay + twig.ty * u + twig.cy * u * u;
+        } else {
+          const ax = leftEnd + span * twig.uStem + twig.ox;
+          const ay = cradleY(leftEnd + span * twig.uStem, box) + twig.oy;
+          // Rotate the blade about its stem as the shoot dips. The tips
+          // travel furthest and flutter briefly on the rebound.
+          if (twig.uStem >= 0.74 && landing > 0 && landing < 3.5) {
+            flutter = 0.38 * landingBounce + 0.72 * springBounce(landing - 0.06, 13 + 4 * twig.dy, 2.7);
+          }
+          const dx = twig.dx * Math.cos(flutter) - twig.dy * Math.sin(flutter);
+          const dy = twig.dx * Math.sin(flutter) + twig.dy * Math.cos(flutter);
+          bx = ax + dx * twig.u - dy * twig.width;
+          by = ay + dy * twig.u + dx * twig.width;
         }
-        const dx = twig.dx * Math.cos(flutter) - twig.dy * Math.sin(flutter);
-        const dy = twig.dx * Math.sin(flutter) + twig.dy * Math.cos(flutter);
-        bx = ax + dx * twig.u - dy * twig.width;
-        by = ay + dy * twig.u + dx * twig.width;
-      }
-      // Euler-Bernoulli cantilever beam bend on the slender right shoot (hinged past
-      // the portrait at xRoot, normalized to 1.0 at xRBase and whipping wider out to the tip),
-      // contrasted with a stiff, localized woody settle on the thick left limb.
-      const xRoot = box.cx + 0.24 * box.R;
-      let shootGain = 0;
-      if (bx > xRoot) {
-        const s = (bx - xRoot) / Math.max(0.25, xRBase - xRoot);
-        shootGain = s <= 1 ? 0.5 * s * s * (3 - s) : 1 + 1.5 * (s - 1);
-      }
-      const leafWhip = 1 + 0.14 * (twig.leaf || 0);
-      const rightDy = rightFlex * shootGain * (bx > xRBase ? leafWhip : 1);
-      const leftDy = leftFlex * Math.exp(-(((bx - xL) * 1.45) ** 2));
-      const breeze = Math.sin(0.84 * t - bx * 1.4);
-      out.x = bx + 0.28 * rightDy;
-      out.y = by + leftDy + rightDy + (0.003 + 0.022 * (twig.leaf || 0)) * breeze;
-      // Seat foliage and wood just behind the perched raven so depth sort never slices the tail.
-      out.z = twig.kind === "leaf" ? -0.06 : -0.03;
-      out.tone = twig.tone;
-      out.alpha = twig.alpha;
-      out.size = twig.size;
-      out.shine = twig.shine || 0;
-      if (flutter) out.shine += 0.45 * twig.u * Math.abs(flutter);
-      // The upper fork bends with the beak and flicks back on release.
-      if (twig.uStem === 0.94) {
-        // The portrait takes up more branch units on narrow screens.
-        const extension = 0.03 * smoothstep(1, 1.5, box.R);
-        const weight = twig.kind === "twig" ? twig.u : (twig.attachU ?? 1);
-        const bend = weight * (tension - 0.75 * springBounce(t - RELEASE, 14, 4));
-        out.x += extension * weight - 0.11 * bend;
-        out.y -= 0.15 * bend;
-        out.shine += 0.6 * tension * twig.u;
-      }
-      // Feathers brush the right leaves on landing and turning.
-      // Compare against the undeflected leaf target so radial parting stays smooth.
-      if (twig.leaf && twig.uStem >= 0.74 && t >= 24) {
-        out.leaf = true;
-        const lx = box.x + out.x * box.half;
-        const ly = box.y + out.y * box.lift;
-        const reach = 0.18 * box.half;
-        let nearest = reach * reach;
-        let feather;
-        for (const tip of tailDots) {
-          if (tip.form !== "branch") continue;
-          const distance = (tip.x - lx) ** 2 + (tip.y - ly) ** 2;
-          if (distance < nearest) {
-            nearest = distance;
-            feather = tip;
+        // Euler-Bernoulli cantilever beam bend on the slender right shoot (hinged past
+        // the portrait at xRoot, normalized to 1.0 at xRBase and whipping wider out to the tip),
+        // contrasted with a stiff, localized woody settle on the thick left limb.
+        const xRoot = box.cx + 0.24 * box.R;
+        let shootGain = 0;
+        if (bx > xRoot) {
+          const s = (bx - xRoot) / Math.max(0.25, xRBase - xRoot);
+          shootGain = s <= 1 ? 0.5 * s * s * (3 - s) : 1 + 1.5 * (s - 1);
+        }
+        const leafWhip = 1 + 0.14 * (twig.leaf || 0);
+        const rightDy = rightFlex * shootGain * (bx > xRBase ? leafWhip : 1);
+        const leftDy = leftFlex * Math.exp(-(((bx - xL) * 1.45) ** 2));
+        const breeze = Math.sin(0.84 * t - bx * 1.4);
+        out.x = bx + 0.28 * rightDy;
+        out.y = by + leftDy + rightDy + (0.003 + 0.022 * (twig.leaf || 0)) * breeze;
+        // Seat foliage and wood just behind the perched raven so depth sort never slices the tail.
+        out.z = twig.kind === "leaf" ? -0.06 : -0.03;
+        out.tone = twig.tone;
+        out.alpha = twig.alpha;
+        out.size = twig.size;
+        out.shine = twig.shine || 0;
+        if (flutter) out.shine += 0.45 * twig.u * Math.abs(flutter);
+        // The upper fork bends with the beak and flicks back on release.
+        if (twig.uStem === 0.94) {
+          // The portrait takes up more branch units on narrow screens.
+          const extension = 0.03 * smoothstep(1, 1.5, box.R);
+          const weight = twig.kind === "twig" ? twig.u : (twig.attachU ?? 1);
+          const bend = weight * (tension - 0.75 * springBounce(t - RELEASE, 14, 4));
+          out.x += extension * weight - 0.11 * bend;
+          out.y -= 0.15 * bend;
+          out.shine += 0.6 * tension * twig.u;
+        }
+        // Feathers brush the right leaves on landing and turning.
+        // Compare against the undeflected leaf target so radial parting stays smooth.
+        if (twig.leaf && twig.uStem >= 0.74 && t >= 24) {
+          out.leaf = true;
+          const lx = box.x + out.x * box.half;
+          const ly = box.y + out.y * box.lift;
+          const reach = 0.18 * box.half;
+          let nearest = reach * reach;
+          let feather;
+          for (const tip of tailDots) {
+            if (tip.form !== "branch") continue;
+            const distance = (tip.x - lx) ** 2 + (tip.y - ly) ** 2;
+            if (distance < nearest) {
+              nearest = distance;
+              feather = tip;
+            }
+          }
+          if (feather) {
+            const dist = Math.sqrt(nearest);
+            const brush = (1 - dist / reach) * twig.u;
+            const inv = dist > 1e-3 ? 1 / dist : 0;
+            const nx = inv ? (lx - feather.x) * inv : 0;
+            const ny = inv ? (ly - feather.y) * inv : 1;
+            out.x += brush * (nx * 0.08 + clamp(feather.vx / box.half, -1, 1) * 0.08);
+            out.y += brush * (ny * 0.08 + clamp(feather.vy / box.half, -1, 1) * 0.12);
+            out.shine += 0.5 * brush;
+            out.detail = shootSpring;
           }
         }
-        if (feather) {
-          const dist = Math.sqrt(nearest);
-          const brush = (1 - dist / reach) * twig.u;
-          const inv = dist > 1e-3 ? 1 / dist : 0;
-          const nx = inv ? (lx - feather.x) * inv : 0;
-          const ny = inv ? (ly - feather.y) * inv : 1;
-          out.x += brush * (nx * 0.08 + clamp(feather.vx / box.half, -1, 1) * 0.08);
-          out.y += brush * (ny * 0.08 + clamp(feather.vy / box.half, -1, 1) * 0.12);
-          out.shine += 0.5 * brush;
-          out.wink = 2;
+        if (shootGain > 0.04 && ((t >= 24.35 && t <= 28.30) || (t >= 31.10 && t <= 35.90) || t >= RELEASE - 1.9)) {
+          out.detail = shootSpring;
         }
-      }
-      if (shootGain > 0.04 && ((t >= 24.35 && t <= 28.30) || (t >= 31.10 && t <= 35.90) || t >= RELEASE - 1.9)) {
-        out.wink = 2;
-      }
-    }
-
-    function evaluateWave(i, out, box) {
-      const dot = dots[i];
-      const u = dot.nodeU;
-      thread.sample?.(u, stringSample);
-      out.x = 2 * u - 1;
-      out.y = stringSample.dy / box.lift;
-      out.z = stringSample.dz / box.half;
-      out.tone = 3.6 - 0.8 * dot.strand;
-      out.alpha = 0.8;
-    }
-
-    return function evalScene(form, i, t, out, box) {
-      out.z = 0;
-      out.shine = 0;
-      out.caustic = 0;
-      out.size = 1;
-      out.alpha = 0.95;
-      out.fade = 1;
-      out.wink = 0;
-      out.turning = false;
-      out.leaf = false;
-      if (form === "wave") evaluateWave(i, out, box);
-      else evaluateBranch(i, t, out, box);
+      };
     };
+  }
+
+  function evaluateWave(i, out, box) {
+    const dot = dots[i];
+    const u = dot.nodeU;
+    thread.sample?.(u, stringSample);
+    out.x = 2 * u - 1;
+    out.y = stringSample.dy / box.lift;
+    out.z = stringSample.dz / box.half;
+    out.tone = 3.6 - 0.8 * dot.strand;
+    out.alpha = 0.8;
   }
 
   const canvas = document.querySelector("canvas.living-raven");
@@ -726,7 +688,7 @@
     wakeUp: null
   };
   let palette = readPalette();
-  let evaluate, width, height, renderScale, boxes;
+  let prepareBranch, width, height, renderScale, boxes;
   let last = 0, time = 0, frame = 0;
   let branchAge = INITIAL_BRANCH_AGE, opening = false;
   let waveStart = null, waveSweepAt = null, waveJoinFront = 1;
@@ -907,12 +869,8 @@
     dirty = false;
   }
 
-  const detailSprings = [
-    null,
-    {pull: 11, damping: 0.90},
-    {pull: 8.5, damping: 0.90},
-    {pull: 5.2, damping: 0.91}
-  ];
+  const shootSpring = {pull: 8.5, damping: 0.90};
+  const glideSpring = {pull: 5.2, damping: 0.91};
   // Keep all feathers on the same clock through the hop and landing.
   const turnSpring = {pull: 7.8, damping: 0.91, coherent: true};
   const stringSpring = {pull: 10, damping: 0.85, coherent: true};
@@ -1129,8 +1087,7 @@
 
   function moveParticle(dot, box, x, y, z, dt) {
     const {anchors, corridor} = boxes;
-    const form = dot.form;
-    const isWave = form === "wave";
+    const isWave = dot.form === "wave";
     let onString = false;
     flow.x = x;
     flow.y = y;
@@ -1196,9 +1153,8 @@
     } else if (point.leaf) {
       advance(dot, flow.x, flow.y, flow.z, dt, leafSpring);
     } else {
-      const reach = box.half * (point.wink >= 2 ? 1.5 : 0.28);
-      const detail = point.wink && Math.hypot(dot.x - x, dot.y - y) < reach;
-      advance(dot, flow.x, flow.y, flow.z, dt, detail ? detailSprings[point.wink] : branchSpring);
+      const nearby = point.detail && Math.hypot(dot.x - x, dot.y - y) < box.half * 1.5;
+      advance(dot, flow.x, flow.y, flow.z, dt, nearby ? point.detail : branchSpring);
     }
     if (dot.waveJoin || !isWave) deflectPortrait(dot, corridor);
     return onString;
@@ -1389,14 +1345,24 @@
     let rCount = 0;
     let wrapScene = false;
     let arrived = 0;
-    const evalT = reduceMotion ? 1.8 : branchAge;
+    let evaluateBranch;
     for (let i = 0; i < TOTAL; i++) {
       const dot = dots[i];
       updateDestination(dot, still);
       const form = dot.form;
       const box = anchors[form];
-      evaluate(form, i, evalT, point, box);
       const isWave = form === "wave";
+      point.z = point.shine = point.caustic = 0;
+      point.size = point.fade = 1;
+      point.alpha = 0.95;
+      point.turning = point.leaf = false;
+      point.detail = null;
+      if (isWave) {
+        evaluateWave(i, point, box);
+      } else {
+        evaluateBranch ??= prepareBranch(reduceMotion ? 1.8 : branchAge, box);
+        evaluateBranch(i, point);
+      }
       const x = box.x + point.x * box.half;
       const y = box.y + point.y * box.lift;
       const z = point.z * box.half;
@@ -1457,7 +1423,7 @@
   function init() {
     // Use the pre-sampled grid directly so CoreGraphics (Safari) and Skia (Chrome)
     // render the exact same bird silhouette, eye, sheen, and branch dot count.
-    const bird = cellsToModel(rowsToCells(FALLBACK_PERCH_52), 52, 39, -0.82, 0.57);
+    const bird = buildRaven(RAVEN_GRID, 52, 39);
     for (let i = 0; i < TOTAL; i++) {
       const seed = fract(Math.sin(37.719 + (i + 1) * 91.173) * 24634.6345);
       const seed2 = fract(Math.sin(19.311 + (i + 1) * 53.791) * 31415.9265);
@@ -1471,7 +1437,7 @@
         departAt: 0
       });
     }
-    evaluate = createSceneEvaluator(bird);
+    prepareBranch = createBranch(bird);
     document.querySelector("nav#main")?.appendChild(button);
     document.documentElement.dataset.ravenLiving = "true";
     button.addEventListener("click", () => {
